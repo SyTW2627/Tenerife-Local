@@ -1,6 +1,17 @@
-import mongoose from 'mongoose';
+import mongoose, { Schema, Document } from 'mongoose';
 
-const lugarSchema = new mongoose.Schema({
+export interface ILugar extends Document {
+  nombre: string;
+  descripcion: string;
+  etiquetaVisual: 'rojo' | 'turquesa';
+  datosLogisticos?: {
+    horarioApertura?: string;
+    horarioCierre?: string;
+    tiempoEstimadoVisita?: number;
+  };
+}
+
+const lugarSchema = new Schema({
   nombre: { type: String, required: true },
   descripcion: { type: String, required: true },
   etiquetaVisual: { type: String, enum: ['rojo', 'turquesa'], required: true, index: true },
@@ -14,4 +25,4 @@ const lugarSchema = new mongoose.Schema({
   strict: false 
 });
 
-export const Lugar = mongoose.model('Lugar', lugarSchema);
+export const Lugar = mongoose.model<ILugar>('Lugar', lugarSchema);
