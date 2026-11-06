@@ -9,7 +9,8 @@
 
   const navItems: NavItem[] =[
     {name: 'Home', path: '/'},
-    {name: 'About us', path: '/about'}
+    {name: 'About us', path: '/about'},
+    {name: 'Mi perfil', path: '/profile'}
   ]
 </script>
 

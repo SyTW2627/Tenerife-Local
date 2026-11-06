@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import AboutUs from '@/views/AboutUs.vue'
 import HomeView from '@/views/HomeView.vue'
+import UserProfile from '@/views/UserProfile.vue'
 import { routes } from '../index'
 
 describe('router', () => {
@@ -22,6 +23,7 @@ describe('router', () => {
   it('configures the Home and About us routes with breadcrumb metadata', () => {
     const homeRoute = router.getRoutes().find((route) => route.path === '/')
     const aboutRoute = router.getRoutes().find((route) => route.path === '/about')
+    const profileRoute = router.getRoutes().find((route) => route.path === '/profile')
 
     expect(homeRoute).toMatchObject({
       name: 'Home',
@@ -30,6 +32,10 @@ describe('router', () => {
     expect(aboutRoute).toMatchObject({
       name: 'About Us',
       meta: { breadcrumb: 'About Us' },
+    })
+    expect(profileRoute).toMatchObject({
+      name: 'User Profile',
+      meta: { breadcrumb: 'Mi perfil' },
     })
   })
 
@@ -46,5 +52,13 @@ describe('router', () => {
     expect(router.currentRoute.value.path).toBe('/about')
     expect(router.currentRoute.value.name).toBe('About Us')
     expect(router.currentRoute.value.matched[0]?.components?.default).toBe(AboutUs)
+  })
+
+  it('navigates to /profile and resolves the User Profile view', async () => {
+    await router.push('/profile')
+
+    expect(router.currentRoute.value.path).toBe('/profile')
+    expect(router.currentRoute.value.name).toBe('User Profile')
+    expect(router.currentRoute.value.matched[0]?.components?.default).toBe(UserProfile)
   })
 })

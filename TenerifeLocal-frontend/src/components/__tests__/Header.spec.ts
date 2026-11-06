@@ -13,6 +13,7 @@ describe('Header', () => {
       routes: [
         { path: '/', component: { template: '<div />' } },
         { path: '/about', component: { template: '<div />' } },
+        { path: '/profile', component: { template: '<div />' } },
       ],
     })
     await router.push('/')
@@ -34,11 +35,11 @@ describe('Header', () => {
     expect(wrapper.get('.logo').attributes('href')).toBe('/')
   })
 
-  it('renders the Home and About us navigation links', () => {
+  it('renders the Home, About us, and profile navigation links', () => {
     const links = wrapper.get('nav').findAll('a')
 
-    expect(links.map((link) => link.text())).toEqual(['Home', 'About us'])
-    expect(links.map((link) => link.attributes('href'))).toEqual(['/', '/about'])
+    expect(links.map((link) => link.text())).toEqual(['Home', 'About us', 'Mi perfil'])
+    expect(links.map((link) => link.attributes('href'))).toEqual(['/', '/about', '/profile'])
     expect(wrapper.get('nav a[href="/"]').classes()).toContain('router-link-exact-active')
   })
 
@@ -47,5 +48,12 @@ describe('Header', () => {
     await flushPromises()
 
     expect(router.currentRoute.value.path).toBe('/about')
+  })
+
+  it('navigates to the profile when its link is clicked', async () => {
+    await wrapper.get('nav a[href="/profile"]').trigger('click')
+    await flushPromises()
+
+    expect(router.currentRoute.value.path).toBe('/profile')
   })
 })
