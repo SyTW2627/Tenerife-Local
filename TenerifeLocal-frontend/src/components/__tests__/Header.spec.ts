@@ -12,6 +12,7 @@ describe('Header', () => {
       history: createMemoryHistory(),
       routes: [
         { path: '/', component: { template: '<div />' } },
+        { path: '/lugares', component: { template: '<div />' } },
         { path: '/about', component: { template: '<div />' } },
         { path: '/profile', component: { template: '<div />' } },
       ],
@@ -35,11 +36,16 @@ describe('Header', () => {
     expect(wrapper.get('.logo').attributes('href')).toBe('/')
   })
 
-  it('renders the Home, About us, and profile navigation links', () => {
+  it('renders the Home, places, About us, and profile navigation links', () => {
     const links = wrapper.get('nav').findAll('a')
 
-    expect(links.map((link) => link.text())).toEqual(['Home', 'About us', 'Mi perfil'])
-    expect(links.map((link) => link.attributes('href'))).toEqual(['/', '/about', '/profile'])
+    expect(links.map((link) => link.text())).toEqual(['Home', 'Lugares', 'About us', 'Mi perfil'])
+    expect(links.map((link) => link.attributes('href'))).toEqual([
+      '/',
+      '/lugares',
+      '/about',
+      '/profile',
+    ])
     expect(wrapper.get('nav a[href="/"]').classes()).toContain('router-link-exact-active')
   })
 

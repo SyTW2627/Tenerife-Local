@@ -1,6 +1,7 @@
 import { createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router'
 import AboutUs from '@/views/AboutUs.vue'
 import HomeView from '@/views/HomeView.vue'
+import LugaresView from '@/views/LugaresView.vue'
 import UserProfile from '@/views/UserProfile.vue'
 
 declare module 'vue-router' {
@@ -21,6 +22,12 @@ export const routes: RouteRecordRaw[] = [
     name: 'About Us',
     component: AboutUs,
     meta: { breadcrumb: 'About Us'}
+  },
+  {
+    path: '/lugares',
+    name: 'Lugares',
+    component: LugaresView,
+    meta: { breadcrumb: 'Lugares'}
   },
   {
     path: '/profile',

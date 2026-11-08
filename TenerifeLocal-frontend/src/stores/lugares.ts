@@ -1,0 +1,53 @@
+import { defineStore } from 'pinia'
+import { ref } from 'vue'
+import api from '@/api'
+
+export interface Lugar {
+  _id: string
+  nombre: string
+  descripcion: string
+  etiquetaVisual: 'rojo' | 'turquesa'
+  datosLogisticos?: {
+    horarioApertura?: string
+    horarioCierre?: string
+    tiempoEstimadoVisita?: number
+  }
+}
+
+function esLugar(value: unknown): value is Lugar {
+  if (typeof value !== 'object' || value === null) return false
+
+  const lugar = value as Record<string, unknown>
+  return (
+    typeof lugar._id === 'string' &&
+    typeof lugar.nombre === 'string' &&
+    typeof lugar.descripcion === 'string' &&
+    (lugar.etiquetaVisual === 'rojo' || lugar.etiquetaVisual === 'turquesa')
+  )
+}
+
+export const useLugaresStore = defineStore('lugares', () => {
+  const lugares = ref<Lugar[]>([])
+  const cargando = ref(false)
+  const error = ref<string | null>(null)
+
+  async function obtenerLugares() {
+    cargando.value = true
+    error.value = null
+
+    try {
+      const respuesta = await api.get<unknown>('/lugares')
+      if (!Array.isArray(respuesta.data) || !respuesta.data.every(esLugar)) {
+        throw new Error('La API no devolvió una lista válida de lugares. Revisa el proxy /api.')
+      }
+
+      lugares.value = respuesta.data
+    } catch (e) {
+      error.value = e instanceof Error ? e.message : 'No se pudieron cargar los lugares'
+    } finally {
+      cargando.value = false
+    }
+  }
+
+  return { lugares, cargando, error, obtenerLugares }
+})
