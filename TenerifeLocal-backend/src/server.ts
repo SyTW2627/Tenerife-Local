@@ -3,6 +3,8 @@ import cors from 'cors';
 import dotenv from 'dotenv';
 import mongoose from 'mongoose';
 import { lugarRouter } from './routes/lugar.route';
+import { authRouter } from './routes/auth.route';
+
 
 dotenv.config();
 const app = express();
@@ -19,6 +21,7 @@ if (!DATABASE_URI) {
 
 // Registrar la ruta importada
 app.use("/api/lugares", lugarRouter);
+app.use("/api/auth", authRouter);
 
 mongoose.connect(DATABASE_URI)
   .then(() => console.log('¡Conectado a la base de datos MongoDB con éxito!'))
