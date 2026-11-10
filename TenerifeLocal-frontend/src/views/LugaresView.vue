@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { onMounted } from 'vue'
 import { useLugaresStore } from '@/stores/lugares'
+import Resenas from '../components/Resenas.vue';
 
 const lugaresStore = useLugaresStore()
 
@@ -53,6 +54,7 @@ onMounted(() => lugaresStore.obtenerLugares())
             <dd>{{ lugar.datosLogisticos.tiempoEstimadoVisita }} min</dd>
           </div>
         </dl>
+        <Resenas :referenciaId="lugar._id" tipoReferencia="Lugar" />
       </li>
     </ul>
   </section>
