@@ -1,8 +1,9 @@
+import dotenv from 'dotenv';
 import express from 'express';
 import cors from 'cors';
-import dotenv from 'dotenv';
 import mongoose from 'mongoose';
 import { lugarRouter } from './routes/lugar.route';
+import resenaRouter from './routes/resena.route';
 
 dotenv.config();
 const app = express();
@@ -19,11 +20,19 @@ if (!DATABASE_URI) {
 
 // Registrar la ruta importada
 app.use("/api/lugares", lugarRouter);
+app.use('/api/resenas', resenaRouter);
 
-mongoose.connect(DATABASE_URI)
-  .then(() => console.log('¡Conectado a la base de datos MongoDB con éxito!'))
-  .catch((error) => console.error('Error conectando a MongoDB:', error));
+async function startServer() {
+  try {
+    await mongoose.connect(DATABASE_URI);
+    console.log('¡Conectado a la base de datos MongoDB con éxito!');
+    app.listen(PORT, () => {
+      console.log(`Server running at http://localhost:${PORT}`);
+    });
+  } catch (error) {
+    console.error('Error conectando a MongoDB:', error);
+    process.exitCode = 1;
+  }
+}
 
-app.listen(PORT, () => {
-  console.log(`Server running at http://localhost:${PORT}`);
-});
+void startServer();
