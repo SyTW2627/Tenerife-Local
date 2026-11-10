@@ -24,7 +24,7 @@
       </div>
       <div v-for="resena in resenas" :key="resena._id" class="resena-card">
         <div class="resena-header">
-          <strong>{{ resena.usuario?.nombre || 'Usuario Anónimo' }}</strong>
+          <strong>{{ typeof resena.usuario === 'object' && resena.usuario !== null ? resena.usuario.nombre || 'Usuario Anónimo' : 'Usuario Anónimo' }}</strong>
           <span>{{ '⭐'.repeat(resena.puntuacion) }}</span>
         </div>
         <p>{{ resena.comentario }}</p>
@@ -33,58 +33,37 @@
   </div>
 </template>
 
-<script setup>
-import { ref, onMounted } from 'vue';
+<script setup lang="ts">
+import { computed, ref, watch } from 'vue'
+import { useResenasStore } from '@/stores/resenas'
 
-// Recibimos el ID y el tipo (Lugar o Evento) desde la vista padre
-const props = defineProps({
-  referenciaId: { type: String, required: true },
-  tipoReferencia: { type: String, required: true }
-});
+const props = defineProps<{
+  referenciaId: string
+  tipoReferencia: 'Lugar' | 'Evento'
+}>()
 
-const resenas = ref([]);
-const nuevaResena = ref({ puntuacion: 5, comentario: '' });
+const store = useResenasStore()
+const clave = computed(() => `${props.tipoReferencia}:${props.referenciaId}`)
+const resenas = computed(() => store.porReferencia[clave.value] ?? [])
+const nuevaResena = ref({ puntuacion: 5, comentario: '' })
 
-// 1. Obtener reseñas del backend
-const cargarResenas = async () => {
-  try {
-    const res = await fetch(`http://localhost:3001/api/resenas/${props.tipoReferencia}/${props.referenciaId}`);
-    if (res.ok) resenas.value = await res.json();
-  } catch (error) {
-    console.error("Error cargando reseñas:", error);
-  }
-};
+watch(
+  () => clave.value,
+  () => store.cargarResenas(props.tipoReferencia, props.referenciaId),
+  { immediate: true },
+)
 
-// 2. Enviar reseña al backend
-const enviarResena = async () => {
-  try {
-    const payload = {
-      usuario: "111122223333444455556666", // ID temporal simulando usuario logueado
-      referenciaId: props.referenciaId,
-      tipoReferencia: props.tipoReferencia,
-      puntuacion: nuevaResena.value.puntuacion,
-      comentario: nuevaResena.value.comentario
-    };
+async function enviarResena() {
+  const publicada = await store.publicarResena({
+    usuario: '111122223333444455556666', // Sustituir por el usuario autenticado
+    referenciaId: props.referenciaId,
+    tipoReferencia: props.tipoReferencia,
+    puntuacion: nuevaResena.value.puntuacion,
+    comentario: nuevaResena.value.comentario,
+  })
 
-    const res = await fetch('http://localhost:3001/api/resenas', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload)
-    });
-
-    if (res.ok) {
-      const resenaGuardada = await res.json();
-      resenas.value.unshift(resenaGuardada); // Añadir a la lista visualmente
-      nuevaResena.value.comentario = ''; // Limpiar campo
-    } else {
-      alert("Hubo un problema al guardar la reseña. Revisa la conexión del servidor.");
-    }
-  } catch (error) {
-    console.error("Error enviando reseña:", error);
-  }
-};
-
-onMounted(cargarResenas);
+  if (publicada) nuevaResena.value.comentario = ''
+}
 </script>
 
 <style scoped>
