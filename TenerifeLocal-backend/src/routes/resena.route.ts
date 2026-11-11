@@ -3,6 +3,37 @@ import { Resena } from '../models/resena.model';
 
 const resenaRouter = express.Router();
 
+resenaRouter.get('/resumen/lugares', async (_req, res) => {
+  try {
+    const resumenes = await Resena.aggregate([
+      { $match: { tipoReferencia: 'Lugar' } },
+      {
+        $group: {
+          _id: '$referenciaId',
+          promedio: { $avg: '$puntuacion' },
+          total: { $sum: 1 },
+        },
+      },
+      {
+        $project: {
+          _id: 0,
+          referenciaId: { $toString: '$_id' },
+          promedio: 1,
+          total: 1,
+        },
+      },
+      { $sort: { promedio: -1, total: -1 } },
+    ]);
+
+    res.json(resumenes);
+  } catch (error) {
+    res.status(500).json({
+      message: 'Error al obtener el resumen de reseñas',
+      error: error instanceof Error ? error.message : 'Error desconocido',
+    });
+  }
+});
+
 // 1. OBTENER reseñas de un lugar o evento concreto (Público)
 resenaRouter.get('/:tipo/:id', async (req, res) => {
   try {
