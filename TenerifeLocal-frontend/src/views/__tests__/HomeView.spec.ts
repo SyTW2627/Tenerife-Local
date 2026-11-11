@@ -1,10 +1,17 @@
 import { mount } from '@vue/test-utils'
-import { describe, expect, it } from 'vitest'
+import { createPinia } from 'pinia'
+import { describe, expect, it, vi } from 'vitest'
 import HomeView from '../HomeView.vue'
+
+vi.mock('@/api', () => ({
+  default: {
+    get: vi.fn().mockResolvedValue({ data: [] }),
+  },
+}))
 
 describe('HomeView', () => {
   it('renders the home heading and introduction', () => {
-    const wrapper = mount(HomeView)
+    const wrapper = mount(HomeView, { global: { plugins: [createPinia()] } })
 
     expect(wrapper.get('h1').text()).toBe('Descubre el alma de Tenerife')
     expect(wrapper.get('.intro').text()).toContain(
