@@ -1,58 +1,58 @@
 <script setup lang="ts">
-  import { computed } from 'vue'
+import { computed } from 'vue'
 
-  type Presupuesto = 'bajo' | 'medio' | 'alto'
-  type NivelMovilidad = 'reducida' | 'estandar' | 'alta'
+type Presupuesto = 'bajo' | 'medio' | 'alto'
+type NivelMovilidad = 'reducida' | 'estandar' | 'alta'
 
-  interface PerfilViajero {
-    gusto: string
-    presupuesto: Presupuesto
-    nivelMovilidad: NivelMovilidad
-  }
+interface PerfilViajero {
+  gusto: string
+  presupuesto: Presupuesto
+  nivelMovilidad: NivelMovilidad
+}
 
-  interface Usuario {
-    nombre: string
-    email: string
-    perfilViajero: PerfilViajero[]
-  }
+interface Usuario {
+  nombre: string
+  email: string
+  perfilViajero: PerfilViajero[]
+}
 
-  const usuario: Usuario = {
-    nombre: 'Lucía Hernández',
-    email: 'lucia.hernandez@email.com',
-    perfilViajero: [
-      {
-        gusto: 'Naturaleza y senderismo',
-        presupuesto: 'medio',
-        nivelMovilidad: 'alta',
-      },
-      {
-        gusto: 'Gastronomía local y cultura',
-        presupuesto: 'bajo',
-        nivelMovilidad: 'estandar',
-      },
-    ],
-  }
+const usuario: Usuario = {
+  nombre: 'Lucía Hernández',
+  email: 'lucia.hernandez@email.com',
+  perfilViajero: [
+    {
+      gusto: 'Naturaleza y senderismo',
+      presupuesto: 'medio',
+      nivelMovilidad: 'alta',
+    },
+    {
+      gusto: 'Gastronomía local y cultura',
+      presupuesto: 'bajo',
+      nivelMovilidad: 'estandar',
+    },
+  ],
+}
 
-  const iniciales = computed(() =>
-    usuario.nombre
-      .split(' ')
-      .map((parte) => parte[0])
-      .slice(0, 2)
-      .join('')
-      .toUpperCase(),
-  )
+const iniciales = computed(() =>
+  usuario.nombre
+    .split(' ')
+    .map((parte) => parte[0])
+    .slice(0, 2)
+    .join('')
+    .toUpperCase(),
+)
 
-  const etiquetasPresupuesto: Record<Presupuesto, string> = {
-    bajo: 'Bajo',
-    medio: 'Medio',
-    alto: 'Alto',
-  }
+const etiquetasPresupuesto: Record<Presupuesto, string> = {
+  bajo: 'Bajo',
+  medio: 'Medio',
+  alto: 'Alto',
+}
 
-  const etiquetasMovilidad: Record<NivelMovilidad, string> = {
-    reducida: 'Reducida',
-    estandar: 'Estándar',
-    alta: 'Alta',
-  }
+const etiquetasMovilidad: Record<NivelMovilidad, string> = {
+  reducida: 'Reducida',
+  estandar: 'Estándar',
+  alta: 'Alta',
+}
 </script>
 
 <template>
@@ -86,9 +86,7 @@
           <p class="eyebrow">Preferencias de viaje</p>
           <h2 id="traveler-title">Así te gusta viajar</h2>
         </div>
-        <p class="section-note">
-          Tus preferencias nos ayudan a encontrar experiencias para ti.
-        </p>
+        <p class="section-note">Tus preferencias nos ayudan a encontrar experiencias para ti.</p>
       </div>
 
       <div class="traveler-grid">
@@ -121,8 +119,8 @@
     <aside class="profile-tip">
       <span class="tip-mark" aria-hidden="true">i</span>
       <p>
-        Cuando la conexión con el servidor esté disponible, podrás consultar y actualizar aquí
-        tus datos personales y preferencias.
+        Cuando la conexión con el servidor esté disponible, podrás consultar y actualizar aquí tus
+        datos personales y preferencias.
       </p>
     </aside>
   </section>

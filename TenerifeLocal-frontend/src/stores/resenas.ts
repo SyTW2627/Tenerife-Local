@@ -36,8 +36,7 @@ export const useResenasStore = defineStore('resenas', () => {
       const respuesta = await api.get<Resena[]>(`/resenas/${tipo}/${id}`)
       porReferencia.value[clave] = respuesta.data
     } catch (e) {
-      errores.value[clave] =
-        e instanceof Error ? e.message : 'No se pudieron cargar las reseñas'
+      errores.value[clave] = e instanceof Error ? e.message : 'No se pudieron cargar las reseñas'
     } finally {
       cargando.value[clave] = false
     }
@@ -49,14 +48,10 @@ export const useResenasStore = defineStore('resenas', () => {
 
     try {
       const respuesta = await api.post<Resena>('/resenas', datos)
-      porReferencia.value[clave] = [
-        respuesta.data,
-        ...(porReferencia.value[clave] ?? []),
-      ]
+      porReferencia.value[clave] = [respuesta.data, ...(porReferencia.value[clave] ?? [])]
       return true
     } catch (e) {
-      errores.value[clave] =
-        e instanceof Error ? e.message : 'No se pudo publicar la reseña'
+      errores.value[clave] = e instanceof Error ? e.message : 'No se pudo publicar la reseña'
       return false
     }
   }

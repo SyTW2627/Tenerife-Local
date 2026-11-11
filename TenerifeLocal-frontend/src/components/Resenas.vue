@@ -12,7 +12,12 @@
       </div>
       <div class="form-group">
         <label>Tu comentario:</label>
-        <textarea v-model="nuevaResena.comentario" rows="3" placeholder="¿Qué te pareció?" required></textarea>
+        <textarea
+          v-model="nuevaResena.comentario"
+          rows="3"
+          placeholder="¿Qué te pareció?"
+          required
+        ></textarea>
       </div>
       <button type="submit">Publicar Reseña</button>
     </form>
@@ -24,7 +29,11 @@
       </div>
       <div v-for="resena in resenas" :key="resena._id" class="resena-card">
         <div class="resena-header">
-          <strong>{{ typeof resena.usuario === 'object' && resena.usuario !== null ? resena.usuario.nombre || 'Usuario Anónimo' : 'Usuario Anónimo' }}</strong>
+          <strong>{{
+            typeof resena.usuario === 'object' && resena.usuario !== null
+              ? resena.usuario.nombre || 'Usuario Anónimo'
+              : 'Usuario Anónimo'
+          }}</strong>
           <span>{{ '⭐'.repeat(resena.puntuacion) }}</span>
         </div>
         <p>{{ resena.comentario }}</p>
@@ -67,10 +76,37 @@ async function enviarResena() {
 </script>
 
 <style scoped>
-.resenas-section { margin-top: 2rem; border-top: 1px solid #ccc; padding-top: 1rem; }
-.resena-form { display: flex; flex-direction: column; gap: 1rem; margin-bottom: 2rem; background: #f9f9f9; padding: 1rem; border-radius: 8px; }
-.form-group { display: flex; flex-direction: column; }
-.resena-card { border: 1px solid #eee; padding: 1rem; margin-bottom: 1rem; border-radius: 4px; }
-.resena-header { display: flex; justify-content: space-between; margin-bottom: 0.5rem; }
-.sin-resenas { color: #666; font-style: italic; }
+.resenas-section {
+  margin-top: 2rem;
+  border-top: 1px solid #ccc;
+  padding-top: 1rem;
+}
+.resena-form {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  margin-bottom: 2rem;
+  background: #f9f9f9;
+  padding: 1rem;
+  border-radius: 8px;
+}
+.form-group {
+  display: flex;
+  flex-direction: column;
+}
+.resena-card {
+  border: 1px solid #eee;
+  padding: 1rem;
+  margin-bottom: 1rem;
+  border-radius: 4px;
+}
+.resena-header {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 0.5rem;
+}
+.sin-resenas {
+  color: #666;
+  font-style: italic;
+}
 </style>

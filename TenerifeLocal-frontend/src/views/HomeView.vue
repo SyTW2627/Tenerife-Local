@@ -20,7 +20,8 @@ const backgroundImage = landscapes[Math.floor(Math.random() * landscapes.length)
       >
         <h1>Descubre el alma de Tenerife</h1>
         <p class="intro">
-          Huye de los paquetes masificados. Generamos una ruta inteligente combinando los imprescindibles con las verdaderas joyas locales.
+          Huye de los paquetes masificados. Generamos una ruta inteligente combinando los
+          imprescindibles con las verdaderas joyas locales.
         </p>
       </section>
     </header>

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { onMounted } from 'vue'
 import { useLugaresStore } from '@/stores/lugares'
-import Resenas from '../components/Resenas.vue';
+import Resenas from '../components/Resenas.vue'
 
 const lugaresStore = useLugaresStore()
 
@@ -16,9 +16,7 @@ onMounted(() => lugaresStore.obtenerLugares())
       <p>Explora los rincones que hacen única a la isla.</p>
     </header>
 
-    <p v-if="lugaresStore.cargando" class="status-message" role="status">
-      Cargando lugares...
-    </p>
+    <p v-if="lugaresStore.cargando" class="status-message" role="status">Cargando lugares...</p>
 
     <div v-else-if="lugaresStore.error" class="status-message error-message" role="alert">
       <p>No se pudieron cargar los lugares: {{ lugaresStore.error }}</p>
@@ -40,9 +38,7 @@ onMounted(() => lugaresStore.obtenerLugares())
         <p class="description">{{ lugar.descripcion }}</p>
 
         <dl v-if="lugar.datosLogisticos" class="logistics">
-          <div
-            v-if="lugar.datosLogisticos.horarioApertura || lugar.datosLogisticos.horarioCierre"
-          >
+          <div v-if="lugar.datosLogisticos.horarioApertura || lugar.datosLogisticos.horarioCierre">
             <dt>Horario</dt>
             <dd>
               {{ lugar.datosLogisticos.horarioApertura || '—' }} –

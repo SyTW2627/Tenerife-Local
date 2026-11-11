@@ -70,19 +70,13 @@ async function cargarPasarela() {
       throw new Error('La API no devolvió un resumen válido de reseñas.')
     }
 
-    const resumenes = new Map(
-      respuesta.data.map((resumen) => [resumen.referenciaId, resumen]),
-    )
+    const resumenes = new Map(respuesta.data.map((resumen) => [resumen.referenciaId, resumen]))
     const valorados = lugaresStore.lugares
       .flatMap((lugar) => {
         const resumen = resumenes.get(lugar._id)
         return resumen ? [{ lugar, resumen }] : []
       })
-      .sort(
-        (a, b) =>
-          b.resumen.promedio - a.resumen.promedio ||
-          b.resumen.total - a.resumen.total,
-      )
+      .sort((a, b) => b.resumen.promedio - a.resumen.promedio || b.resumen.total - a.resumen.total)
 
     if (valorados.length >= 3) {
       seleccionados.value = valorados.slice(0, 3)
@@ -99,8 +93,7 @@ async function cargarPasarela() {
 
     indiceActual.value = 0
   } catch (e) {
-    error.value =
-      e instanceof Error ? e.message : 'No se pudo cargar la pasarela de lugares.'
+    error.value = e instanceof Error ? e.message : 'No se pudo cargar la pasarela de lugares.'
   } finally {
     cargando.value = false
   }
@@ -139,9 +132,7 @@ onMounted(cargarPasarela)
       <button type="button" @click="cargarPasarela">Intentar de nuevo</button>
     </div>
 
-    <p v-else-if="seleccionados.length === 0" class="estado">
-      Todavía no hay lugares disponibles.
-    </p>
+    <p v-else-if="seleccionados.length === 0" class="estado">Todavía no hay lugares disponibles.</p>
 
     <div v-else class="contenido-pasarela" aria-live="polite">
       <button
@@ -165,12 +156,14 @@ onMounted(cargarPasarela)
         <h3>{{ lugarActual.lugar.nombre }}</h3>
         <p class="descripcion">{{ lugarActual.lugar.descripcion }}</p>
         <div v-if="lugarActual.resumen" class="valoracion">
-          <span class="estrellas" :aria-label="`${lugarActual.resumen.promedio.toFixed(1)} de 5 estrellas`">
+          <span
+            class="estrellas"
+            :aria-label="`${lugarActual.resumen.promedio.toFixed(1)} de 5 estrellas`"
+          >
             {{ estrellas(lugarActual.resumen.promedio) }}
           </span>
           <span>
-            {{ lugarActual.resumen.promedio.toFixed(1) }} / 5
-            · {{ lugarActual.resumen.total }}
+            {{ lugarActual.resumen.promedio.toFixed(1) }} / 5 · {{ lugarActual.resumen.total }}
             {{ lugarActual.resumen.total === 1 ? 'reseña' : 'reseñas' }}
           </span>
         </div>

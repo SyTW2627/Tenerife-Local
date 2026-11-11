@@ -9,9 +9,24 @@ vi.mock('@/api', () => ({ default: { get } }))
 
 const lugares = [
   { _id: 'lugar-1', nombre: 'Teide', descripcion: 'Volcán', etiquetaVisual: 'rojo' as const },
-  { _id: 'lugar-2', nombre: 'Anaga', descripcion: 'Parque rural', etiquetaVisual: 'turquesa' as const },
-  { _id: 'lugar-3', nombre: 'Garachico', descripcion: 'Pueblo costero', etiquetaVisual: 'rojo' as const },
-  { _id: 'lugar-4', nombre: 'La Orotava', descripcion: 'Villa histórica', etiquetaVisual: 'turquesa' as const },
+  {
+    _id: 'lugar-2',
+    nombre: 'Anaga',
+    descripcion: 'Parque rural',
+    etiquetaVisual: 'turquesa' as const,
+  },
+  {
+    _id: 'lugar-3',
+    nombre: 'Garachico',
+    descripcion: 'Pueblo costero',
+    etiquetaVisual: 'rojo' as const,
+  },
+  {
+    _id: 'lugar-4',
+    nombre: 'La Orotava',
+    descripcion: 'Villa histórica',
+    etiquetaVisual: 'turquesa' as const,
+  },
 ]
 
 function respuestaApi(resumenes: unknown[]) {

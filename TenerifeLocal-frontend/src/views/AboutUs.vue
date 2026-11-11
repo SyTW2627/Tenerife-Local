@@ -1,7 +1,5 @@
 <!-- About us component -->
-<script setup lang="ts">
-
-</script>
+<script setup lang="ts"></script>
 
 <template>
   <div class="about-container">
@@ -9,7 +7,9 @@
       <span class="tagline">
         <h1>Conectandote con el corazon de la isla</h1>
         <p class="intro">
-          Somos un apasionado equipo de locales dedicados a mostrar a viajeros y viajeras sitios que son menos conocidos pero que contienen vistas hermosas y actividades divertidas para visitar y disfrutar.
+          Somos un apasionado equipo de locales dedicados a mostrar a viajeros y viajeras sitios que
+          son menos conocidos pero que contienen vistas hermosas y actividades divertidas para
+          visitar y disfrutar.
         </p>
       </span>
     </header>

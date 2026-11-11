@@ -17,43 +17,43 @@ export const routes: RouteRecordRaw[] = [
     path: '/',
     name: 'Home',
     component: HomeView,
-    meta: { breadcrumb: 'Home'}
+    meta: { breadcrumb: 'Home' },
   },
   {
     path: '/about',
     name: 'About Us',
     component: AboutUs,
-    meta: { breadcrumb: 'About Us'}
+    meta: { breadcrumb: 'About Us' },
   },
   {
     path: '/lugares',
     name: 'Lugares',
     component: LugaresView,
-    meta: { breadcrumb: 'Lugares'}
+    meta: { breadcrumb: 'Lugares' },
   },
   {
     path: '/profile',
     name: 'User Profile',
     component: UserProfile,
-    meta: { breadcrumb: 'Mi perfil'}
+    meta: { breadcrumb: 'Mi perfil' },
   },
   {
     path: '/signup',
     name: 'Sign Up',
     component: SignUp,
-    meta: { breadcrumb: 'Registro'}
+    meta: { breadcrumb: 'Registro' },
   },
   {
     path: '/login',
     name: 'Log In',
     component: LogIn,
-    meta: { breadcrumb: 'Iniciar sesión'}
-  }
+    meta: { breadcrumb: 'Iniciar sesión' },
+  },
 ]
 
 const router = createRouter({
   history: createWebHistory(),
-  routes
+  routes,
 })
 
 export default router

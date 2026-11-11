@@ -1,42 +1,42 @@
 <script setup lang="ts">
-  import { isAxiosError } from 'axios'
-  import { ref } from 'vue'
-  import { RouterLink } from 'vue-router'
-  import api from '@/api'
-  import landscape from '@/assets/imagenes-paisajes/paisaje 2.jpg'
+import { isAxiosError } from 'axios'
+import { ref } from 'vue'
+import { RouterLink } from 'vue-router'
+import api from '@/api'
+import landscape from '@/assets/imagenes-paisajes/paisaje 2.jpg'
 
-  const nombre = ref('')
-  const email = ref('')
-  const password = ref('')
-  const confirmPassword = ref('')
-  const errorMessage = ref('')
-  const isSubmitting = ref(false)
-  const isRegistered = ref(false)
+const nombre = ref('')
+const email = ref('')
+const password = ref('')
+const confirmPassword = ref('')
+const errorMessage = ref('')
+const isSubmitting = ref(false)
+const isRegistered = ref(false)
 
-  async function register() {
-    errorMessage.value = ''
+async function register() {
+  errorMessage.value = ''
 
-    if (password.value !== confirmPassword.value) {
-      errorMessage.value = 'Las contraseñas no coinciden.'
-      return
-    }
-
-    isSubmitting.value = true
-    try {
-      await api.post('/auth/signup', {
-        nombre: nombre.value.trim(),
-        email: email.value.trim(),
-        password: password.value,
-      })
-      isRegistered.value = true
-    } catch (error) {
-      errorMessage.value = isAxiosError<{ message?: string }>(error)
-        ? error.response?.data?.message ?? 'No se pudo completar el registro. Inténtalo de nuevo.'
-        : 'No se pudo completar el registro. Inténtalo de nuevo.'
-    } finally {
-      isSubmitting.value = false
-    }
+  if (password.value !== confirmPassword.value) {
+    errorMessage.value = 'Las contraseñas no coinciden.'
+    return
   }
+
+  isSubmitting.value = true
+  try {
+    await api.post('/auth/signup', {
+      nombre: nombre.value.trim(),
+      email: email.value.trim(),
+      password: password.value,
+    })
+    isRegistered.value = true
+  } catch (error) {
+    errorMessage.value = isAxiosError<{ message?: string }>(error)
+      ? (error.response?.data?.message ?? 'No se pudo completar el registro. Inténtalo de nuevo.')
+      : 'No se pudo completar el registro. Inténtalo de nuevo.'
+  } finally {
+    isSubmitting.value = false
+  }
+}
 </script>
 
 <template>
@@ -44,7 +44,9 @@
     <div class="signup-card">
       <div
         class="signup-visual"
-        :style="{ backgroundImage: `linear-gradient(180deg, rgb(20 43 34 / 8%), rgb(20 43 34 / 76%)), url('${landscape}')` }"
+        :style="{
+          backgroundImage: `linear-gradient(180deg, rgb(20 43 34 / 8%), rgb(20 43 34 / 76%)), url('${landscape}')`,
+        }"
         role="img"
         aria-label="Paisaje natural de Tenerife"
       >
@@ -63,9 +65,7 @@
           <div class="success-mark" aria-hidden="true">✓</div>
           <p class="eyebrow">¡Ya eres parte!</p>
           <h1 id="signup-title">Cuenta creada</h1>
-          <p class="intro">
-            Tu registro se ha completado. Ya puedes empezar a descubrir Tenerife.
-          </p>
+          <p class="intro">Tu registro se ha completado. Ya puedes empezar a descubrir Tenerife.</p>
           <RouterLink to="/lugares" class="submit-button places-link">
             Explorar lugares
           </RouterLink>
@@ -264,7 +264,9 @@
   color: #23332d;
   font: inherit;
   font-size: 0.88rem;
-  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
 }
 
 .signup-form input::placeholder {
