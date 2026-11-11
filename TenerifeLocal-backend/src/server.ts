@@ -4,6 +4,8 @@ import cors from 'cors';
 import mongoose from 'mongoose';
 import { lugarRouter } from './routes/lugar.route';
 import resenaRouter from './routes/resena.route';
+import { authRouter } from './routes/auth.route';
+
 
 dotenv.config();
 const app = express();
@@ -21,6 +23,7 @@ if (!DATABASE_URI) {
 // Registrar la ruta importada
 app.use("/api/lugares", lugarRouter);
 app.use('/api/resenas', resenaRouter);
+app.use("/api/auth", authRouter);
 
 async function startServer() {
   try {
