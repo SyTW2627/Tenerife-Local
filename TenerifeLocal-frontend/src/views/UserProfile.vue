@@ -1,40 +1,21 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { RouterLink } from 'vue-router'
+import { useUsuarioStore } from '@/stores/usuario'
 
-type Presupuesto = 'bajo' | 'medio' | 'alto'
-type NivelMovilidad = 'reducida' | 'estandar' | 'alta'
-
-interface PerfilViajero {
-  gusto: string
-  presupuesto: Presupuesto
-  nivelMovilidad: NivelMovilidad
-}
-
-interface Usuario {
-  nombre: string
-  email: string
-  perfilViajero: PerfilViajero[]
-}
-
-const usuario: Usuario = {
-  nombre: 'Lucía Hernández',
-  email: 'lucia.hernandez@email.com',
-  perfilViajero: [
-    {
-      gusto: 'Naturaleza y senderismo',
-      presupuesto: 'medio',
-      nivelMovilidad: 'alta',
-    },
-    {
-      gusto: 'Gastronomía local y cultura',
-      presupuesto: 'bajo',
-      nivelMovilidad: 'estandar',
-    },
-  ],
-}
+const usuarioStore = useUsuarioStore()
+const usuario = computed(() => usuarioStore.usuario)
+const preferencias = computed(() => {
+  const perfilViajero = usuario.value?.perfilViajero
+  return (perfilViajero?.gustos ?? []).map((gusto) => ({
+    gusto,
+    presupuesto: perfilViajero?.presupuesto,
+    nivelMovilidad: perfilViajero?.nivelMovilidad,
+  }))
+})
 
 const iniciales = computed(() =>
-  usuario.nombre
+  (usuario.value?.nombre ?? '')
     .split(' ')
     .map((parte) => parte[0])
     .slice(0, 2)
@@ -42,87 +23,112 @@ const iniciales = computed(() =>
     .toUpperCase(),
 )
 
-const etiquetasPresupuesto: Record<Presupuesto, string> = {
+const etiquetasPresupuesto = {
   bajo: 'Bajo',
   medio: 'Medio',
   alto: 'Alto',
-}
+} as const
 
-const etiquetasMovilidad: Record<NivelMovilidad, string> = {
+const etiquetasMovilidad = {
   reducida: 'Reducida',
   estandar: 'Estándar',
   alta: 'Alta',
-}
+} as const
 </script>
 
 <template>
   <section class="profile-page" aria-labelledby="profile-title">
-    <p class="eyebrow">Tu espacio personal</p>
-    <div class="page-heading">
-      <div>
-        <h1 id="profile-title">Mi perfil</h1>
-        <p class="page-description">
-          Conoce la información que nos ayuda a diseñar viajes a tu manera.
-        </p>
-      </div>
-      <span class="demo-badge">Datos de demostración</span>
-    </div>
-
-    <section class="identity-card" aria-label="Datos personales">
-      <div class="avatar" aria-hidden="true">{{ iniciales }}</div>
-      <div class="identity-copy">
-        <h2>{{ usuario.nombre }}</h2>
-        <p>{{ usuario.email }}</p>
-      </div>
-      <div class="profile-count">
-        <span class="count">{{ usuario.perfilViajero.length }}</span>
-        <span>perfiles de viajero</span>
-      </div>
-    </section>
-
-    <section class="traveler-section" aria-labelledby="traveler-title">
-      <div class="section-heading">
+    <template v-if="usuario">
+      <p class="eyebrow">Tu espacio personal</p>
+      <div class="page-heading">
         <div>
-          <p class="eyebrow">Preferencias de viaje</p>
-          <h2 id="traveler-title">Así te gusta viajar</h2>
+          <h1 id="profile-title">Mi perfil</h1>
+          <p class="page-description">
+            Conoce la información que nos ayuda a diseñar viajes a tu manera.
+          </p>
         </div>
-        <p class="section-note">Tus preferencias nos ayudan a encontrar experiencias para ti.</p>
+        <span class="demo-badge">Cuenta personal</span>
       </div>
 
-      <div class="traveler-grid">
-        <article
-          v-for="(perfil, index) in usuario.perfilViajero"
-          :key="`${perfil.gusto}-${index}`"
-          class="traveler-card"
-        >
-          <div class="traveler-card-heading">
-            <span class="profile-number">0{{ index + 1 }}</span>
-            <span class="profile-label">Perfil de viajero</span>
+      <section class="identity-card" aria-label="Datos personales">
+        <div class="avatar" aria-hidden="true">{{ iniciales }}</div>
+        <div class="identity-copy">
+          <h2>{{ usuario.nombre }}</h2>
+          <p>{{ usuario.email }}</p>
+        </div>
+        <div class="profile-count">
+          <span class="count">{{ preferencias.length }}</span>
+          <span>intereses guardados</span>
+        </div>
+      </section>
+
+      <section class="traveler-section" aria-labelledby="traveler-title">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">Preferencias de viaje</p>
+            <h2 id="traveler-title">Así te gusta viajar</h2>
           </div>
-          <h3>{{ perfil.gusto }}</h3>
-          <dl class="preference-list">
-            <div class="preference">
-              <dt>Presupuesto</dt>
-              <dd :class="`preference-value preference-value--${perfil.presupuesto}`">
-                {{ etiquetasPresupuesto[perfil.presupuesto] }}
-              </dd>
-            </div>
-            <div class="preference">
-              <dt>Nivel de movilidad</dt>
-              <dd class="preference-value">{{ etiquetasMovilidad[perfil.nivelMovilidad] }}</dd>
-            </div>
-          </dl>
-        </article>
-      </div>
-    </section>
+          <p class="section-note">
+            Tus preferencias nos ayudan a encontrar experiencias para ti.
+          </p>
+        </div>
 
-    <aside class="profile-tip">
-      <span class="tip-mark" aria-hidden="true">i</span>
-      <p>
-        Cuando la conexión con el servidor esté disponible, podrás consultar y actualizar aquí tus
-        datos personales y preferencias.
-      </p>
-    </aside>
+        <div v-if="preferencias.length" class="traveler-grid">
+          <article
+            v-for="(perfil, index) in preferencias"
+            :key="`${perfil.gusto}-${index}`"
+            class="traveler-card"
+          >
+            <div class="traveler-card-heading">
+              <span class="profile-number">0{{ index + 1 }}</span>
+              <span class="profile-label">Preferencia de viaje</span>
+            </div>
+            <h3>{{ perfil.gusto }}</h3>
+            <dl class="preference-list">
+              <div class="preference">
+                <dt>Presupuesto</dt>
+                <dd
+                  :class="[
+                    'preference-value',
+                    perfil.presupuesto && `preference-value--${perfil.presupuesto}`,
+                  ]"
+                >
+                  {{ perfil.presupuesto ? etiquetasPresupuesto[perfil.presupuesto] : 'Sin indicar' }}
+                </dd>
+              </div>
+              <div class="preference">
+                <dt>Nivel de movilidad</dt>
+                <dd class="preference-value">
+                  {{
+                    perfil.nivelMovilidad
+                      ? etiquetasMovilidad[perfil.nivelMovilidad]
+                      : 'Sin indicar'
+                  }}
+                </dd>
+              </div>
+            </dl>
+          </article>
+        </div>
+        <p v-else class="empty-preferences">
+          Todavía no has añadido preferencias de viaje a tu cuenta.
+        </p>
+      </section>
+
+      <aside class="profile-tip">
+        <span class="tip-mark" aria-hidden="true">i</span>
+        <p>
+          Tus datos personales y preferencias se muestran desde la información recibida al iniciar
+          sesión.
+        </p>
+      </aside>
+    </template>
+
+    <div v-else class="profile-empty">
+      <p class="eyebrow">Tu espacio personal</p>
+      <h1 id="profile-title">Mi perfil</h1>
+      <p class="page-description">Inicia sesión para consultar los datos de tu cuenta.</p>
+      <RouterLink to="/login" class="login-link">Iniciar sesión</RouterLink>
+    </div>
   </section>
 </template>
 
@@ -347,34 +353,46 @@ const etiquetasMovilidad: Record<NivelMovilidad, string> = {
   color: #95583f;
 }
 
-.profile-tip {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.75rem;
-  margin-top: 1.5rem;
-  padding: 1rem 1.1rem;
-  border-radius: 12px;
-  background: #f4f8f5;
-  color: #65736a;
-  font-size: 0.82rem;
-  line-height: 1.55;
-}
-
-.profile-tip p {
+.empty-preferences {
   margin: 0;
+  padding: 1.25rem 1.4rem;
+  border: 1px dashed #cfddd3;
+  border-radius: 12px;
+  color: #748078;
+  font-size: 0.9rem;
 }
 
-.tip-mark {
-  display: grid;
-  width: 1.2rem;
-  height: 1.2rem;
-  flex: 0 0 auto;
-  place-items: center;
-  border: 1px solid #8bab9a;
-  border-radius: 50%;
-  color: #56846b;
-  font-size: 0.75rem;
+.profile-empty {
+  max-width: 520px;
+  margin: 3rem auto;
+  padding: 2rem;
+  border: 1px solid #e6ece8;
+  border-radius: 18px;
+  background: #fff;
+  box-shadow: 0 12px 32px rgb(34 62 49 / 5%);
+}
+
+.profile-empty h1 {
+  margin: 0;
+  color: #1d2b26;
+  font-size: clamp(2rem, 5vw, 2.8rem);
   font-weight: 700;
+  letter-spacing: -0.04em;
+}
+
+.login-link {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  margin-top: 1.1rem;
+  padding: 0.65rem 1rem;
+  border-radius: 9px;
+  background: #287452;
+  color: #fff;
+  font-size: 0.9rem;
+  font-weight: 700;
+  text-decoration: none;
 }
 
 @media (max-width: 640px) {

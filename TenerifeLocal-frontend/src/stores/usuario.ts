@@ -1,0 +1,87 @@
+import { defineStore } from 'pinia'
+import { ref } from 'vue'
+
+export type Presupuesto = 'bajo' | 'medio' | 'alto'
+export type NivelMovilidad = 'reducida' | 'estandar' | 'alta'
+export type RolUsuario = 'user' | 'admin'
+
+export interface PerfilViajero {
+  gustos: string[]
+  presupuesto?: Presupuesto
+  nivelMovilidad?: NivelMovilidad
+}
+
+export interface UsuarioAutenticado {
+  id: string
+  nombre: string
+  email: string
+  rol: RolUsuario
+  perfilViajero: PerfilViajero | null
+}
+
+const TOKEN_KEY = 'token'
+const USER_KEY = 'usuario'
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+function isUsuarioAutenticado(value: unknown): value is UsuarioAutenticado {
+  if (!isRecord(value)) return false
+
+  const perfil = value.perfilViajero
+  const perfilValido =
+    perfil === null ||
+    perfil === undefined ||
+    (isRecord(perfil) &&
+      Array.isArray(perfil.gustos) &&
+      perfil.gustos.every((gusto) => typeof gusto === 'string') &&
+      (perfil.presupuesto === undefined ||
+        perfil.presupuesto === 'bajo' ||
+        perfil.presupuesto === 'medio' ||
+        perfil.presupuesto === 'alto') &&
+      (perfil.nivelMovilidad === undefined ||
+        perfil.nivelMovilidad === 'reducida' ||
+        perfil.nivelMovilidad === 'estandar' ||
+        perfil.nivelMovilidad === 'alta'))
+
+  return (
+    typeof value.id === 'string' &&
+    typeof value.nombre === 'string' &&
+    typeof value.email === 'string' &&
+    (value.rol === 'user' || value.rol === 'admin') &&
+    perfilValido
+  )
+}
+
+function readStoredUser(): UsuarioAutenticado | null {
+  const storedUser = sessionStorage.getItem(USER_KEY)
+  if (!storedUser) return null
+
+  const user: unknown = JSON.parse(storedUser)
+  if (!isUsuarioAutenticado(user)) {
+    throw new Error('Los datos de usuario guardados en la sesión no son válidos.')
+  }
+  return user
+}
+
+export const useUsuarioStore = defineStore('usuario', () => {
+  const token = ref(sessionStorage.getItem(TOKEN_KEY))
+  const usuario = ref<UsuarioAutenticado | null>(readStoredUser())
+
+  function iniciarSesion(accessToken: string, user: UsuarioAutenticado) {
+    sessionStorage.setItem(TOKEN_KEY, accessToken)
+    sessionStorage.setItem(USER_KEY, JSON.stringify(user))
+    token.value = accessToken
+    usuario.value = user
+  }
+
+  function cerrarSesion() {
+    sessionStorage.removeItem(TOKEN_KEY)
+    sessionStorage.removeItem(USER_KEY)
+    token.value = null
+    usuario.value = null
+  }
+
+  return { token, usuario, iniciarSesion, cerrarSesion }
+})

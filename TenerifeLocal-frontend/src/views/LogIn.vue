@@ -4,12 +4,20 @@ import { ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import api from '@/api'
 import landscape from '@/assets/imagenes-paisajes/paisaje 2.jpg'
+import { useUsuarioStore } from '@/stores/usuario'
 
 interface SignInResponse {
   token: string
   usuario: {
+    id: string
     nombre: string
     email: string
+    rol: 'user' | 'admin'
+    perfilViajero?: {
+      gustos: string[]
+      presupuesto?: 'bajo' | 'medio' | 'alto'
+      nivelMovilidad?: 'reducida' | 'estandar' | 'alta'
+    } | null
   }
 }
 
@@ -17,7 +25,7 @@ const email = ref('')
 const password = ref('')
 const errorMessage = ref('')
 const isSubmitting = ref(false)
-const loggedInName = ref('')
+const usuarioStore = useUsuarioStore()
 
 async function logIn() {
   errorMessage.value = ''
@@ -28,8 +36,10 @@ async function logIn() {
       email: email.value.trim(),
       password: password.value,
     })
-    sessionStorage.setItem('token', data.token)
-    loggedInName.value = data.usuario.nombre
+    usuarioStore.iniciarSesion(data.token, {
+      ...data.usuario,
+      perfilViajero: data.usuario.perfilViajero ?? null,
+    })
   } catch (error) {
     errorMessage.value = isAxiosError<{ message?: string }>(error)
       ? (error.response?.data?.message ?? 'No se pudo iniciar sesión. Inténtalo de nuevo.')
@@ -60,13 +70,13 @@ async function logIn() {
       </div>
 
       <div class="login-content">
-        <template v-if="loggedInName">
+        <template v-if="usuarioStore.usuario">
           <div class="success-mark" aria-hidden="true">✓</div>
           <p class="eyebrow">Sesión iniciada</p>
-          <h1 id="login-title">¡Hola, {{ loggedInName }}!</h1>
-          <p class="intro">Ya puedes seguir explorando Tenerife a tu manera.</p>
-          <RouterLink to="/lugares" class="submit-button places-link">
-            Explorar lugares
+          <h1 id="login-title">¡Hola, {{ usuarioStore.usuario.nombre }}!</h1>
+          <p class="intro">Tu cuenta ya está disponible en tu perfil.</p>
+          <RouterLink to="/profile" class="submit-button places-link">
+            Ver mi perfil
           </RouterLink>
         </template>
 
