@@ -26,6 +26,7 @@ describe('router', () => {
     const aboutRoute = router.getRoutes().find((route) => route.path === '/about')
     const lugaresRoute = router.getRoutes().find((route) => route.path === '/lugares')
     const profileRoute = router.getRoutes().find((route) => route.path === '/profile')
+    const signupRoute = router.getRoutes().find((route) => route.path === '/signup')
 
     expect(homeRoute).toMatchObject({
       name: 'Home',
@@ -43,6 +44,11 @@ describe('router', () => {
       name: 'User Profile',
       meta: { breadcrumb: 'Mi perfil' },
     })
+    expect(signupRoute).toMatchObject({
+      name: 'Sign Up',
+      meta: { breadcrumb: 'Registro' },
+    })
+
   })
 
   it('resolves / to the Home view', async () => {
