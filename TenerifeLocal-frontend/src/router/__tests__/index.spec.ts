@@ -48,7 +48,6 @@ describe('router', () => {
       name: 'Sign Up',
       meta: { breadcrumb: 'Registro' },
     })
-
   })
 
   it('resolves / to the Home view', async () => {

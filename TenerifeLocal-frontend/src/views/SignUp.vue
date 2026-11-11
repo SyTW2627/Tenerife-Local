@@ -136,7 +136,7 @@
 
           <p class="login-prompt">
             ¿Ya tienes una cuenta?
-            <span>Muy pronto podrás iniciar sesión.</span>
+            <RouterLink to="/login">Inicia sesión</RouterLink>
           </p>
         </template>
       </div>
@@ -329,11 +329,9 @@
   text-align: center;
 }
 
-.login-prompt span {
-  display: block;
-  margin-top: 0.25rem;
-  color: #9aa49e;
-  font-size: 0.75rem;
+.login-prompt a {
+  color: #287452;
+  font-weight: 700;
 }
 
 .success-mark {

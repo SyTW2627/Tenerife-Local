@@ -1,0 +1,338 @@
+<script setup lang="ts">
+  import { isAxiosError } from 'axios'
+  import { ref } from 'vue'
+  import { RouterLink } from 'vue-router'
+  import api from '@/api'
+  import landscape from '@/assets/imagenes-paisajes/paisaje 2.jpg'
+
+  interface SignInResponse {
+    token: string
+    usuario: {
+      nombre: string
+      email: string
+    }
+  }
+
+  const email = ref('')
+  const password = ref('')
+  const errorMessage = ref('')
+  const isSubmitting = ref(false)
+  const loggedInName = ref('')
+
+  async function logIn() {
+    errorMessage.value = ''
+    isSubmitting.value = true
+
+    try {
+      const { data } = await api.post<SignInResponse>('/auth/signin', {
+        email: email.value.trim(),
+        password: password.value,
+      })
+      sessionStorage.setItem('token', data.token)
+      loggedInName.value = data.usuario.nombre
+    } catch (error) {
+      errorMessage.value = isAxiosError<{ message?: string }>(error)
+        ? error.response?.data?.message ?? 'No se pudo iniciar sesión. Inténtalo de nuevo.'
+        : 'No se pudo iniciar sesión. Inténtalo de nuevo.'
+    } finally {
+      isSubmitting.value = false
+    }
+  }
+</script>
+
+<template>
+  <section class="login-page" aria-labelledby="login-title">
+    <div class="login-card">
+      <div
+        class="login-visual"
+        :style="{ backgroundImage: `linear-gradient(180deg, rgb(20 43 34 / 8%), rgb(20 43 34 / 76%)), url('${landscape}')` }"
+        role="img"
+        aria-label="Paisaje natural de Tenerife"
+      >
+        <RouterLink to="/" class="visual-brand">Tenerife local</RouterLink>
+        <div class="visual-copy">
+          <p class="visual-eyebrow">La isla, a tu manera</p>
+          <p class="visual-title">Qué bueno tenerte de vuelta.</p>
+          <p class="visual-description">
+            Continúa descubriendo rincones auténticos de Tenerife.
+          </p>
+        </div>
+      </div>
+
+      <div class="login-content">
+        <template v-if="loggedInName">
+          <div class="success-mark" aria-hidden="true">✓</div>
+          <p class="eyebrow">Sesión iniciada</p>
+          <h1 id="login-title">¡Hola, {{ loggedInName }}!</h1>
+          <p class="intro">Ya puedes seguir explorando Tenerife a tu manera.</p>
+          <RouterLink to="/lugares" class="submit-button places-link">
+            Explorar lugares
+          </RouterLink>
+        </template>
+
+        <template v-else>
+          <p class="eyebrow">Tu próxima aventura</p>
+          <h1 id="login-title">Inicia sesión</h1>
+          <p class="intro">Entra en tu cuenta y sigue descubriendo la isla.</p>
+
+          <form class="login-form" @submit.prevent="logIn">
+            <label for="email">Correo electrónico</label>
+            <input
+              id="email"
+              v-model="email"
+              name="email"
+              type="email"
+              autocomplete="email"
+              placeholder="tu@correo.com"
+              required
+            />
+
+            <label for="password">Contraseña</label>
+            <input
+              id="password"
+              v-model="password"
+              name="password"
+              type="password"
+              autocomplete="current-password"
+              placeholder="Tu contraseña"
+              required
+            />
+
+            <p v-if="errorMessage" class="form-error" role="alert">{{ errorMessage }}</p>
+            <button class="submit-button" type="submit" :disabled="isSubmitting">
+              {{ isSubmitting ? 'Entrando…' : 'Iniciar sesión' }}
+            </button>
+          </form>
+
+          <p class="signup-prompt">
+            ¿Aún no tienes cuenta?
+            <RouterLink to="/signup">Regístrate</RouterLink>
+          </p>
+        </template>
+      </div>
+    </div>
+  </section>
+</template>
+
+<style scoped>
+.login-page {
+  display: grid;
+  width: 100%;
+  place-items: center;
+  padding: 3rem 1.5rem;
+  background: #f5f8f5;
+  color: #23332d;
+}
+
+.login-card {
+  display: grid;
+  width: min(100%, 980px);
+  min-height: 560px;
+  grid-template-columns: 0.9fr 1.1fr;
+  overflow: hidden;
+  border: 1px solid #e6ece8;
+  border-radius: 22px;
+  background: #fff;
+  box-shadow: 0 24px 70px rgb(34 62 49 / 10%);
+}
+
+.login-visual {
+  display: flex;
+  min-height: 100%;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 2rem;
+  background-position: center;
+  background-size: cover;
+  color: #fff;
+}
+
+.visual-brand {
+  width: fit-content;
+  color: #fff;
+  font-size: 1rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.visual-copy {
+  max-width: 340px;
+  padding-bottom: 0.6rem;
+}
+
+.visual-eyebrow,
+.eyebrow {
+  margin: 0 0 0.6rem;
+  color: #5aa585;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.visual-eyebrow {
+  color: #c6ead5;
+}
+
+.visual-title {
+  margin: 0;
+  font-size: clamp(2rem, 3.2vw, 2.7rem);
+  font-weight: 700;
+  letter-spacing: -0.045em;
+  line-height: 1.1;
+}
+
+.visual-description {
+  margin: 0.9rem 0 0;
+  color: rgb(255 255 255 / 88%);
+  font-size: 0.95rem;
+  line-height: 1.6;
+}
+
+.login-content {
+  align-self: center;
+  width: min(100%, 470px);
+  margin: 0 auto;
+  padding: 3rem clamp(1.5rem, 5vw, 4rem);
+}
+
+.login-content h1 {
+  margin: 0;
+  color: #1d2b26;
+  font-size: clamp(2rem, 4vw, 2.5rem);
+  font-weight: 700;
+  letter-spacing: -0.04em;
+}
+
+.intro {
+  margin: 0.65rem 0 1.8rem;
+  color: #6b7971;
+  font-size: 0.92rem;
+  line-height: 1.55;
+}
+
+.login-form {
+  display: grid;
+  gap: 0.55rem;
+}
+
+.login-form label {
+  margin-top: 0.35rem;
+  color: #33453b;
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.login-form input {
+  width: 100%;
+  min-height: 46px;
+  padding: 0.7rem 0.8rem;
+  border: 1px solid #dce5df;
+  border-radius: 9px;
+  outline: none;
+  background: #fff;
+  color: #23332d;
+  font: inherit;
+  font-size: 0.88rem;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.login-form input::placeholder {
+  color: #a0aaa4;
+}
+
+.login-form input:focus {
+  border-color: #4a9b79;
+  box-shadow: 0 0 0 3px rgb(74 155 121 / 13%);
+}
+
+.form-error {
+  margin: 0.35rem 0 0;
+  color: #b43e3e;
+  font-size: 0.84rem;
+}
+
+.submit-button {
+  display: inline-flex;
+  width: 100%;
+  min-height: 48px;
+  align-items: center;
+  justify-content: center;
+  margin-top: 0.65rem;
+  padding: 0.75rem 1rem;
+  border: 0;
+  border-radius: 9px;
+  background: #287452;
+  color: #fff;
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 700;
+  text-align: center;
+  text-decoration: none;
+  transition: background 0.2s ease;
+}
+
+.submit-button:hover:not(:disabled) {
+  background: #205e43;
+}
+
+.submit-button:disabled {
+  cursor: wait;
+  opacity: 0.7;
+}
+
+.signup-prompt {
+  margin: 1.35rem 0 0;
+  color: #718078;
+  font-size: 0.82rem;
+  text-align: center;
+}
+
+.signup-prompt a {
+  color: #287452;
+  font-weight: 700;
+}
+
+.success-mark {
+  display: grid;
+  width: 3rem;
+  height: 3rem;
+  place-items: center;
+  margin-bottom: 1.4rem;
+  border-radius: 50%;
+  background: #e6f4eb;
+  color: #287452;
+  font-size: 1.4rem;
+  font-weight: 700;
+}
+
+@media (max-width: 720px) {
+  .login-page {
+    padding: 1.5rem 1rem;
+  }
+
+  .login-card {
+    width: min(100%, 500px);
+    min-height: auto;
+    grid-template-columns: 1fr;
+  }
+
+  .login-visual {
+    min-height: 220px;
+    padding: 1.4rem 1.5rem;
+  }
+
+  .visual-copy {
+    max-width: 400px;
+  }
+
+  .visual-title {
+    font-size: 1.8rem;
+  }
+
+  .login-content {
+    padding: 2rem 1.5rem 2.2rem;
+  }
+}
+</style>

@@ -39,12 +39,19 @@ describe('Header', () => {
   it('renders the Home, places, About us, and profile navigation links', () => {
     const links = wrapper.get('nav').findAll('a')
 
-    expect(links.map((link) => link.text())).toEqual(['Home', 'Lugares', 'About us', 'Mi perfil'])
+    expect(links.map((link) => link.text())).toEqual([
+      'Home',
+      'Lugares',
+      'About us',
+      'Mi perfil',
+      'Iniciar sesión',
+    ])
     expect(links.map((link) => link.attributes('href'))).toEqual([
       '/',
       '/lugares',
       '/about',
       '/profile',
+      '/login',
     ])
     expect(wrapper.get('nav a[href="/"]').classes()).toContain('router-link-exact-active')
   })

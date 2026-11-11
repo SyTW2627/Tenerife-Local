@@ -42,6 +42,12 @@ export const routes: RouteRecordRaw[] = [
     name: 'Sign Up',
     component: SignUp,
     meta: { breadcrumb: 'Registro'}
+  },
+  {
+    path: '/login',
+    name: 'Log In',
+    component: LogIn,
+    meta: { breadcrumb: 'Iniciar sesión'}
   }
 ]
 

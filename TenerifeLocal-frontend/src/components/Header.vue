@@ -12,7 +12,7 @@
     {name: 'Lugares', path: '/lugares'},
     {name: 'About us', path: '/about'},
     {name: 'Mi perfil', path: '/profile'},
-    {name: 'Registrarse', path: '/signup'}
+    {name: 'Iniciar sesión', path: '/login'},
   ]
 </script>
 
