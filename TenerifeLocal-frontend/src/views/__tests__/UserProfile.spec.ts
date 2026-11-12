@@ -11,7 +11,8 @@ describe('UserProfile', () => {
 
   it('renders the signed-in user and their traveler preferences', () => {
     const pinia = createPinia()
-    useUsuarioStore(pinia).iniciarSesion('test-token', {
+    const usuarioStore = useUsuarioStore(pinia)
+    usuarioStore.iniciarSesion('test-token', {
       id: 'user-123',
       nombre: 'Ana Pérez',
       email: 'ana@example.com',
@@ -22,7 +23,7 @@ describe('UserProfile', () => {
         nivelMovilidad: 'estandar',
       },
     })
-    const wrapper = mount(UserProfile, { global: { plugins: [createPinia()] } })
+    const wrapper = mount(UserProfile, { global: { plugins: [pinia] } })
 
     expect(wrapper.get('h1').text()).toBe('Mi perfil')
     expect(wrapper.text()).toContain('Ana Pérez')
@@ -32,6 +33,30 @@ describe('UserProfile', () => {
     expect(wrapper.text()).toContain('Medio')
     expect(wrapper.text()).toContain('Estándar')
     expect(wrapper.findAll('.traveler-card')).toHaveLength(2)
+    expect(wrapper.get('.logout-button').text()).toBe('Cerrar sesión')
+  })
+
+  it('clears the session and shows the login prompt when signing out', async () => {
+    const pinia = createPinia()
+    const usuarioStore = useUsuarioStore(pinia)
+    usuarioStore.iniciarSesion('test-token', {
+      id: 'user-123',
+      nombre: 'Ana Pérez',
+      email: 'ana@example.com',
+      rol: 'user',
+      perfilViajero: null,
+    })
+    const wrapper = mount(UserProfile, {
+      global: { plugins: [pinia], stubs: ['RouterLink'] },
+    })
+
+    await wrapper.get('.logout-button').trigger('click')
+
+    expect(usuarioStore.usuario).toBeNull()
+    expect(sessionStorage.getItem('token')).toBeNull()
+    expect(sessionStorage.getItem('usuario')).toBeNull()
+    expect(wrapper.text()).toContain('Inicia sesión para consultar los datos de tu cuenta.')
+    expect(wrapper.find('.logout-button').exists()).toBe(false)
   })
 
   it('asks signed-out visitors to log in', () => {

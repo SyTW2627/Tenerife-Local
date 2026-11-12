@@ -47,7 +47,12 @@ const etiquetasMovilidad = {
             Conoce la información que nos ayuda a diseñar viajes a tu manera.
           </p>
         </div>
-        <span class="demo-badge">Cuenta personal</span>
+        <div class="account-actions">
+          <span class="demo-badge">Cuenta personal</span>
+          <button type="button" class="logout-button" @click="usuarioStore.cerrarSesion()">
+            Cerrar sesión
+          </button>
+        </div>
       </div>
 
       <section class="identity-card" aria-label="Datos personales">
@@ -172,6 +177,30 @@ const etiquetasMovilidad = {
   color: #39735d;
   font-size: 0.78rem;
   font-weight: 600;
+}
+
+.account-actions {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.logout-button {
+  min-height: 38px;
+  padding: 0.45rem 0.8rem;
+  border: 1px solid #d5e9df;
+  border-radius: 9px;
+  background: #fff;
+  color: #39735d;
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.logout-button:hover {
+  background: #f0f8f3;
 }
 
 .identity-card {
