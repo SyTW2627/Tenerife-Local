@@ -22,6 +22,7 @@ describe('LugaresView', () => {
       {
         _id: 'teide',
         nombre: 'P.N. del Teide',
+        categorias: [],
         descripcion: 'El pico más alto de España.',
         etiquetaVisual: 'rojo',
         datosLogisticos: { tiempoEstimadoVisita: 240 },
