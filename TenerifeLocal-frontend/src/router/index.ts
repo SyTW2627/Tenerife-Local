@@ -21,9 +21,9 @@ export const routes: RouteRecordRaw[] = [
   },
   {
     path: '/about',
-    name: 'About Us',
+    name: 'Acerca de',
     component: AboutUs,
-    meta: { breadcrumb: 'About Us' },
+    meta: { breadcrumb: 'Acerca de' },
   },
   {
     path: '/lugares',
