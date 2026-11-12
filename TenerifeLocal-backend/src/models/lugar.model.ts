@@ -4,6 +4,7 @@ export interface ILugar extends Document {
   nombre: string;
   descripcion: string;
   etiquetaVisual: 'rojo' | 'turquesa';
+  categorias: string[]; // <-- Nuevo campo para el match
   datosLogisticos?: {
     horarioApertura?: string;
     horarioCierre?: string;
@@ -15,6 +16,7 @@ const lugarSchema = new Schema({
   nombre: { type: String, required: true },
   descripcion: { type: String, required: true },
   etiquetaVisual: { type: String, enum: ['rojo', 'turquesa'], required: true, index: true },
+  categorias: { type: [String], default: [] },
   datosLogisticos: {
     horarioApertura: { type: String },
     horarioCierre: { type: String },
