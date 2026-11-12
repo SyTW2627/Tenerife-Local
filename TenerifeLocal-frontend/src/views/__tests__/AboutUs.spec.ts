@@ -11,4 +11,12 @@ describe('AboutUs', () => {
       'Somos un apasionado equipo de locales dedicados a mostrar a viajeros y viajeras',
     )
   })
+
+  it('explains how visitors can discover the island and links to places', () => {
+    const wrapper = mount(AboutUs)
+
+    expect(wrapper.get('#mission-heading').text()).toContain('Viajar con curiosidad')
+    expect(wrapper.findAll('.feature-card')).toHaveLength(3)
+    expect(wrapper.findAll('a[href="/lugares"]')).toHaveLength(2)
+  })
 })
