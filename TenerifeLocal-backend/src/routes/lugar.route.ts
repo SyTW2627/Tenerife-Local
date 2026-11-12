@@ -1,8 +1,10 @@
 import { Router } from "express";
 import { Lugar } from "../models/lugar.model";
+import { verificarToken, soloAdmin, type AuthRequest } from "../middlewares/auth.middleware";
 
 export const lugarRouter = Router();
 
+// GET / - Público: Permite listar, buscar por texto y filtrar por gustos o valoraciones
 lugarRouter.get("/", async (req, res) => {
     try {
         const { texto, gustos, orden } = req.query;
@@ -44,7 +46,7 @@ lugarRouter.get("/", async (req, res) => {
 
         // 5. Ocultamos el bloque crudo de reseñas para no hacer la petición muy pesada
         pipeline.push({
-            $project: { resenas_data: 0 }
+            $project: { resenas_data: 0 }        
         });
 
         // 6. Aplicamos el orden elegido por el usuario
@@ -61,7 +63,8 @@ lugarRouter.get("/", async (req, res) => {
     }
 });
 
-lugarRouter.post("/", async (req, res) => {
+// POST / - Protegido: Solo usuarios autenticados con token JWT pueden crear un lugar nuevo
+lugarRouter.post("/", verificarToken, async (req: AuthRequest, res) => {
     try {
         const nuevoLugar = new Lugar(req.body);
         const savedLugar = await nuevoLugar.save();
