@@ -7,6 +7,7 @@ export interface Lugar {
   nombre: string
   descripcion: string
   etiquetaVisual: 'rojo' | 'turquesa'
+  categorias: string[]
   datosLogisticos?: {
     horarioApertura?: string
     horarioCierre?: string
@@ -22,7 +23,8 @@ function esLugar(value: unknown): value is Lugar {
     typeof lugar._id === 'string' &&
     typeof lugar.nombre === 'string' &&
     typeof lugar.descripcion === 'string' &&
-    (lugar.etiquetaVisual === 'rojo' || lugar.etiquetaVisual === 'turquesa')
+    (lugar.etiquetaVisual === 'rojo' || lugar.etiquetaVisual === 'turquesa') &&
+    Array.isArray(lugar.categorias)
   )
 }
 
@@ -31,12 +33,19 @@ export const useLugaresStore = defineStore('lugares', () => {
   const cargando = ref(false)
   const error = ref<string | null>(null)
 
-  async function obtenerLugares() {
+  // Modificamos la función para aceptar los filtros de búsqueda
+  async function obtenerLugares(texto = '', categorias: string[] = []) {
     cargando.value = true
     error.value = null
 
     try {
-      const respuesta = await api.get<unknown>('/lugares')
+      const params: any = {}
+      if (texto) params.texto = texto
+      if (categorias.length > 0) params.gustos = categorias.join(',')
+
+      // Enviamos los parámetros al backend
+      const respuesta = await api.get<unknown>('/lugares', { params })
+      
       if (!Array.isArray(respuesta.data) || !respuesta.data.every(esLugar)) {
         throw new Error('La API no devolvió una lista válida de lugares. Revisa el proxy /api.')
       }
