@@ -34,7 +34,7 @@ export const useLugaresStore = defineStore('lugares', () => {
   const error = ref<string | null>(null)
 
   // Modificamos la función para aceptar los filtros de búsqueda
-  async function obtenerLugares(texto = '', categorias: string[] = []) {
+  async function obtenerLugares(texto = '', categorias: string[] = [], orden = '') {
     cargando.value = true
     error.value = null
 
@@ -42,8 +42,8 @@ export const useLugaresStore = defineStore('lugares', () => {
       const params: any = {}
       if (texto) params.texto = texto
       if (categorias.length > 0) params.gustos = categorias.join(',')
+      if (orden) params.orden = orden // <-- Pasamos el nuevo parámetro
 
-      // Enviamos los parámetros al backend
       const respuesta = await api.get<unknown>('/lugares', { params })
       
       if (!Array.isArray(respuesta.data) || !respuesta.data.every(esLugar)) {

@@ -7,22 +7,22 @@ import Resenas from '../components/Resenas.vue'
 const lugaresStore = useLugaresStore()
 const usuarioStore = useUsuarioStore()
 
-// Variables reactivas para el buscador
+// Variables reactivas
 const textoBusqueda = ref('')
 const usarMisGustos = ref(false)
+const mostrarFiltros = ref(false) // Controla si el panel está abierto
+const ordenSeleccionado = ref('') // Guarda el criterio de ordenación
 
-// Función que cruza los datos y lanza la petición
 const buscar = () => {
   let categoriasFiltro: string[] = []
-  
   if (usarMisGustos.value && usuarioStore.usuario?.perfilViajero?.gustos) {
     categoriasFiltro = usuarioStore.usuario.perfilViajero.gustos
   }
   
-  lugaresStore.obtenerLugares(textoBusqueda.value, categoriasFiltro)
+  // Enviamos texto, gustos y el método de ordenación
+  lugaresStore.obtenerLugares(textoBusqueda.value, categoriasFiltro, ordenSeleccionado.value)
 }
 
-// Carga inicial sin filtros
 onMounted(() => lugaresStore.obtenerLugares())
 </script>
 
@@ -34,7 +34,7 @@ onMounted(() => lugaresStore.obtenerLugares())
       <p>Explora los rincones que hacen única a la isla.</p>
     </header>
 
-    <!-- INICIO DEL BUSCADOR DINÁMICO -->
+    <!-- INICIO DEL BUSCADOR -->
     <div class="buscador-container">
       <div class="search-box">
         <input 
@@ -43,14 +43,32 @@ onMounted(() => lugaresStore.obtenerLugares())
           type="text" 
           placeholder="Busca playas, parques, museos..." 
         />
-        <button type="button" @click="buscar">Buscar</button>
+        <button type="button" class="btn-buscar" @click="buscar">Buscar</button>
+        <!-- Botón para alternar el panel de filtros -->
+        <button type="button" class="btn-filtros" @click="mostrarFiltros = !mostrarFiltros">
+          Filtros <span class="icono-flecha">{{ mostrarFiltros ? '▲' : '▼' }}</span>
+        </button>
       </div>
 
-      <!-- El checkbox solo aparece si el usuario está logueado -->
-      <label v-if="usuarioStore.usuario" class="toggle-gustos">
-        <input type="checkbox" v-model="usarMisGustos" @change="buscar" />
-        <span class="vibe-text">✨ Filtrar según mis gustos ({{ usuarioStore.usuario.perfilViajero?.gustos?.length || 0 }})</span>
-      </label>
+      <!-- PANEL DESPLEGABLE -->
+      <div v-if="mostrarFiltros" class="filtros-panel">
+        
+        <div class="filtro-grupo">
+          <label>Ordenar por:</label>
+          <select v-model="ordenSeleccionado" @change="buscar">
+            <option value="">Destacados (Por defecto)</option>
+            <option value="valoracion">Mayor valoración (⭐)</option>
+            <option value="resenas">Más comentados (💬)</option>
+          </select>
+        </div>
+
+        <!-- Opción de gustos (movida aquí dentro y condicionada a estar logueado) -->
+        <label v-if="usuarioStore.usuario" class="toggle-gustos">
+          <input type="checkbox" v-model="usarMisGustos" @change="buscar" />
+          <span class="vibe-text">✨ Filtrar según mis gustos ({{ usuarioStore.usuario.perfilViajero?.gustos?.length || 0 }})</span>
+        </label>
+        
+      </div>
     </div>
     <!-- FIN DEL BUSCADOR -->
 
@@ -292,4 +310,61 @@ onMounted(() => lugaresStore.obtenerLugares())
   margin: 0.2rem 0 0;
   font-weight: 600;
 }
+
+/* Añade esto a tus estilos existentes */
+.btn-buscar {
+  padding: 0 1.5rem;
+  background: #025497;
+  color: white;
+  border: none;
+  border-radius: 0.4rem;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.btn-filtros {
+  padding: 0 1.2rem;
+  background: #e3e8eb;
+  color: #2c3e50;
+  border: 1px solid #ccc;
+  border-radius: 0.4rem;
+  font-weight: bold;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.filtros-panel {
+  margin-top: 0.5rem;
+  padding-top: 1rem;
+  border-top: 1px solid #dce4e8;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2rem;
+  align-items: center;
+  animation: fadeIn 0.2s ease-in-out;
+}
+
+.filtro-grupo {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.95rem;
+  color: #2c3e50;
+}
+
+.filtro-grupo select {
+  padding: 0.4rem 0.8rem;
+  border-radius: 0.4rem;
+  border: 1px solid #ccc;
+  font-size: 0.95rem;
+  outline: none;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(-5px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
 </style>
