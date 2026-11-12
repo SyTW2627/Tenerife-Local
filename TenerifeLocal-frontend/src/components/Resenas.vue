@@ -45,6 +45,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useResenasStore } from '@/stores/resenas'
+import { useUsuarioStore } from '@/stores/usuario' // 1. Importamos el store de usuario
 
 const props = defineProps<{
   referenciaId: string
@@ -52,6 +53,8 @@ const props = defineProps<{
 }>()
 
 const store = useResenasStore()
+const usuarioStore = useUsuarioStore() // 2. Instanciamos el store
+
 const clave = computed(() => `${props.tipoReferencia}:${props.referenciaId}`)
 const resenas = computed(() => store.porReferencia[clave.value] ?? [])
 const nuevaResena = ref({ puntuacion: 5, comentario: '' })
@@ -63,8 +66,14 @@ watch(
 )
 
 async function enviarResena() {
+  // 3. Bloqueamos el envío si no hay sesión iniciada
+  if (!usuarioStore.usuario) {
+    alert('Debes iniciar sesión para publicar una reseña.')
+    return
+  }
+
   const publicada = await store.publicarResena({
-    usuario: '111122223333444455556666', // Sustituir por el usuario autenticado
+    usuario: usuarioStore.usuario.id, // 4. Mandamos el ID real del usuario logueado
     referenciaId: props.referenciaId,
     tipoReferencia: props.tipoReferencia,
     puntuacion: nuevaResena.value.puntuacion,
