@@ -113,14 +113,6 @@ const etiquetasMovilidad = {
           Todavía no has añadido preferencias de viaje a tu cuenta.
         </p>
       </section>
-
-      <aside class="profile-tip">
-        <span class="tip-mark" aria-hidden="true">i</span>
-        <p>
-          Tus datos personales y preferencias se muestran desde la información recibida al iniciar
-          sesión.
-        </p>
-      </aside>
     </template>
 
     <div v-else class="profile-empty">

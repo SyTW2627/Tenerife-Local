@@ -1,13 +1,19 @@
 import { mount, flushPromises } from '@vue/test-utils'
+import { createPinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { nextTick } from 'vue'
 import { createMemoryHistory, createRouter } from 'vue-router'
+import { useUsuarioStore } from '@/stores/usuario'
 import Header from '../Header.vue'
 
 describe('Header', () => {
   let router: ReturnType<typeof createRouter>
   let wrapper: ReturnType<typeof mount>
+  let pinia: ReturnType<typeof createPinia>
 
   beforeEach(async () => {
+    sessionStorage.clear()
+    pinia = createPinia()
     router = createRouter({
       history: createMemoryHistory(),
       routes: [
@@ -15,19 +21,21 @@ describe('Header', () => {
         { path: '/lugares', component: { template: '<div />' } },
         { path: '/about', component: { template: '<div />' } },
         { path: '/profile', component: { template: '<div />' } },
+        { path: '/login', component: { template: '<div />' } },
       ],
     })
     await router.push('/')
     await router.isReady()
     wrapper = mount(Header, {
       global: {
-        plugins: [router],
+        plugins: [router, pinia],
       },
     })
   })
 
   afterEach(() => {
     wrapper.unmount()
+    sessionStorage.clear()
   })
 
   it('renders the logo and brand name', () => {
@@ -36,7 +44,34 @@ describe('Header', () => {
     expect(wrapper.get('.logo').attributes('href')).toBe('/')
   })
 
-  it('renders the Home, places, About us, and profile navigation links', () => {
+  it('shows the login link when no user is authenticated', () => {
+    const links = wrapper.get('nav').findAll('a')
+
+    expect(links.map((link) => link.text())).toEqual([
+      'Home',
+      'Lugares',
+      'About us',
+      'Iniciar sesión',
+    ])
+    expect(links.map((link) => link.attributes('href'))).toEqual([
+      '/',
+      '/lugares',
+      '/about',
+      '/login',
+    ])
+    expect(wrapper.get('nav a[href="/"]').classes()).toContain('router-link-exact-active')
+  })
+
+  it('replaces the login link with the profile link when a user authenticates', async () => {
+    useUsuarioStore(pinia).iniciarSesion('token', {
+      id: '1',
+      nombre: 'Ana',
+      email: 'ana@example.com',
+      rol: 'user',
+      perfilViajero: null,
+    })
+    await nextTick()
+
     const links = wrapper.get('nav').findAll('a')
 
     expect(links.map((link) => link.text())).toEqual([
@@ -44,16 +79,8 @@ describe('Header', () => {
       'Lugares',
       'About us',
       'Mi perfil',
-      'Iniciar sesión',
     ])
-    expect(links.map((link) => link.attributes('href'))).toEqual([
-      '/',
-      '/lugares',
-      '/about',
-      '/profile',
-      '/login',
-    ])
-    expect(wrapper.get('nav a[href="/"]').classes()).toContain('router-link-exact-active')
+    expect(wrapper.get('nav a[href="/profile"]').text()).toBe('Mi perfil')
   })
 
   it('navigates to About us and marks it as active when clicked', async () => {
@@ -63,7 +90,22 @@ describe('Header', () => {
     expect(router.currentRoute.value.path).toBe('/about')
   })
 
-  it('navigates to the profile when its link is clicked', async () => {
+  it('navigates to login when the user is not authenticated', async () => {
+    await wrapper.get('nav a[href="/login"]').trigger('click')
+    await flushPromises()
+
+    expect(router.currentRoute.value.path).toBe('/login')
+  })
+
+  it('navigates to the profile when authenticated', async () => {
+    useUsuarioStore(pinia).iniciarSesion('token', {
+      id: '1',
+      nombre: 'Ana',
+      email: 'ana@example.com',
+      rol: 'user',
+      perfilViajero: null,
+    })
+    await nextTick()
     await wrapper.get('nav a[href="/profile"]').trigger('click')
     await flushPromises()
 
