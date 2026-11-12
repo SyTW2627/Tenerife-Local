@@ -5,10 +5,10 @@ export const lugarRouter = Router();
 
 lugarRouter.get("/", async (req, res) => {
     try {
-        const { texto, gustos } = req.query;
+        const { texto, gustos, orden } = req.query;
         const filtro: any = {};
 
-        // Búsqueda por texto (nombre o descripción)
+        // 1. Filtro de texto
         if (texto && typeof texto === 'string') {
             filtro.$or = [
                 { nombre: { $regex: texto, $options: 'i' } },
@@ -16,13 +16,45 @@ lugarRouter.get("/", async (req, res) => {
             ];
         }
 
-        // Búsqueda cruzada con los gustos del usuario
+        // 2. Filtro de gustos
         if (gustos && typeof gustos === 'string') {
             const gustosArray = gustos.split(',');
             filtro.categorias = { $in: gustosArray };
         }
 
-        const lugares = await Lugar.find(filtro);
+        // 3. Pipeline de agregación (Unimos Lugares con sus Reseñas)
+        const pipeline: any[] = [{ $match: filtro }];
+
+        pipeline.push({
+            $lookup: {
+                from: "resenas", // Nombre automático que Mongoose da a la colección de Resenas
+                localField: "_id",
+                foreignField: "referenciaId",
+                as: "resenas_data"
+            }
+        });
+
+        // 4. Calculamos campos virtuales para poder ordenar
+        pipeline.push({
+            $addFields: {
+                cantidadResenas: { $size: "$resenas_data" },
+                promedioValoracion: { $ifNull: [{ $avg: "$resenas_data.puntuacion" }, 0] }
+            }
+        });
+
+        // 5. Ocultamos el bloque crudo de reseñas para no hacer la petición muy pesada
+        pipeline.push({
+            $project: { resenas_data: 0 }
+        });
+
+        // 6. Aplicamos el orden elegido por el usuario
+        if (orden === 'valoracion') {
+            pipeline.push({ $sort: { promedioValoracion: -1 } });
+        } else if (orden === 'resenas') {
+            pipeline.push({ $sort: { cantidadResenas: -1 } });
+        }
+
+        const lugares = await Lugar.aggregate(pipeline);
         res.status(200).json(lugares);
     } catch (error) {
         res.status(500).json({ message: error instanceof Error ? error.message : "Error desconocido" });
