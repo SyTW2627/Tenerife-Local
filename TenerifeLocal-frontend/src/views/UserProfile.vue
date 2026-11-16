@@ -1,18 +1,20 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import { useUsuarioStore } from '@/stores/usuario'
+import type { PerfilViajero } from '@/stores/usuario'
+import CuestionarioGustos from '@/components/CuestionarioGustos.vue'
 
 const usuarioStore = useUsuarioStore()
 const usuario = computed(() => usuarioStore.usuario)
-const preferencias = computed(() => {
-  const perfilViajero = usuario.value?.perfilViajero
-  return (perfilViajero?.gustos ?? []).map((gusto) => ({
-    gusto,
-    presupuesto: perfilViajero?.presupuesto,
-    nivelMovilidad: perfilViajero?.nivelMovilidad,
-  }))
-})
+
+// Extraemos el perfil completo para pasarlo al cuestionario y a la vista
+const perfilOriginal = computed(() => usuario.value?.perfilViajero || { gustos: [] })
+
+// Variable para la edición temporal y control de interfaz
+const editandoGustos = ref(false)
+const perfilEditado = ref<PerfilViajero>({ gustos: [] })
+const guardando = ref(false)
 
 const iniciales = computed(() =>
   (usuario.value?.nombre ?? '')
@@ -34,6 +36,25 @@ const etiquetasMovilidad = {
   estandar: 'Estándar',
   alta: 'Alta',
 } as const
+
+// FUNCIONES DE EDICIÓN
+const activarEdicion = () => {
+  // Hacemos una copia profunda del perfil para editar sin mutar el original
+  perfilEditado.value = JSON.parse(JSON.stringify(perfilOriginal.value))
+  editandoGustos.value = true
+}
+
+const guardarCambios = async () => {
+  guardando.value = true
+  if (usuarioStore.actualizarGustos) {
+    await usuarioStore.actualizarGustos(perfilEditado.value)
+  } else {
+    console.warn("Falta implementar 'actualizarGustos' en el store de usuario.")
+  }
+  
+  guardando.value = false
+  editandoGustos.value = false
+}
 </script>
 
 <template>
@@ -62,7 +83,7 @@ const etiquetasMovilidad = {
           <p>{{ usuario.email }}</p>
         </div>
         <div class="profile-count">
-          <span class="count">{{ preferencias.length }}</span>
+          <span class="count">{{ perfilOriginal.gustos?.length || 0 }}</span>
           <span>intereses guardados</span>
         </div>
       </section>
@@ -73,50 +94,69 @@ const etiquetasMovilidad = {
             <p class="eyebrow">Preferencias de viaje</p>
             <h2 id="traveler-title">Así te gusta viajar</h2>
           </div>
-          <p class="section-note">
-            Tus preferencias nos ayudan a encontrar experiencias para ti.
-          </p>
+          <div class="acciones-perfil">
+            <p class="section-note">
+              Tus preferencias nos ayudan a encontrar experiencias para ti.
+            </p>
+            <!-- Botón para activar el cuestionario -->
+            <button v-if="!editandoGustos" class="btn-editar" @click="activarEdicion">
+              Modificar gustos
+            </button>
+          </div>
         </div>
 
-        <div v-if="preferencias.length" class="traveler-grid">
-          <article
-            v-for="(perfil, index) in preferencias"
-            :key="`${perfil.gusto}-${index}`"
-            class="traveler-card"
-          >
-            <div class="traveler-card-heading">
-              <span class="profile-number">0{{ index + 1 }}</span>
-              <span class="profile-label">Preferencia de viaje</span>
-            </div>
-            <h3>{{ perfil.gusto }}</h3>
-            <dl class="preference-list">
-              <div class="preference">
-                <dt>Presupuesto</dt>
-                <dd
-                  :class="[
-                    'preference-value',
-                    perfil.presupuesto && `preference-value--${perfil.presupuesto}`,
-                  ]"
-                >
-                  {{ perfil.presupuesto ? etiquetasPresupuesto[perfil.presupuesto] : 'Sin indicar' }}
-                </dd>
-              </div>
-              <div class="preference">
-                <dt>Nivel de movilidad</dt>
-                <dd class="preference-value">
-                  {{
-                    perfil.nivelMovilidad
-                      ? etiquetasMovilidad[perfil.nivelMovilidad]
-                      : 'Sin indicar'
-                  }}
-                </dd>
-              </div>
-            </dl>
-          </article>
+        <!-- MODO EDICIÓN (CUESTIONARIO) -->
+        <div v-if="editandoGustos" class="panel-edicion">
+          <CuestionarioGustos v-model="perfilEditado" />
+          
+          <div class="botones-edicion">
+            <button class="btn-cancelar" @click="editandoGustos = false" :disabled="guardando">
+              Cancelar
+            </button>
+            <button class="btn-guardar" @click="guardarCambios" :disabled="guardando">
+              {{ guardando ? 'Guardando...' : 'Guardar mis gustos' }}
+            </button>
+          </div>
         </div>
-        <p v-else class="empty-preferences">
-          Todavía no has añadido preferencias de viaje a tu cuenta.
-        </p>
+
+        <!-- MODO LECTURA (NUEVO DISEÑO CONSOLIDADO) -->
+        <div v-else>
+          <article v-if="perfilOriginal.gustos?.length || perfilOriginal.presupuesto || perfilOriginal.nivelMovilidad" class="traveler-card global-card">
+            
+            <div class="card-section">
+              <h3 class="section-title">Tus Intereses</h3>
+              <div v-if="perfilOriginal.gustos?.length" class="tags-container">
+                <span v-for="gusto in perfilOriginal.gustos" :key="gusto" class="gusto-tag">
+                  {{ gusto }}
+                </span>
+              </div>
+              <p v-else class="empty-text">Aún no has indicado tus intereses.</p>
+            </div>
+
+            <div class="card-section logistics-section">
+              <h3 class="section-title">Logística habitual</h3>
+              <dl class="preference-list">
+                <div class="preference">
+                  <dt>Presupuesto</dt>
+                  <dd :class="['preference-value', perfilOriginal.presupuesto && `preference-value--${perfilOriginal.presupuesto}`]">
+                    {{ perfilOriginal.presupuesto ? etiquetasPresupuesto[perfilOriginal.presupuesto] : 'Sin indicar' }}
+                  </dd>
+                </div>
+                <div class="preference">
+                  <dt>Nivel de movilidad</dt>
+                  <dd class="preference-value">
+                    {{ perfilOriginal.nivelMovilidad ? etiquetasMovilidad[perfilOriginal.nivelMovilidad] : 'Sin indicar' }}
+                  </dd>
+                </div>
+              </dl>
+            </div>
+
+          </article>
+          
+          <p v-else class="empty-preferences">
+            Todavía no has añadido preferencias de viaje a tu cuenta.
+          </p>
+        </div>
       </section>
     </template>
 
@@ -289,43 +329,11 @@ const etiquetasMovilidad = {
   text-align: right;
 }
 
-.traveler-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 1rem;
-}
-
 .traveler-card {
   padding: 1.35rem 1.45rem;
   border: 1px solid #e6ece8;
   border-radius: 16px;
   background: #fff;
-}
-
-.traveler-card-heading {
-  display: flex;
-  align-items: center;
-  gap: 0.55rem;
-}
-
-.profile-number {
-  color: #31826a;
-  font-size: 0.8rem;
-  font-weight: 700;
-}
-
-.profile-label {
-  color: #8a948e;
-  font-size: 0.76rem;
-}
-
-.traveler-card h3 {
-  min-height: 2.8rem;
-  margin: 1rem 0 1.15rem;
-  color: #283a32;
-  font-size: 1.12rem;
-  font-weight: 700;
-  line-height: 1.35;
 }
 
 .preference-list {
@@ -416,6 +424,117 @@ const etiquetasMovilidad = {
   text-decoration: none;
 }
 
+/* NUEVOS ESTILOS TARJETA ÚNICA */
+.global-card {
+  padding: 2rem; 
+  box-shadow: 0 4px 15px rgba(0,0,0,0.02);
+}
+
+.card-section {
+  margin-bottom: 2rem;
+}
+
+.card-section:last-child {
+  margin-bottom: 0;
+}
+
+.section-title {
+  font-size: 1rem;
+  color: #31826a;
+  margin: 0 0 1rem 0;
+  border-bottom: 1px solid #edf1ee;
+  padding-bottom: 0.5rem;
+}
+
+.tags-container {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.gusto-tag {
+  background: #f0f8f3;
+  color: #287452;
+  padding: 0.5rem 1rem;
+  border-radius: 20px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  border: 1px solid #d5e9df;
+}
+
+.empty-text {
+  color: #8a948e;
+  font-style: italic;
+  font-size: 0.9rem;
+  margin: 0;
+}
+
+/* --- ESTILOS MODO EDICIÓN --- */
+.acciones-perfil {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.5rem;
+}
+
+.btn-editar {
+  background: #f0f8f3;
+  color: #267353;
+  border: 1px solid #d5e9df;
+  padding: 0.4rem 1rem;
+  border-radius: 8px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.btn-editar:hover {
+  background: #287452;
+  color: white;
+}
+
+.panel-edicion {
+  animation: fadeIn 0.3s ease;
+}
+
+.botones-edicion {
+  display: flex;
+  justify-content: flex-end;
+  gap: 1rem;
+  margin-top: 1rem;
+}
+
+.btn-cancelar {
+  background: #fff;
+  border: 1px solid #dce5df;
+  color: #65736d;
+  padding: 0.75rem 1.5rem;
+  border-radius: 9px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.btn-guardar {
+  background: #287452;
+  color: #fff;
+  border: none;
+  padding: 0.75rem 1.5rem;
+  border-radius: 9px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.btn-guardar:hover:not(:disabled) {
+  background: #205e43;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(-10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
 @media (max-width: 640px) {
   .profile-page {
     width: min(100% - 2rem, 480px);
@@ -449,8 +568,8 @@ const etiquetasMovilidad = {
     text-align: left;
   }
 
-  .traveler-grid {
-    grid-template-columns: 1fr;
+  .acciones-perfil {
+    align-items: flex-start;
   }
 }
 </style>

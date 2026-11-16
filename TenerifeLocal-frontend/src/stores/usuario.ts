@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
+import api from '@/api' // <-- 1. Importamos la configuración de Axios
 
 export type Presupuesto = 'bajo' | 'medio' | 'alto'
 export type NivelMovilidad = 'reducida' | 'estandar' | 'alta'
@@ -83,5 +84,23 @@ export const useUsuarioStore = defineStore('usuario', () => {
     usuario.value = null
   }
 
-  return { token, usuario, iniciarSesion, cerrarSesion }
+  // <-- 2. NUEVA FUNCIÓN PARA ACTUALIZAR GUSTOS -->
+ async function actualizarGustos(nuevosDatosPerfil: PerfilViajero) {
+   if (!usuario.value) return
+   try {
+     // Mandamos el objeto completo (gustos, presupuesto y movilidad)
+     const respuesta = await api.put<UsuarioAutenticado>(
+       `/auth/perfil/${usuario.value.id}`, 
+       nuevosDatosPerfil
+     )
+     usuario.value = respuesta.data
+     sessionStorage.setItem(USER_KEY, JSON.stringify(respuesta.data))
+   } catch (error) {
+     console.error('Error al actualizar el perfil:', error)
+     throw error 
+   } 
+ }
+
+  // <-- 3. Exportamos actualizarGustos -->
+  return { token, usuario, iniciarSesion, cerrarSesion, actualizarGustos }
 })

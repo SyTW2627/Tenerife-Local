@@ -4,14 +4,18 @@ import { ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import api from '@/api'
 import landscape from '@/assets/imagenes-paisajes/paisaje 2.jpg'
+import CuestionarioGustos from '@/components/CuestionarioGustos.vue'
+import type { PerfilViajero } from '@/stores/usuario'
 
 const nombre = ref('')
 const email = ref('')
 const password = ref('')
 const confirmPassword = ref('')
+const gustosSeleccionados = ref<string[]>([]) // Nueva variable para los gustos
 const errorMessage = ref('')
 const isSubmitting = ref(false)
 const isRegistered = ref(false)
+const datosPerfil = ref<PerfilViajero>({ gustos: [] })
 
 async function register() {
   errorMessage.value = ''
@@ -27,6 +31,7 @@ async function register() {
       nombre: nombre.value.trim(),
       email: email.value.trim(),
       password: password.value,
+      perfilViajero: datosPerfil.value, // Enviamos los gustos al backend
     })
     isRegistered.value = true
   } catch (error) {
@@ -126,6 +131,11 @@ async function register() {
                   required
                 />
               </div>
+            </div>
+
+            <!-- INYECTAMOS EL CUESTIONARIO AQUÍ -->
+            <div style="margin-top: 1rem;">
+              <CuestionarioGustos v-model="datosPerfil" />
             </div>
 
             <p v-if="errorMessage" class="form-error" role="alert">{{ errorMessage }}</p>
