@@ -8,7 +8,8 @@ const JWT_SECRET = process.env.JWT_SECRET || 'fallback_secret';
 // SIGN UP: Registrar nuevo usuario
 authRouter.post('/signup', async (req, res) => {
     try {
-        const { email } = req.body;
+        // 1. Extraemos también los "gustos" que nos manda el frontend
+        const { nombre, email, password, gustos } = req.body;
         
         // Comprobar si el usuario ya existe
         const usuarioExistente = await Usuario.findOne({ email });
@@ -16,13 +17,20 @@ authRouter.post('/signup', async (req, res) => {
             return res.status(400).json({ message: 'El correo ya está registrado' });
         }
 
-        // Creamos el usuario directamente con todo lo que viene en el body (nombre, email, password, perfilViajero)
-        const nuevoUsuario = new Usuario(req.body);
+        // 2. Creamos el usuario asegurando que los gustos entren dentro de perfilViajero
+        const nuevoUsuario = new Usuario({
+            nombre,
+            email,
+            password,
+            perfilViajero: {
+                gustos: gustos || [] // Si no manda nada, guardamos un array vacío
+            }
+        });
+        
         await nuevoUsuario.save(); // Aquí se dispara el encriptado de la contraseña (bcrypt)
         
         res.status(201).json({ message: 'Usuario registrado con éxito' });
     } catch (error) {
-        // Mostramos el mensaje real del error en lugar de un objeto vacío {}
         const mensajeError = error instanceof Error ? error.message : 'Error desconocido';
         res.status(500).json({ message: 'Error en el registro', error: mensajeError });
     }
@@ -66,5 +74,35 @@ authRouter.post('/signin', async (req, res) => {
     } catch (error) {
         const mensajeError = error instanceof Error ? error.message : 'Error desconocido';
         res.status(500).json({ message: 'Error en el servidor', error: mensajeError });
+    }
+});
+
+// UPDATE: Modificar gustos del usuario desde su perfil
+authRouter.put('/perfil/:id', async (req, res) => {
+    try {
+        const { gustos } = req.body;
+        
+        // Buscamos al usuario por ID y usamos $set para actualizar solo sus gustos
+        const usuarioActualizado = await Usuario.findByIdAndUpdate(
+            req.params.id,
+            { $set: { "perfilViajero.gustos": gustos } },
+            { new: true } // Esto hace que nos devuelva el documento ya modificado
+        );
+
+        if (!usuarioActualizado) {
+            return res.status(404).json({ message: 'Usuario no encontrado' });
+        }
+
+        // Devolvemos el usuario limpio para que Pinia (el store) actualice su estado visual
+        res.status(200).json({ 
+            id: usuarioActualizado._id, 
+            nombre: usuarioActualizado.nombre, 
+            email: usuarioActualizado.email, 
+            rol: usuarioActualizado.rol,
+            perfilViajero: usuarioActualizado.perfilViajero 
+        });
+    } catch (error) {
+        const mensajeError = error instanceof Error ? error.message : 'Error desconocido';
+        res.status(500).json({ message: 'Error al actualizar gustos', error: mensajeError });
     }
 });
