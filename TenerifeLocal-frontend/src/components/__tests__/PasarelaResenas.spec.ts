@@ -70,7 +70,7 @@ describe('PasarelaResenas', () => {
     const wrapper = mount(PasarelaResenas)
     await flushPromises()
 
-    expect(wrapper.get('#pasarela-titulo').text()).toBe('Lugares para descubrir')
+    expect(wrapper.get('#pasarela-titulo').text()).toBe('Los 3 lugares mejor valorados')
     expect(wrapper.findAll('.indicadores button')).toHaveLength(3)
     expect(wrapper.text()).toContain('Aún no hay tres lugares con reseñas.')
   })

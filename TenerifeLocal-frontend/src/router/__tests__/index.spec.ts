@@ -21,7 +21,7 @@ describe('router', () => {
     await router.push('/')
   })
 
-  it('configures the Home and About us routes with breadcrumb metadata', () => {
+  it('configures the Home and Acerca de routes with breadcrumb metadata', () => {
     const homeRoute = router.getRoutes().find((route) => route.path === '/')
     const aboutRoute = router.getRoutes().find((route) => route.path === '/about')
     const lugaresRoute = router.getRoutes().find((route) => route.path === '/lugares')
@@ -33,8 +33,8 @@ describe('router', () => {
       meta: { breadcrumb: 'Home' },
     })
     expect(aboutRoute).toMatchObject({
-      name: 'About Us',
-      meta: { breadcrumb: 'About Us' },
+      name: 'Acerca de',
+      meta: { breadcrumb: 'Acerca de' },
     })
     expect(lugaresRoute).toMatchObject({
       name: 'Lugares',
@@ -57,11 +57,11 @@ describe('router', () => {
     expect(router.currentRoute.value.matched[0]?.components?.default).toBe(HomeView)
   })
 
-  it('navigates to /about and resolves the About us view', async () => {
+  it('navigates to /about and resolves the Acerca de view', async () => {
     await router.push('/about')
 
     expect(router.currentRoute.value.path).toBe('/about')
-    expect(router.currentRoute.value.name).toBe('About Us')
+    expect(router.currentRoute.value.name).toBe('Acerca de')
     expect(router.currentRoute.value.matched[0]?.components?.default).toBe(AboutUs)
   })
 

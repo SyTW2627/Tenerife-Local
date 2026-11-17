@@ -19,6 +19,8 @@ describe('Header', () => {
       routes: [
         { path: '/', component: { template: '<div />' } },
         { path: '/lugares', component: { template: '<div />' } },
+        { path: '/eventos', component: {
+        template: '<div />' } },
         { path: '/about', component: { template: '<div />' } },
         { path: '/profile', component: { template: '<div />' } },
         { path: '/login', component: { template: '<div />' } },
@@ -50,12 +52,14 @@ describe('Header', () => {
     expect(links.map((link) => link.text())).toEqual([
       'Home',
       'Lugares',
-      'About us',
+      'Eventos',
+      'Acerca de',
       'Iniciar sesión',
     ])
     expect(links.map((link) => link.attributes('href'))).toEqual([
       '/',
       '/lugares',
+      '/eventos',
       '/about',
       '/login',
     ])
@@ -77,7 +81,8 @@ describe('Header', () => {
     expect(links.map((link) => link.text())).toEqual([
       'Home',
       'Lugares',
-      'About us',
+      'Eventos',
+      'Acerca de',
       'Mi perfil',
     ])
     expect(wrapper.get('nav a[href="/profile"]').text()).toBe('Mi perfil')
