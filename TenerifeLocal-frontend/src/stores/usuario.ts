@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
-import api from '@/api' // <-- 1. Importamos la configuración de Axios
+import api from '@/api'
 
 export type Presupuesto = 'bajo' | 'medio' | 'alto'
 export type NivelMovilidad = 'reducida' | 'estandar' | 'alta'
@@ -84,11 +84,20 @@ export const useUsuarioStore = defineStore('usuario', () => {
     usuario.value = null
   }
 
-  // <-- 2. NUEVA FUNCIÓN PARA ACTUALIZAR GUSTOS -->
+  // --- AÑADIMOS LA FUNCIÓN DE REGISTRO AL STORE ---
+  async function registrar(datos: { nombre: string; email: string; password: string; perfilViajero?: PerfilViajero }) {
+    try {
+      const respuesta = await api.post('/auth/signup', datos)
+      return respuesta.data
+    } catch (error) {
+      console.error('Error en el registro', error)
+      throw error
+    }
+  }
+
  async function actualizarGustos(nuevosDatosPerfil: PerfilViajero) {
    if (!usuario.value) return
    try {
-     // Mandamos el objeto completo (gustos, presupuesto y movilidad)
      const respuesta = await api.put<UsuarioAutenticado>(
        `/auth/perfil/${usuario.value.id}`, 
        nuevosDatosPerfil
@@ -101,6 +110,6 @@ export const useUsuarioStore = defineStore('usuario', () => {
    } 
  }
 
-  // <-- 3. Exportamos actualizarGustos -->
-  return { token, usuario, iniciarSesion, cerrarSesion, actualizarGustos }
+  // Y exportamos "registrar" para que SignUp.vue pueda usarlo
+  return { token, usuario, iniciarSesion, cerrarSesion, registrar, actualizarGustos }
 })

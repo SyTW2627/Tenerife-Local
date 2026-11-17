@@ -4,6 +4,7 @@ import { ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import api from '@/api'
 import landscape from '@/assets/imagenes-paisajes/paisaje 2.jpg'
+import { useUsuarioStore } from '@/stores/usuario'
 import CuestionarioGustos from '@/components/CuestionarioGustos.vue'
 import type { PerfilViajero } from '@/stores/usuario'
 
@@ -16,6 +17,7 @@ const errorMessage = ref('')
 const isSubmitting = ref(false)
 const isRegistered = ref(false)
 const datosPerfil = ref<PerfilViajero>({ gustos: [] })
+const usuarioStore = useUsuarioStore()
 
 async function register() {
   errorMessage.value = ''
@@ -27,11 +29,12 @@ async function register() {
 
   isSubmitting.value = true
   try {
-    await api.post('/auth/signup', {
+    // Usamos el usuarioStore en vez de api.post
+    await usuarioStore.registrar({
       nombre: nombre.value.trim(),
       email: email.value.trim(),
       password: password.value,
-      perfilViajero: datosPerfil.value, // Enviamos los gustos al backend
+      perfilViajero: datosPerfil.value, // <-- Aquí enviamos todo el paquete
     })
     isRegistered.value = true
   } catch (error) {
