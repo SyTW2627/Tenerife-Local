@@ -8,26 +8,23 @@ const JWT_SECRET = process.env.JWT_SECRET || 'fallback_secret';
 // SIGN UP: Registrar nuevo usuario
 authRouter.post('/signup', async (req, res) => {
     try {
-        // 1. Extraemos también los "gustos" que nos manda el frontend
-        const { nombre, email, password, gustos } = req.body;
+        // Extraemos el objeto perfilViajero completo
+        const { nombre, email, password, perfilViajero } = req.body;
         
-        // Comprobar si el usuario ya existe
         const usuarioExistente = await Usuario.findOne({ email });
         if (usuarioExistente) {
             return res.status(400).json({ message: 'El correo ya está registrado' });
         }
 
-        // 2. Creamos el usuario asegurando que los gustos entren dentro de perfilViajero
+        // Asignamos el perfilViajero directamente
         const nuevoUsuario = new Usuario({
             nombre,
             email,
             password,
-            perfilViajero: {
-                gustos: gustos || [] // Si no manda nada, guardamos un array vacío
-            }
+            perfilViajero: perfilViajero || { gustos: [] }
         });
         
-        await nuevoUsuario.save(); // Aquí se dispara el encriptado de la contraseña (bcrypt)
+        await nuevoUsuario.save(); 
         
         res.status(201).json({ message: 'Usuario registrado con éxito' });
     } catch (error) {
@@ -41,19 +38,16 @@ authRouter.post('/signin', async (req, res) => {
     try {
         const { email, password } = req.body;
         
-        // 1. Buscar al usuario
         const usuario = await Usuario.findOne({ email });
         if (!usuario) {
             return res.status(400).json({ message: 'Usuario o contraseña incorrectos' });
         }
 
-        // 2. Verificar contraseña
         const passwordCorrecta = await (usuario as any).compararPassword(password);
         if (!passwordCorrecta) {
             return res.status(400).json({ message: 'Usuario o contraseña incorrectos' });
         }
 
-        // 3. Generar el Token JWT
         const token = jwt.sign(
             { id: usuario._id, rol: usuario.rol },
             JWT_SECRET,
@@ -80,20 +74,25 @@ authRouter.post('/signin', async (req, res) => {
 // UPDATE: Modificar gustos del usuario desde su perfil
 authRouter.put('/perfil/:id', async (req, res) => {
     try {
-        const { gustos } = req.body;
+        // Ahora recibimos los 3 campos del perfil
+        const { gustos, presupuesto, nivelMovilidad } = req.body;
         
-        // Buscamos al usuario por ID y usamos $set para actualizar solo sus gustos
         const usuarioActualizado = await Usuario.findByIdAndUpdate(
             req.params.id,
-            { $set: { "perfilViajero.gustos": gustos } },
-            { new: true } // Esto hace que nos devuelva el documento ya modificado
+            { 
+                $set: { 
+                    "perfilViajero.gustos": gustos,
+                    "perfilViajero.presupuesto": presupuesto,
+                    "perfilViajero.nivelMovilidad": nivelMovilidad
+                } 
+            },
+            { new: true } 
         );
 
         if (!usuarioActualizado) {
             return res.status(404).json({ message: 'Usuario no encontrado' });
         }
 
-        // Devolvemos el usuario limpio para que Pinia (el store) actualice su estado visual
         res.status(200).json({ 
             id: usuarioActualizado._id, 
             nombre: usuarioActualizado.nombre, 
