@@ -5,6 +5,7 @@ import mongoose from 'mongoose';
 import { lugarRouter } from './routes/lugar.route';
 import resenaRouter from './routes/resena.route';
 import { authRouter } from './routes/auth.route';
+import { eventoRouter } from './routes/evento.route.js';
 
 
 dotenv.config();
@@ -24,6 +25,7 @@ if (!DATABASE_URI) {
 app.use("/api/lugares", lugarRouter);
 app.use('/api/resenas', resenaRouter);
 app.use("/api/auth", authRouter);
+app.use('/api/eventos', eventoRouter);
 
 async function startServer() {
   try {
