@@ -1,0 +1,308 @@
+<script setup lang="ts">
+import { onMounted, ref } from 'vue'
+import { useEventosStore } from '@/stores/eventos'
+import Resenas from '../components/Resenas.vue'
+
+const eventosStore = useEventosStore()
+
+// Variables reactivas
+const textoBusqueda = ref('')
+const mostrarFiltros = ref(false) 
+const ordenSeleccionado = ref('') // Guarda el criterio de ordenación
+
+const buscar = () => {
+  
+  // Enviamos texto y el método de ordenación
+  eventosStore.obtenerEventos(textoBusqueda.value, ordenSeleccionado.value)
+}
+
+function formatearFecha(fecha: string) {
+  const fechaEvento = new Date(fecha)
+  if (Number.isNaN(fechaEvento.getTime())) return 'Fecha por confirmar'
+
+  return new Intl.DateTimeFormat('es-ES', {
+    dateStyle: 'medium',
+    timeZone: 'UTC',
+  }).format(fechaEvento)
+}
+
+function nombreLugar(lugar: string | { _id: string; nombre: string } | null | undefined) {
+  return typeof lugar === 'object' && lugar !== null ? lugar.nombre : 'Lugar por confirmar'
+}
+
+onMounted(() => eventosStore.obtenerEventos())
+</script>
+
+<template>
+  <section class="eventos-page">
+    <header class="page-heading">
+      <p class="eyebrow">Descubre Tenerife</p>
+      <h1>Eventos</h1>
+      <p>Encuentra festividades, actividades culturales y eventos locales.</p>
+    </header>
+
+    <div class="buscador-container">
+      <div class="search-box">
+        <input
+        v-model="textoBusqueda"
+        @keyup.enter="buscar"
+        type="text"
+        placeholder="Busca eventos locales"
+        />
+        <button type="button" class="btn-buscar" @click="buscar">Buscar</button>
+        <button type="button" class="btn-filtros" @click="mostrarFiltros = !mostrarFiltros">
+          Filtros <span class="icono-flecha">{{ mostrarFiltros ? '▲' : '▼' }}</span>
+        </button>
+      </div>
+
+      <div v-if="mostrarFiltros"
+      class="finltros-panel">
+        <div class="filtro-grupo">
+          <label>Ordenar por:</label>
+          <select v-model="ordenSeleccionado" @change="buscar">
+            <option value="">Destacados (Por defecto)</option>
+            <option value="valoracion">Mayor valoración (⭐)</option>
+            <option value="resenas">Más comentados (💬)</option>
+          </select>
+        </div>
+      </div>
+      <!-- FIN DEL BUSCADOR -->
+      <p v-if="eventosStore.cargando" class="status-message" role="status">Cargando eventos...</p>
+
+      <div v-else-if="eventosStore.error" class="status-message error-message" role="alert">
+        <p>No se pudieron cargar los eventos: {{ eventosStore.error }}</p>
+        <button type="button" @click="eventosStore.obtenerEventos()">Intentar de nuevo</button>
+      </div>
+
+      <p v-else-if="eventosStore.eventos.length === 0" class="status-message">
+        No se encontraron eventos con esos filtros.
+      </p>
+
+      <ul v-else class="places-grid">
+        <li v-for="evento in eventosStore.eventos" :key="evento._id"
+        class="place-card">
+          <div class="card-heading">
+            <h2>{{ evento.titulo }}</h2>
+            <span v-if="evento.tipo" class="event-tag">{{ evento.tipo }}</span>
+          </div>
+          <dl class="logistics">
+            <div>
+              <dt>Fecha</dt>
+              <dd>
+                {{ formatearFecha(evento.fechaInicio) }}
+                <template v-if="formatearFecha(evento.fechaInicio) !== formatearFecha(evento.fechaFin)">
+                  – {{ formatearFecha(evento.fechaFin) }}
+                </template>
+              </dd>
+            </div>
+            <div>
+              <dt>Lugar</dt>
+              <dd>{{ nombreLugar(evento.lugarReferencia) }}</dd>
+            </div>
+          </dl>
+          <Resenas :referenciaId="evento._id" tipoReferencia="Evento" />
+        </li>
+      </ul>
+    </div>
+  </section>
+</template>
+
+<style src="../assets/base.css"></style>
+
+<style scoped>
+.eventos-page {
+  width: 100%;
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 3rem 1.5rem;
+  color: #2c3e50;
+}
+
+.page-heading {
+  margin-bottom: 2rem;
+}
+
+.eyebrow {
+  margin: 0 0 0.5rem;
+  color: #025497;
+  font-size: 0.875rem;
+  font-weight: 600;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+.page-heading h1 {
+  margin: 0 0 0.5rem;
+  color: #1a1a1a;
+  font-size: 2.25rem;
+}
+
+.page-heading > p:last-child,
+.description {
+  color: #555;
+  line-height: 1.6;
+}
+
+.status-message {
+  padding: 1.5rem;
+  border-radius: 0.75rem;
+  background: #f4f7f9;
+}
+
+.error-message {
+  color: #8b1e1e;
+}
+
+.error-message button {
+  padding: 0.6rem 1rem;
+  border: 0;
+  border-radius: 0.4rem;
+  background: #025497;
+  color: white;
+  cursor: pointer;
+}
+
+.places-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  gap: 1.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.place-card {
+  padding: 1.5rem;
+  border: 1px solid #e3e8eb;
+  border-radius: 0.75rem;
+  background: white;
+  box-shadow: 0 4px 16px rgb(20 50 70 / 6%);
+}
+
+.event-tag {
+  padding: 0.3rem 0.65rem;
+  border-radius: 999px;
+  background: #e1f5f2;
+  color: #176f67;
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: capitalize;
+}
+
+.card-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
+}
+
+.card-heading h2 {
+  margin: 0;
+  color: #1a1a1a;
+  font-size: 1.25rem;
+}
+
+.place-tag {
+  padding: 0.3rem 0.65rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.lugar-categorias {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-bottom: 0.5rem;
+}
+
+.cat-badge {
+  background: #e9ecef;
+  color: #495057;
+  font-size: 0.7rem;
+  padding: 0.2rem 0.5rem;
+  border-radius: 4px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.description {
+  margin: 0.5rem 0 1rem;
+}
+
+.logistics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem 1.5rem;
+  margin: 0 0 1rem 0;
+  font-size: 0.875rem;
+}
+
+.logistics dt {
+  color: #687780;
+}
+
+.logistics dd {
+  margin: 0.2rem 0 0;
+  font-weight: 600;
+}
+
+/* Añade esto a tus estilos existentes */
+.btn-buscar {
+  padding: 0 1.5rem;
+  background: #025497;
+  color: white;
+  border: none;
+  border-radius: 0.4rem;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.btn-filtros {
+  padding: 0 1.2rem;
+  background: #e3e8eb;
+  color: #2c3e50;
+  border: 1px solid #ccc;
+  border-radius: 0.4rem;
+  font-weight: bold;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.filtros-panel {
+  margin-top: 0.5rem;
+  padding-top: 1rem;
+  border-top: 1px solid #dce4e8;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2rem;
+  align-items: center;
+  animation: fadeIn 0.2s ease-in-out;
+}
+
+.filtro-grupo {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.95rem;
+  color: #2c3e50;
+}
+
+.filtro-grupo select {
+  padding: 0.4rem 0.8rem;
+  border-radius: 0.4rem;
+  border: 1px solid #ccc;
+  font-size: 0.95rem;
+  outline: none;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(-5px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+</style>
