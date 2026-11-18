@@ -40,3 +40,8 @@ __screenshots__/
 
 .env
 .env.*
+
+# Playwright
+test-results/
+playwright-report/
+blob-report/
