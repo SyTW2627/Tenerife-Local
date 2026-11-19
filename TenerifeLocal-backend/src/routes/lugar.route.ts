@@ -1,4 +1,5 @@
 import { Router } from "express";
+import mongoose from "mongoose";
 import { Lugar } from "../models/lugar.model";
 import { verificarToken, soloAdmin, type AuthRequest } from "../middlewares/auth.middleware";
 
@@ -77,6 +78,25 @@ lugarRouter.get("/", async (req, res) => {
 
         const lugares = await Lugar.aggregate(pipeline);
         res.status(200).json(lugares);
+    } catch (error) {
+        res.status(500).json({ message: error instanceof Error ? error.message : "Error desconocido" });
+    }
+});
+
+// GET /:id - Público: Devuelve el detalle de un lugar
+lugarRouter.get("/:id", async (req, res) => {
+    try {
+        const { id } = req.params;
+        if (!mongoose.Types.ObjectId.isValid(id)) {
+            return res.status(400).json({ message: "El identificador del lugar no es válido" });
+        }
+
+        const lugar = await Lugar.findById(id);
+        if (!lugar) {
+            return res.status(404).json({ message: "No se encontró el lugar solicitado" });
+        }
+
+        res.status(200).json(lugar);
     } catch (error) {
         res.status(500).json({ message: error instanceof Error ? error.message : "Error desconocido" });
     }
