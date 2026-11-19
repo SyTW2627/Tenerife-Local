@@ -31,14 +31,18 @@ describe('LugaresView', () => {
     vi.mocked(api.get).mockResolvedValue({ data: lugares } as AxiosResponse<Lugar[]>)
 
     const wrapper = mount(LugaresView, {
-      global: { plugins: [createPinia()] },
+      global: {
+        plugins: [createPinia()],
+        stubs: { RouterLink: { props: ['to'], template: '<a :href="to"><slot /></a>' } },
+      },
     })
     await flushPromises()
 
-    expect(api.get).toHaveBeenCalledWith('/lugares')
+    expect(api.get).toHaveBeenCalledWith('/lugares', { params: {} })
     expect(wrapper.text()).toContain('P.N. del Teide')
     expect(wrapper.text()).toContain('El pico más alto de España.')
     expect(wrapper.text()).toContain('240 min')
+    expect(wrapper.get('a[href="/lugares/teide"]').text()).toContain('Ver detalles')
   })
 
   it('shows an error instead of rendering an invalid API response as place cards', async () => {
@@ -47,7 +51,10 @@ describe('LugaresView', () => {
     } as AxiosResponse<string>)
 
     const wrapper = mount(LugaresView, {
-      global: { plugins: [createPinia()] },
+      global: {
+        plugins: [createPinia()],
+        stubs: { RouterLink: { props: ['to'], template: '<a :href="to"><slot /></a>' } },
+      },
     })
     await flushPromises()
 

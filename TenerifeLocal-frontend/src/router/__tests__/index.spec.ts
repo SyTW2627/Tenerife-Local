@@ -3,6 +3,7 @@ import { createMemoryHistory, createRouter } from 'vue-router'
 import AboutUs from '@/views/AboutUs.vue'
 import HomeView from '@/views/HomeView.vue'
 import LugaresView from '@/views/LugaresView.vue'
+import LugarView from '@/views/LugarView.vue'
 import UserProfile from '@/views/UserProfile.vue'
 import { routes } from '../index'
 
@@ -79,5 +80,13 @@ describe('router', () => {
     expect(router.currentRoute.value.path).toBe('/lugares')
     expect(router.currentRoute.value.name).toBe('Lugares')
     expect(router.currentRoute.value.matched[0]?.components?.default).toBe(LugaresView)
+  })
+
+  it('navigates to a place detail and resolves the Lugar view', async () => {
+    await router.push('/lugares/teide')
+
+    expect(router.currentRoute.value.path).toBe('/lugares/teide')
+    expect(router.currentRoute.value.name).toBe('Lugar')
+    expect(router.currentRoute.value.matched[0]?.components?.default).toBe(LugarView)
   })
 })
