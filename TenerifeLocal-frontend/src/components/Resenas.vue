@@ -1,49 +1,65 @@
 <template>
-  <div class="resenas-section">
-    <h3>Reseñas ({{ resenas.length }})</h3>
+  <section class="resenas-section" :aria-labelledby="resenasTitleId">
+    <header class="section-heading">
+      <h3 :id="resenasTitleId">Reseñas</h3>
+      <span class="review-count">{{ resenas.length }}</span>
+    </header>
 
-    <!-- Formulario de nueva reseña -->
-    <form @submit.prevent="enviarResena" class="resena-form">
+    <form class="resena-form" @submit.prevent="enviarResena">
+      <fieldset class="rating-field">
+        <legend class="field-label">Tu valoración</legend>
+        <div class="rating-picker" role="group" aria-label="Puntuación">
+          <button
+            v-for="n in 5"
+            :key="n"
+            class="rating-star"
+            :class="{ 'is-selected': n <= nuevaResena.puntuacion }"
+            type="button"
+            :aria-label="`${n} ${n === 1 ? 'estrella' : 'estrellas'}`"
+            :aria-pressed="nuevaResena.puntuacion === n"
+            @click="nuevaResena.puntuacion = n"
+          >
+            ★
+          </button>
+        </div>
+      </fieldset>
       <div class="form-group">
-        <label>Puntuación:</label>
-        <select v-model="nuevaResena.puntuacion">
-          <option v-for="n in 5" :key="n" :value="n">{{ n }} Estrellas ⭐</option>
-        </select>
-      </div>
-      <div class="form-group">
-        <label>Tu comentario:</label>
+        <label class="field-label" :for="resenaInputId">Tu comentario</label>
         <textarea
+          :id="resenaInputId"
           v-model="nuevaResena.comentario"
-          rows="3"
+          rows="4"
           placeholder="¿Qué te pareció?"
           required
         ></textarea>
       </div>
-      <button type="submit">Publicar Reseña</button>
+      <button class="submit-button" type="submit">Publicar reseña</button>
     </form>
 
-    <!-- Listado de reseñas -->
     <div class="lista-resenas">
       <div v-if="resenas.length === 0" class="sin-resenas">
-        Aún no hay reseñas. ¡Sé el primero en opinar!
+        <span class="empty-star" aria-hidden="true">☆</span>
+        <p>Aún no hay reseñas. ¡Sé la primera persona en opinar!</p>
       </div>
-      <div v-for="resena in resenas" :key="resena._id" class="resena-card">
+      <article v-for="resena in resenas" :key="resena._id" class="resena-card">
         <div class="resena-header">
           <strong>{{
             typeof resena.usuario === 'object' && resena.usuario !== null
-              ? resena.usuario.nombre || 'Usuario Anónimo'
-              : 'Usuario Anónimo'
+              ? resena.usuario.nombre || 'Usuario anónimo'
+              : 'Usuario anónimo'
           }}</strong>
-          <span>{{ '⭐'.repeat(resena.puntuacion) }}</span>
+          <span class="review-stars" :aria-label="`${resena.puntuacion} de 5 estrellas`">
+            <span aria-hidden="true">{{ '★'.repeat(resena.puntuacion) }}</span>
+          </span>
         </div>
         <p>{{ resena.comentario }}</p>
-      </div>
+      </article>
     </div>
-  </div>
+  </section>
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, ref, useId, watch } from 'vue'
 import { useResenasStore } from '@/stores/resenas'
 import { useUsuarioStore } from '@/stores/usuario' // 1. Importamos el store de usuario
 
@@ -53,7 +69,9 @@ const props = defineProps<{
 }>()
 
 const store = useResenasStore()
-const usuarioStore = useUsuarioStore() // 2. Instanciamos el store
+const usuarioStore = useUsuarioStore()
+const resenaInputId = useId()
+const resenasTitleId = `${resenaInputId}-title`
 
 const clave = computed(() => `${props.tipoReferencia}:${props.referenciaId}`)
 const resenas = computed(() => store.porReferencia[clave.value] ?? [])
@@ -66,14 +84,13 @@ watch(
 )
 
 async function enviarResena() {
-  // 3. Bloqueamos el envío si no hay sesión iniciada
   if (!usuarioStore.usuario) {
     alert('Debes iniciar sesión para publicar una reseña.')
     return
   }
 
   const publicada = await store.publicarResena({
-    usuario: usuarioStore.usuario.id, // 4. Mandamos el ID real del usuario logueado
+    usuario: usuarioStore.usuario.id,
     referenciaId: props.referenciaId,
     tipoReferencia: props.tipoReferencia,
     puntuacion: nuevaResena.value.puntuacion,
@@ -86,36 +103,201 @@ async function enviarResena() {
 
 <style scoped>
 .resenas-section {
-  margin-top: 2rem;
-  border-top: 1px solid #ccc;
-  padding-top: 1rem;
+  margin-top: 1.5rem;
+  color: #263b45;
 }
+
+.section-heading {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-bottom: 1rem;
+}
+
+.section-heading h3 {
+  color: #263b45;
+  font-size: 1.1rem;
+  font-weight: 750;
+}
+
+.review-count {
+  display: inline-flex;
+  min-width: 1.55rem;
+  height: 1.55rem;
+  align-items: center;
+  justify-content: center;
+  padding: 0 0.4rem;
+  border-radius: 999px;
+  background: #eaf3f2;
+  color: #176f67;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
 .resena-form {
   display: flex;
   flex-direction: column;
-  gap: 1rem;
-  margin-bottom: 2rem;
-  background: #f9f9f9;
-  padding: 1rem;
-  border-radius: 8px;
+  gap: 0.9rem;
+  margin-bottom: 1.25rem;
+  padding: 1.1rem;
+  border: 1px solid #dfe8e8;
+  border-radius: 1rem;
+  background: #fbfdfd;
+  box-shadow: 0 5px 16px rgb(27 55 68 / 5%);
 }
+
+.rating-field {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+}
+
+.field-label {
+  display: block;
+  margin-bottom: 0.45rem;
+  color: #354c55;
+  font-size: 0.88rem;
+  font-weight: 700;
+}
+
+.rating-picker {
+  display: flex;
+  gap: 0.15rem;
+}
+
+.rating-star {
+  padding: 0.15rem 0.25rem;
+  border: 0;
+  background: transparent;
+  color: #c8d0d2;
+  cursor: pointer;
+  font-size: 1.65rem;
+  line-height: 1;
+  transition: color 0.15s ease, transform 0.15s ease;
+}
+
+.rating-star.is-selected,
+.rating-star:hover {
+  color: #e9a323;
+}
+
+.rating-star:hover {
+  transform: translateY(-2px);
+}
+
+.rating-star:focus-visible,
+.submit-button:focus-visible {
+  outline: 3px solid #62a9a2;
+  outline-offset: 3px;
+}
+
 .form-group {
   display: flex;
   flex-direction: column;
+  gap: 0.2rem;
 }
+
+.form-group textarea {
+  width: 100%;
+  min-height: 6rem;
+  resize: vertical;
+  padding: 0.75rem 0.85rem;
+  border: 1px solid #d5e0e1;
+  border-radius: 0.7rem;
+  background: white;
+  color: #263b45;
+  font: inherit;
+  line-height: 1.5;
+}
+
+.form-group textarea::placeholder {
+  color: #87969a;
+}
+
+.form-group textarea:focus {
+  border-color: #318b83;
+  outline: 3px solid rgb(49 139 131 / 15%);
+}
+
+.submit-button {
+  align-self: flex-start;
+  padding: 0.65rem 1rem;
+  border: 0;
+  border-radius: 0.65rem;
+  background: #087b78;
+  color: white;
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 700;
+  transition: background-color 0.15s ease, transform 0.15s ease;
+}
+
+.submit-button:hover {
+  transform: translateY(-1px);
+  background: #066763;
+}
+
 .resena-card {
-  border: 1px solid #eee;
-  padding: 1rem;
-  margin-bottom: 1rem;
-  border-radius: 4px;
+  margin-bottom: 0.75rem;
+  padding: 0.95rem 1rem;
+  border: 1px solid #e3eaea;
+  border-radius: 0.9rem;
+  background: white;
 }
+
 .resena-header {
   display: flex;
+  align-items: center;
   justify-content: space-between;
-  margin-bottom: 0.5rem;
+  gap: 0.75rem;
+  margin-bottom: 0.55rem;
 }
+
+.resena-header strong {
+  color: #263b45;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.review-stars {
+  flex: 0 0 auto;
+  color: #e9a323;
+  letter-spacing: 0.08em;
+}
+
+.resena-card p {
+  color: #52636b;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
 .sin-resenas {
-  color: #666;
-  font-style: italic;
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.9rem 1rem;
+  border: 1px dashed #cbd9d9;
+  border-radius: 0.9rem;
+  color: #65777d;
+}
+
+.sin-resenas p {
+  line-height: 1.5;
+}
+
+.empty-star {
+  color: #d79a2b;
+  font-size: 1.5rem;
+}
+
+@media (max-width: 480px) {
+  .resena-form {
+    padding: 0.9rem;
+  }
+
+  .submit-button {
+    width: 100%;
+  }
 }
 </style>
