@@ -8,24 +8,33 @@ const { get } = vi.hoisted(() => ({ get: vi.fn() }))
 vi.mock('@/api', () => ({ default: { get } }))
 
 const lugares = [
-  { _id: 'lugar-1', nombre: 'Teide', descripcion: 'Volcán', etiquetaVisual: 'rojo' as const },
+  {
+    _id: 'lugar-1',
+    nombre: 'Teide',
+    descripcion: 'Volcán',
+    etiquetaVisual: 'rojo' as const,
+    categorias: [],
+  },
   {
     _id: 'lugar-2',
     nombre: 'Anaga',
     descripcion: 'Parque rural',
     etiquetaVisual: 'turquesa' as const,
+    categorias: [],
   },
   {
     _id: 'lugar-3',
     nombre: 'Garachico',
     descripcion: 'Pueblo costero',
     etiquetaVisual: 'rojo' as const,
+    categorias: [],
   },
   {
     _id: 'lugar-4',
     nombre: 'La Orotava',
     descripcion: 'Villa histórica',
     etiquetaVisual: 'turquesa' as const,
+    categorias: [],
   },
 ]
 
@@ -70,7 +79,7 @@ describe('PasarelaResenas', () => {
     const wrapper = mount(PasarelaResenas)
     await flushPromises()
 
-    expect(wrapper.get('#pasarela-titulo').text()).toBe('Los 3 lugares mejor valorados')
+    expect(wrapper.get('#pasarela-titulo').text()).toBe('Lugares para descubrir')
     expect(wrapper.findAll('.indicadores button')).toHaveLength(3)
     expect(wrapper.text()).toContain('Aún no hay tres lugares con reseñas.')
   })

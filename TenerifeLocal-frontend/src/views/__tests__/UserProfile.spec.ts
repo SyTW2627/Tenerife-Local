@@ -32,7 +32,9 @@ describe('UserProfile', () => {
     expect(wrapper.text()).toContain('Gastronomía local y cultura')
     expect(wrapper.text()).toContain('Medio')
     expect(wrapper.text()).toContain('Estándar')
-    expect(wrapper.findAll('.traveler-card')).toHaveLength(2)
+    expect(wrapper.findAll('.traveler-card')).toHaveLength(1)
+    expect(wrapper.text()).toContain('Tus Intereses')
+    expect(wrapper.text()).toContain('Logística habitual')
     expect(wrapper.get('.logout-button').text()).toBe('Cerrar sesión')
   })
 
