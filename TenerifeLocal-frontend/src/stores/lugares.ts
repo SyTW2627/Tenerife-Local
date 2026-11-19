@@ -8,6 +8,9 @@ export interface Lugar {
   descripcion: string
   etiquetaVisual: 'rojo' | 'turquesa'
   categorias: string[]
+  direccion?: string
+  imagenes?: string[]
+  sitioWeb?: string
   datosLogisticos?: {
     horarioApertura?: string
     horarioCierre?: string
@@ -39,7 +42,7 @@ export const useLugaresStore = defineStore('lugares', () => {
     error.value = null
 
     try {
-      const params: any = {}
+      const params: Record<string, string> = {}
       if (texto) params.texto = texto
       if (categorias.length > 0) params.gustos = categorias.join(',')
       if (orden) params.orden = orden // <-- Pasamos el nuevo parámetro
@@ -58,5 +61,13 @@ export const useLugaresStore = defineStore('lugares', () => {
     }
   }
 
-  return { lugares, cargando, error, obtenerLugares }
+  async function obtenerLugar(id: string): Promise<Lugar> {
+    const respuesta = await api.get<unknown>(`/lugares/${encodeURIComponent(id)}`)
+    if (!esLugar(respuesta.data)) {
+      throw new Error('La API no devolvió un lugar válido.')
+    }
+    return respuesta.data
+  }
+
+  return { lugares, cargando, error, obtenerLugares, obtenerLugar }
 })

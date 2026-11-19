@@ -6,6 +6,7 @@ import LogIn from '@/views/LogIn.vue'
 import SignUp from '@/views/SignUp.vue'
 import UserProfile from '@/views/UserProfile.vue'
 import EventosView from '@/views/EventosView.vue'
+import LugarView from '@/views/LugarView.vue'
 
 declare module 'vue-router' {
   interface RouteMeta {
@@ -31,6 +32,12 @@ export const routes: RouteRecordRaw[] = [
     name: 'Lugares',
     component: LugaresView,
     meta: { breadcrumb: 'Lugares' },
+  },
+  {
+    path: '/lugares/:id',
+    name: 'Lugar',
+    component: LugarView,
+    meta: { breadcrumb: 'Detalle del lugar' },
   },
   {
     path: '/eventos',

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { RouterLink } from 'vue-router'
 import { useLugaresStore } from '@/stores/lugares'
 import { useUsuarioStore } from '@/stores/usuario'
 import Resenas from '../components/Resenas.vue'
@@ -156,6 +157,10 @@ onUnmounted(() => {
 
         <p class="description">{{ lugar.descripcion }}</p>
 
+        <RouterLink :to="`/lugares/${lugar._id}`" class="details-link">
+          Ver detalles <span aria-hidden="true">→</span>
+        </RouterLink>
+
         <dl v-if="lugar.datosLogisticos" class="logistics">
           <div v-if="lugar.datosLogisticos.horarioApertura || lugar.datosLogisticos.horarioCierre">
             <dt>Horario</dt>
@@ -298,6 +303,19 @@ onUnmounted(() => {
 
 .description {
   margin: 0.5rem 0 1rem;
+}
+
+.details-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-bottom: 1rem;
+  color: #025497;
+  font-weight: 700;
+}
+
+.details-link:hover {
+  text-decoration: underline;
 }
 
 .logistics {

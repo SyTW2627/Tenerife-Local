@@ -13,7 +13,7 @@ interface NavItem {
 const navItems: NavItem[] = [
   { name: 'Home', path: '/' },
   { name: 'Lugares', path: '/lugares' },
-  { name: 'Eventos', path: 'eventos' },
+  { name: 'Eventos', path: '/eventos' },
   { name: 'Acerca de', path: '/about' },
 ]
 </script>

@@ -1,0 +1,552 @@
+<script setup lang="ts">
+import { computed, ref, watch } from 'vue'
+import { RouterLink, useRoute } from 'vue-router'
+import Resenas from '@/components/Resenas.vue'
+import { useLugaresStore } from '@/stores/lugares'
+import { useResenasStore } from '@/stores/resenas'
+
+const route = useRoute()
+const lugaresStore = useLugaresStore()
+const resenasStore = useResenasStore()
+const lugarId = computed(() => String(route.params.id ?? ''))
+const lugar = ref<Awaited<ReturnType<typeof lugaresStore.obtenerLugar>> | null>(null)
+const cargando = ref(false)
+const error = ref<string | null>(null)
+const indiceImagen = ref(0)
+const reintentos = ref(0)
+
+watch(
+  [lugarId, reintentos],
+  async ([id], _anterior, onCleanup) => {
+    let solicitudActiva = true
+    onCleanup(() => {
+      solicitudActiva = false
+    })
+
+    lugar.value = null
+    error.value = null
+    indiceImagen.value = 0
+
+    if (!id) {
+      error.value = 'No se indicó qué lugar quieres consultar.'
+      return
+    }
+
+    cargando.value = true
+    try {
+      const resultado = await lugaresStore.obtenerLugar(id)
+      if (solicitudActiva) lugar.value = resultado
+    } catch (e) {
+      if (solicitudActiva) {
+        error.value = e instanceof Error ? e.message : 'No se pudo cargar el lugar.'
+      }
+    } finally {
+      if (solicitudActiva) cargando.value = false
+    }
+  },
+  { immediate: true },
+)
+
+const imagenes = computed(() => lugar.value?.imagenes?.filter((imagen) => imagen.trim()) ?? [])
+const claveResenas = computed(() => `Lugar:${lugarId.value}`)
+const resenas = computed(() => resenasStore.porReferencia[claveResenas.value] ?? [])
+const promedio = computed(() => {
+  if (resenas.value.length === 0) return null
+  const total = resenas.value.reduce((suma, resena) => suma + resena.puntuacion, 0)
+  return (total / resenas.value.length).toFixed(1)
+})
+const urlMapa = computed(() =>
+  lugar.value?.direccion
+    ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(lugar.value.direccion)}`
+    : null,
+)
+const urlSitioWeb = computed(() => {
+  const sitioWeb = lugar.value?.sitioWeb
+  if (!sitioWeb) return null
+
+  try {
+    const url = new URL(sitioWeb)
+    return url.protocol === 'https:' || url.protocol === 'http:' ? url.href : null
+  } catch {
+    return null
+  }
+})
+</script>
+
+<template>
+  <section class="detail-page">
+    <nav class="breadcrumbs" aria-label="Ruta de navegación">
+      <RouterLink to="/lugares">Lugares</RouterLink>
+      <span aria-hidden="true">/</span>
+      <span>{{ lugar?.nombre || 'Detalle' }}</span>
+    </nav>
+
+    <p v-if="cargando" class="status-card" role="status">Cargando información del lugar...</p>
+
+    <div v-else-if="error" class="status-card error-card" role="alert">
+      <p>{{ error }}</p>
+      <button type="button" @click="reintentos++">Intentar de nuevo</button>
+      <RouterLink to="/lugares">Volver a lugares</RouterLink>
+    </div>
+
+    <template v-else-if="lugar">
+      <header class="place-heading">
+        <div>
+          <p class="eyebrow">Descubre Tenerife</p>
+          <h1>{{ lugar.nombre }}</h1>
+          <p class="place-description">{{ lugar.descripcion }}</p>
+        </div>
+        <span class="place-tag" :class="`tag-${lugar.etiquetaVisual}`">
+          {{ lugar.etiquetaVisual === 'rojo' ? 'Imprescindible' : 'Joyas locales' }}
+        </span>
+      </header>
+
+      <section class="gallery" aria-label="Galería de imágenes del lugar">
+        <div v-if="imagenes.length" class="gallery-main">
+          <img
+            :src="imagenes[indiceImagen]"
+            :alt="`${lugar.nombre}, imagen ${indiceImagen + 1}`"
+            class="hero-image"
+          />
+          <span class="image-count">{{ indiceImagen + 1 }} / {{ imagenes.length }}</span>
+        </div>
+        <div v-else class="gallery-placeholder">
+          <span aria-hidden="true">🌋</span>
+          <p>Próximamente, imágenes de {{ lugar.nombre }}</p>
+        </div>
+
+        <div v-if="imagenes.length > 1" class="gallery-thumbnails">
+          <button
+            v-for="(imagen, indice) in imagenes"
+            :key="`${imagen}-${indice}`"
+            type="button"
+            class="thumbnail-button"
+            :class="{ selected: indice === indiceImagen }"
+            :aria-label="`Ver imagen ${indice + 1}`"
+            :aria-pressed="indice === indiceImagen"
+            @click="indiceImagen = indice"
+          >
+            <img :src="imagen" :alt="`Vista previa ${indice + 1} de ${lugar.nombre}`" />
+          </button>
+        </div>
+      </section>
+
+      <div class="detail-layout">
+        <div class="main-column">
+          <section v-if="lugar.categorias.length" class="detail-section">
+            <h2>Sobre este lugar</h2>
+            <div class="categories">
+              <span v-for="categoria in lugar.categorias" :key="categoria">{{ categoria }}</span>
+            </div>
+          </section>
+
+          <section class="detail-section reviews-section">
+            <div class="reviews-heading">
+              <div>
+                <h2>Opiniones de la comunidad</h2>
+                <p v-if="promedio" class="rating-summary">
+                  <span aria-label="Valoración media">★ {{ promedio }}</span>
+                  · {{ resenas.length }} {{ resenas.length === 1 ? 'reseña' : 'reseñas' }}
+                </p>
+                <p v-else class="rating-summary">Todavía no hay valoraciones</p>
+              </div>
+            </div>
+            <Resenas :referencia-id="lugar._id" tipo-referencia="Lugar" />
+          </section>
+        </div>
+
+        <aside class="info-card" aria-label="Información práctica">
+          <h2>Información práctica</h2>
+
+          <div v-if="lugar.direccion" class="info-item">
+            <span class="info-icon" aria-hidden="true">⌖</span>
+            <div>
+              <h3>Dirección</h3>
+              <p>{{ lugar.direccion }}</p>
+              <a v-if="urlMapa" :href="urlMapa" target="_blank" rel="noopener noreferrer">
+                Cómo llegar
+              </a>
+            </div>
+          </div>
+
+          <div
+            v-if="lugar.datosLogisticos?.horarioApertura || lugar.datosLogisticos?.horarioCierre"
+            class="info-item"
+          >
+            <span class="info-icon" aria-hidden="true">◷</span>
+            <div>
+              <h3>Horario</h3>
+              <p>
+                {{ lugar.datosLogisticos.horarioApertura || 'No disponible' }} –
+                {{ lugar.datosLogisticos.horarioCierre || 'No disponible' }}
+              </p>
+            </div>
+          </div>
+
+          <div v-if="lugar.datosLogisticos?.tiempoEstimadoVisita" class="info-item">
+            <span class="info-icon" aria-hidden="true">◴</span>
+            <div>
+              <h3>Tiempo estimado</h3>
+              <p>{{ lugar.datosLogisticos.tiempoEstimadoVisita }} minutos</p>
+            </div>
+          </div>
+
+          <div v-if="urlSitioWeb" class="info-item">
+            <span class="info-icon" aria-hidden="true">↗</span>
+            <div>
+              <h3>Más información</h3>
+              <a :href="urlSitioWeb" target="_blank" rel="noopener noreferrer">Visitar sitio web</a>
+            </div>
+          </div>
+
+          <p
+            v-if="
+              !lugar.direccion &&
+              !lugar.datosLogisticos?.horarioApertura &&
+              !lugar.datosLogisticos?.horarioCierre &&
+              !lugar.datosLogisticos?.tiempoEstimadoVisita &&
+              !urlSitioWeb
+            "
+            class="info-empty"
+          >
+            Pronto añadiremos más información práctica sobre este lugar.
+          </p>
+        </aside>
+      </div>
+    </template>
+  </section>
+</template>
+
+<style scoped>
+.detail-page {
+  width: min(1120px, 100%);
+  margin: 0 auto;
+  padding: 2rem 1.5rem 4rem;
+  color: #233746;
+}
+
+.breadcrumbs {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-bottom: 1.75rem;
+  color: #70808a;
+  font-size: 0.9rem;
+}
+
+.breadcrumbs a,
+.info-item a {
+  color: #025497;
+  font-weight: 650;
+  text-decoration: none;
+}
+
+.breadcrumbs a:hover,
+.info-item a:hover {
+  text-decoration: underline;
+}
+
+.place-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.eyebrow {
+  margin-bottom: 0.4rem;
+  color: #087b78;
+  font-size: 0.8rem;
+  font-weight: 750;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+h1,
+h2,
+h3,
+p {
+  margin-top: 0;
+}
+
+h1 {
+  margin-bottom: 0.5rem;
+  color: #172c39;
+  font-size: clamp(2rem, 5vw, 3rem);
+  font-weight: 750;
+  line-height: 1.1;
+}
+
+.place-description {
+  max-width: 700px;
+  margin-bottom: 0;
+  color: #53636c;
+  font-size: 1.05rem;
+  line-height: 1.65;
+}
+
+.place-tag {
+  flex: 0 0 auto;
+  margin-top: 1.5rem;
+  padding: 0.45rem 0.8rem;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.tag-rojo {
+  background: #fde9e7;
+  color: #9c3025;
+}
+
+.tag-turquesa {
+  background: #e1f5f2;
+  color: #176f67;
+}
+
+.gallery {
+  margin-bottom: 2rem;
+}
+
+.gallery-main,
+.gallery-placeholder {
+  position: relative;
+  display: grid;
+  min-height: 260px;
+  overflow: hidden;
+  place-items: center;
+  border-radius: 1.1rem;
+  background: linear-gradient(130deg, #dceee9, #b9d8d1 48%, #8bb9b4);
+}
+
+.hero-image {
+  width: 100%;
+  max-height: 500px;
+  aspect-ratio: 16 / 7;
+  object-fit: cover;
+}
+
+.gallery-placeholder {
+  min-height: 340px;
+  color: #315a5b;
+  text-align: center;
+}
+
+.gallery-placeholder span {
+  font-size: 3.5rem;
+}
+
+.gallery-placeholder p {
+  margin: 0.5rem 1rem 0;
+  font-weight: 650;
+}
+
+.image-count {
+  position: absolute;
+  right: 1rem;
+  bottom: 1rem;
+  padding: 0.35rem 0.65rem;
+  border-radius: 999px;
+  background: rgb(20 35 42 / 72%);
+  color: white;
+  font-size: 0.8rem;
+}
+
+.gallery-thumbnails {
+  display: flex;
+  gap: 0.65rem;
+  margin-top: 0.75rem;
+  overflow-x: auto;
+}
+
+.thumbnail-button {
+  width: 82px;
+  height: 62px;
+  flex: 0 0 auto;
+  padding: 0;
+  overflow: hidden;
+  border: 2px solid transparent;
+  border-radius: 0.55rem;
+  background: none;
+  cursor: pointer;
+}
+
+.thumbnail-button.selected {
+  border-color: #087b78;
+}
+
+.thumbnail-button img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.detail-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 310px;
+  align-items: start;
+  gap: 2rem;
+}
+
+.detail-section {
+  margin-bottom: 2rem;
+}
+
+.detail-section h2,
+.info-card h2 {
+  margin-bottom: 1rem;
+  color: #1d3441;
+  font-size: 1.35rem;
+  font-weight: 700;
+}
+
+.categories {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.categories span {
+  padding: 0.4rem 0.75rem;
+  border-radius: 999px;
+  background: #edf4f3;
+  color: #315c5a;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.reviews-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+}
+
+.rating-summary {
+  margin-bottom: 0;
+  color: #65747c;
+}
+
+.rating-summary span {
+  color: #a45b0a;
+  font-weight: 750;
+}
+
+.reviews-section :deep(.resenas-section) {
+  margin-top: 1rem;
+  border-top: 1px solid #e3e9eb;
+}
+
+.info-card {
+  padding: 1.4rem;
+  border: 1px solid #e4eaec;
+  border-radius: 1rem;
+  background: #fbfdfd;
+  box-shadow: 0 8px 24px rgb(27 55 68 / 5%);
+}
+
+.info-item {
+  display: flex;
+  gap: 0.8rem;
+  padding: 1rem 0;
+  border-top: 1px solid #e9eeee;
+}
+
+.info-icon {
+  width: 1.5rem;
+  flex: 0 0 auto;
+  color: #087b78;
+  font-size: 1.25rem;
+  text-align: center;
+}
+
+.info-item h3 {
+  margin-bottom: 0.3rem;
+  color: #52636b;
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.info-item p {
+  margin-bottom: 0.35rem;
+  color: #243b47;
+  line-height: 1.45;
+}
+
+.info-empty {
+  margin: 0;
+  color: #65747c;
+  line-height: 1.55;
+}
+
+.status-card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem;
+  padding: 1.25rem;
+  border-radius: 0.8rem;
+  background: #f2f7f7;
+  color: #344f5c;
+}
+
+.status-card p {
+  width: 100%;
+  margin: 0;
+}
+
+.error-card {
+  background: #fff3f1;
+  color: #8b3028;
+}
+
+.error-card button {
+  padding: 0.6rem 0.9rem;
+  border: 0;
+  border-radius: 0.45rem;
+  background: #025497;
+  color: white;
+  font: inherit;
+  cursor: pointer;
+}
+
+.error-card a {
+  color: #025497;
+}
+
+@media (max-width: 760px) {
+  .detail-layout {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+
+  .info-card {
+    grid-row: 1;
+    margin-bottom: 1.5rem;
+  }
+
+  .hero-image {
+    aspect-ratio: 4 / 3;
+  }
+}
+
+@media (max-width: 520px) {
+  .detail-page {
+    padding: 1.25rem 1rem 3rem;
+  }
+
+  .place-heading {
+    flex-direction: column-reverse;
+    gap: 0.65rem;
+  }
+
+  .place-tag {
+    margin-top: 0;
+  }
+
+  .gallery-main,
+  .gallery-placeholder {
+    min-height: 240px;
+  }
+}
+</style>
