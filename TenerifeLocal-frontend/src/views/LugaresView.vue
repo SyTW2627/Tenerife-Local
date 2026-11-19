@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useLugaresStore } from '@/stores/lugares'
 import { useUsuarioStore } from '@/stores/usuario'
 import Resenas from '../components/Resenas.vue'
@@ -10,20 +10,57 @@ const usuarioStore = useUsuarioStore()
 // Variables reactivas
 const textoBusqueda = ref('')
 const usarMisGustos = ref(false)
-const mostrarFiltros = ref(false) // Controla si el panel está abierto
-const ordenSeleccionado = ref('') // Guarda el criterio de ordenación
+const mostrarFiltros = ref(false)
+const ordenSeleccionado = ref('')
+
+// Temporizador para el debounce
+let debounceTimer: ReturnType<typeof setTimeout> | null = null
+
+// Detecta si el usuario ha aplicado algún filtro
+const hayFiltrosActivos = computed(() => {
+  return (
+    textoBusqueda.value.trim() !== '' ||
+    usarMisGustos.value ||
+    ordenSeleccionado.value !== ''
+  )
+})
 
 const buscar = () => {
+  if (debounceTimer) {
+    clearTimeout(debounceTimer)
+    debounceTimer = null
+  }
+
   let categoriasFiltro: string[] = []
   if (usarMisGustos.value && usuarioStore.usuario?.perfilViajero?.gustos) {
     categoriasFiltro = usuarioStore.usuario.perfilViajero.gustos
   }
-  
-  // Enviamos texto, gustos y el método de ordenación
-  lugaresStore.obtenerLugares(textoBusqueda.value, categoriasFiltro, ordenSeleccionado.value)
+
+  lugaresStore.obtenerLugares(textoBusqueda.value.trim(), categoriasFiltro, ordenSeleccionado.value)
+}
+
+// Búsqueda automática con debounce de 300ms al escribir
+watch(textoBusqueda, () => {
+  if (debounceTimer) clearTimeout(debounceTimer)
+  debounceTimer = setTimeout(() => {
+    buscar()
+  }, 300)
+})
+
+// Resetea todos los filtros de golpe
+const limpiarFiltros = () => {
+  if (debounceTimer) clearTimeout(debounceTimer)
+  textoBusqueda.value = ''
+  usarMisGustos.value = false
+  ordenSeleccionado.value = ''
+  buscar()
 }
 
 onMounted(() => lugaresStore.obtenerLugares())
+
+onUnmounted(() => {
+  if (debounceTimer) clearTimeout(debounceTimer)
+})
 </script>
 
 <template>
@@ -72,16 +109,36 @@ onMounted(() => lugaresStore.obtenerLugares())
     </div>
     <!-- FIN DEL BUSCADOR -->
 
+    <!-- BARRA DE RESUMEN Y LIMPIAR FILTROS -->
+    <div v-if="!lugaresStore.cargando && !lugaresStore.error" class="resultados-bar">
+      <p class="resultados-count">
+        {{ lugaresStore.lugares.length }}
+        {{ lugaresStore.lugares.length === 1 ? 'lugar encontrado' : 'lugares encontrados' }}
+      </p>
+
+      <button
+        v-if="hayFiltrosActivos"
+        type="button"
+        class="btn-limpiar"
+        @click="limpiarFiltros"
+      >
+        ✕ Limpiar filtros
+      </button>
+    </div>
+
     <p v-if="lugaresStore.cargando" class="status-message" role="status">Cargando lugares...</p>
 
     <div v-else-if="lugaresStore.error" class="status-message error-message" role="alert">
       <p>No se pudieron cargar los lugares: {{ lugaresStore.error }}</p>
-      <button type="button" @click="lugaresStore.obtenerLugares()">Intentar de nuevo</button>
+      <button type="button" @click="buscar">Intentar de nuevo</button>
     </div>
 
-    <p v-else-if="lugaresStore.lugares.length === 0" class="status-message">
-      No se encontraron lugares con esos filtros.
-    </p>
+    <div v-else-if="lugaresStore.lugares.length === 0" class="status-message empty-state">
+      <p>No se encontraron lugares con esos filtros.</p>
+      <button v-if="hayFiltrosActivos" type="button" class="btn-limpiar" @click="limpiarFiltros">
+        Ver todos los lugares
+      </button>
+    </div>
 
     <ul v-else class="places-grid">
       <li v-for="lugar in lugaresStore.lugares" :key="lugar._id" class="place-card">
@@ -314,6 +371,49 @@ onMounted(() => lugaresStore.obtenerLugares())
 @keyframes fadeIn {
   from { opacity: 0; transform: translateY(-5px); }
   to { opacity: 1; transform: translateY(0); }
+}
+
+.resultados-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-bottom: 1.25rem;
+}
+
+.resultados-count {
+  margin: 0;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: #556670;
+}
+
+.btn-limpiar {
+  padding: 0.4rem 0.9rem;
+  background: transparent;
+  color: #9c3025;
+  border: 1px solid #e5b4af;
+  border-radius: 0.4rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s;
+}
+
+.btn-limpiar:hover {
+  background: #fde9e7;
+}
+
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+
+.empty-state p {
+  margin: 0;
 }
 
 </style>
