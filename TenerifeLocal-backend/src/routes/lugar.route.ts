@@ -4,17 +4,36 @@ import { verificarToken, soloAdmin, type AuthRequest } from "../middlewares/auth
 
 export const lugarRouter = Router();
 
+// Convierte "montana" o "volcánico" en una expresión regular insensible a tildes y ñ
+function crearRegexSinTildes(texto: string): string {
+    const limpio = texto
+        .trim()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "") // Quita tildes del texto buscado
+        .replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); // Escapa caracteres especiales de regex
+
+    return limpio
+        .replace(/a/gi, "[aáàäâ]")
+        .replace(/e/gi, "[eéèëê]")
+        .replace(/i/gi, "[iíìïî]")
+        .replace(/o/gi, "[oóòöô]")
+        .replace(/u/gi, "[uúùüû]")
+        .replace(/n/gi, "[nñ]");
+}
+
 // GET / - Público: Permite listar, buscar por texto y filtrar por gustos o valoraciones
 lugarRouter.get("/", async (req, res) => {
     try {
         const { texto, gustos, orden } = req.query;
         const filtro: any = {};
 
-        // 1. Filtro de texto
-        if (texto && typeof texto === 'string') {
+        // 1. Filtro de texto insensible a tildes y mayúsculas
+        if (texto && typeof texto === 'string' && texto.trim() !== '') {
+            const patron = crearRegexSinTildes(texto);
             filtro.$or = [
-                { nombre: { $regex: texto, $options: 'i' } },
-                { descripcion: { $regex: texto, $options: 'i' } }
+                { nombre: { $regex: patron, $options: 'i' } },
+                { descripcion: { $regex: patron, $options: 'i' } },
+                { categorias: { $regex: patron, $options: 'i' } }
             ];
         }
 
@@ -29,7 +48,7 @@ lugarRouter.get("/", async (req, res) => {
 
         pipeline.push({
             $lookup: {
-                from: "resenas", // Nombre automático que Mongoose da a la colección de Resenas
+                from: "resenas",
                 localField: "_id",
                 foreignField: "referenciaId",
                 as: "resenas_data"
@@ -44,9 +63,9 @@ lugarRouter.get("/", async (req, res) => {
             }
         });
 
-        // 5. Ocultamos el bloque crudo de reseñas para no hacer la petición muy pesada
+        // 5. Ocultamos el bloque crudo de reseñas
         pipeline.push({
-            $project: { resenas_data: 0 }        
+            $project: { resenas_data: 0 }
         });
 
         // 6. Aplicamos el orden elegido por el usuario
