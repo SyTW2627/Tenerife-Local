@@ -47,6 +47,19 @@ npm run build
 npm run test:unit
 ```
 
+### Run End-to-End Tests with [Playwright](https://playwright.dev/)
+
+```sh
+# Run tests headlessly
+npm run test:e2e
+
+# Open a visible browser while tests run
+npm run test:e2e:headed
+
+# Open Playwright's interactive test runner
+npm run test:e2e:ui
+```
+
 ### Places page and API
 
 The `/lugares` page requests `GET /api/lugares` and renders the places returned by the backend. During local development, Vite forwards `/api` requests to `http://localhost:3001`, so the browser uses the frontend's origin rather than connecting directly to the backend port.
