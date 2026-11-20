@@ -62,9 +62,9 @@ npm run test:e2e:ui
 
 ### Places page and API
 
-The `/lugares` page requests `GET /api/lugares` and renders the places returned by the backend. During local development, Vite forwards `/api` requests to `http://localhost:3001`, so the browser uses the frontend's origin rather than connecting directly to the backend port.
+The `/lugares` page requests `GET /api/lugares` and renders the places returned by the backend. During local development, Vite forwards `/api` requests to the address in `VITE_BACKEND_URL` (default: `http://localhost:3001`), so the browser uses the frontend's origin rather than connecting directly to the backend port.
 
-Keep the backend running with `npm start` from `TenerifeLocal-backend` after configuring `DATABASE_URI` in its `.env` file, and run this frontend with `npm run dev`. For a deployed frontend, set `VITE_API_BASE_URL` to the backend's base URL.
+Keep the backend running with `npm start` from `TenerifeLocal-backend` after configuring `DATABASE_URI` in its `.env` file, and run this frontend with `npm run dev`. Configure `VITE_BACKEND_URL` and `VITE_API_BASE_URL` in a frontend `.env` file. Copy `.env.example` to `.env.development` or `.env.production` and change the values for your environment. For a deployed frontend, set `VITE_API_BASE_URL` to the backend's base URL.
 
 ### Lint with [ESLint](https://eslint.org/)
 

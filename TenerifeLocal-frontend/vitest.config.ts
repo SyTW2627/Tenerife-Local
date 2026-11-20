@@ -1,6 +1,6 @@
 import { fileURLToPath } from 'node:url'
-import { defineConfig, mergeConfig } from 'vite'
-import viteConfig from './vite.config.ts'
+import { defineConfig } from 'vite'
+import vue from '@vitejs/plugin-vue'
 
 declare module 'vite' {
   interface UserConfig {
@@ -12,13 +12,16 @@ declare module 'vite' {
   }
 }
 
-export default mergeConfig(
-  viteConfig,
-  defineConfig({
-    test: {
-      environment: 'jsdom',
-      exclude: ['**/node_modules/**', '**/.git/**', 'e2e/**'],
-      root: fileURLToPath(new URL('./', import.meta.url)),
+export default defineConfig({
+  plugins: [vue()],
+  resolve: {
+    alias: {
+      '@': fileURLToPath(new URL('./src', import.meta.url)),
     },
-  }),
-)
+  },
+  test: {
+    environment: 'jsdom',
+    exclude: ['**/node_modules/**', '**/.git/**', 'e2e/**'],
+    root: fileURLToPath(new URL('./', import.meta.url)),
+  },
+})
