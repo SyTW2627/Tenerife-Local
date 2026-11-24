@@ -1,0 +1,212 @@
+.pasarela-eventos {
+  width: 100%;
+  margin-top: 2rem;
+  padding: 2rem;
+  border: 1px solid #e3e8eb;
+  border-radius: 1rem;
+  background:
+    radial-gradient(ellipse at top right, rgb(2 84 151 / 9%), transparent 48%),
+    #f4f7f9;
+  color: #2c3e50;
+}
+
+.pasarela-eventos__heading {
+  margin-bottom: 1.25rem;
+  text-align: center;
+}
+
+.pasarela-eventos__eyebrow,
+.pasarela-eventos__posicion {
+  margin: 0 0 0.5rem;
+  color: #025497;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.pasarela-eventos__heading h2 {
+  margin: 0;
+  color: #1a1a1a;
+  font-size: 1.7rem;
+}
+
+.pasarela-eventos__heading > p:last-child {
+  margin: 0.5rem 0 0;
+  color: #52616b;
+}
+
+.pasarela-eventos__contenido {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 1rem;
+  max-width: 760px;
+  margin: 0 auto;
+}
+
+.pasarela-eventos__tarjeta {
+  overflow: hidden;
+  border: 1px solid #dce5eb;
+  border-radius: 0.85rem;
+  background: white;
+  box-shadow: 0 8px 24px rgb(20 50 70 / 8%);
+}
+
+.pasarela-eventos__fecha {
+  padding: 0.85rem 1.5rem;
+  background: #025497;
+  color: white;
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.pasarela-eventos__posicion {
+  margin: 1.25rem 1.5rem 0;
+  font-size: 0.72rem;
+}
+
+.pasarela-eventos__detalle {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: 1.25rem;
+  padding: 0.25rem 1.5rem 1.5rem;
+}
+
+.pasarela-eventos__tipo {
+  display: inline-block;
+  margin-top: 0.25rem;
+  padding: 0.3rem 0.65rem;
+  border-radius: 999px;
+  background: #e1f5f2;
+  color: #176f67;
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: capitalize;
+}
+
+.pasarela-eventos__detalle h3 {
+  margin: 0.6rem 0 0.35rem;
+  color: #1a1a1a;
+  font-size: 1.5rem;
+}
+
+.pasarela-eventos__lugar {
+  margin: 0;
+  color: #52616b;
+}
+
+.pasarela-eventos__enlace {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: #025497;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.pasarela-eventos__enlace:hover {
+  text-decoration: underline;
+}
+
+.pasarela-eventos__control {
+  width: 2.5rem;
+  height: 2.5rem;
+  border: 0;
+  border-radius: 50%;
+  background: #025497;
+  color: white;
+  cursor: pointer;
+  font-size: 1.75rem;
+  line-height: 1;
+}
+
+.pasarela-eventos__control:hover,
+.pasarela-eventos__error button:hover {
+  background: #013f73;
+}
+
+.pasarela-eventos__indicadores {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: center;
+  gap: 0.5rem;
+}
+
+.pasarela-eventos__indicadores button {
+  width: 0.65rem;
+  height: 0.65rem;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: #b7c3ca;
+  cursor: pointer;
+}
+
+.pasarela-eventos__indicadores button[aria-current='true'] {
+  background: #025497;
+}
+
+.pasarela-eventos__estado {
+  padding: 1rem;
+  border-radius: 0.75rem;
+  background: white;
+  text-align: center;
+}
+
+.pasarela-eventos__estado a {
+  margin-left: 0.35rem;
+  color: #025497;
+  font-weight: 700;
+}
+
+.pasarela-eventos__error {
+  color: #8b1e1e;
+}
+
+.pasarela-eventos__error button {
+  padding: 0.6rem 1rem;
+  border: 0;
+  border-radius: 0.4rem;
+  background: #025497;
+  color: white;
+  cursor: pointer;
+}
+
+.pasarela-eventos button:focus-visible,
+.pasarela-eventos a:focus-visible {
+  outline: 3px solid #f2a900;
+  outline-offset: 3px;
+}
+
+@media (max-width: 520px) {
+  .pasarela-eventos {
+    padding: 1.25rem 0.75rem;
+  }
+
+  .pasarela-eventos__contenido {
+    gap: 0.5rem;
+  }
+
+  .pasarela-eventos__fecha {
+    padding: 0.75rem 1rem;
+  }
+
+  .pasarela-eventos__posicion,
+  .pasarela-eventos__detalle {
+    margin-right: 1rem;
+    margin-left: 1rem;
+  }
+
+  .pasarela-eventos__detalle {
+    padding: 0.25rem 0 1.25rem;
+  }
+
+  .pasarela-eventos__control {
+    width: 2rem;
+    height: 2rem;
+    font-size: 1.5rem;
+  }
+}

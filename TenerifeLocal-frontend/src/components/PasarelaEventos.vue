@@ -1,0 +1,135 @@
+<script setup lang="ts">
+import { computed, onMounted, ref } from 'vue'
+import { RouterLink } from 'vue-router'
+import { useEventosStore, type Evento } from '@/stores/eventos'
+
+const eventosStore = useEventosStore()
+const indiceActual = ref(0)
+const ahora = Date.now()
+
+const eventosProximos = computed(() =>
+  eventosStore.eventos
+    .filter((evento) => {
+      const inicio = new Date(evento.fechaInicio).getTime()
+      const fin = new Date(evento.fechaFin).getTime()
+      return Number.isFinite(inicio) && Number.isFinite(fin) && fin >= ahora
+    })
+    .sort((a, b) => new Date(a.fechaInicio).getTime() - new Date(b.fechaInicio).getTime())
+    .slice(0, 3),
+)
+
+const eventoActual = computed(() => eventosProximos.value[indiceActual.value])
+
+function cambiarEvento(direccion: number) {
+  const total = eventosProximos.value.length
+  if (total === 0) return
+  indiceActual.value = (indiceActual.value + direccion + total) % total
+}
+
+function formatearFecha(fecha: string) {
+  const fechaEvento = new Date(fecha)
+  if (Number.isNaN(fechaEvento.getTime())) return 'Fecha por confirmar'
+
+  return new Intl.DateTimeFormat('es-ES', {
+    dateStyle: 'medium',
+    timeZone: 'UTC',
+  }).format(fechaEvento)
+}
+
+function rangoFechas(evento: Evento) {
+  const inicio = formatearFecha(evento.fechaInicio)
+  const fin = formatearFecha(evento.fechaFin)
+  return inicio === fin ? inicio : `${inicio} – ${fin}`
+}
+
+function nombreLugar(lugar: Evento['lugarReferencia']) {
+  return typeof lugar === 'object' && lugar !== null ? lugar.nombre : 'Lugar por confirmar'
+}
+
+onMounted(() => eventosStore.obtenerEventos())
+</script>
+
+<template>
+  <section class="pasarela-eventos" aria-labelledby="pasarela-eventos-titulo">
+    <header class="pasarela-eventos__heading">
+      <p class="pasarela-eventos__eyebrow">Agenda local</p>
+      <h2 id="pasarela-eventos-titulo">Próximos eventos en Tenerife</h2>
+      <p>Planes para descubrir y disfrutar de la isla.</p>
+    </header>
+
+    <p v-if="eventosStore.cargando" class="pasarela-eventos__estado" role="status">
+      Cargando próximos eventos...
+    </p>
+
+    <div v-else-if="eventosStore.error" class="pasarela-eventos__estado pasarela-eventos__error" role="alert">
+      <p>No se pudieron cargar los eventos: {{ eventosStore.error }}</p>
+      <button type="button" @click="eventosStore.obtenerEventos()">Intentar de nuevo</button>
+    </div>
+
+    <div v-else-if="eventosProximos.length === 0" class="pasarela-eventos__estado">
+      No hay eventos próximos por el momento.
+      <RouterLink to="/eventos">Explorar todos los eventos</RouterLink>
+    </div>
+
+    <div v-else class="pasarela-eventos__contenido" aria-live="polite">
+      <button
+        v-if="eventosProximos.length > 1"
+        class="pasarela-eventos__control"
+        type="button"
+        aria-label="Evento anterior"
+        @click="cambiarEvento(-1)"
+      >
+        ‹
+      </button>
+
+      <article v-if="eventoActual" class="pasarela-eventos__tarjeta">
+        <div class="pasarela-eventos__fecha" aria-label="Fechas del evento">
+          <span>{{ rangoFechas(eventoActual) }}</span>
+        </div>
+        <p class="pasarela-eventos__posicion">
+          {{ indiceActual + 1 }} de {{ eventosProximos.length }} próximos eventos
+        </p>
+        <div class="pasarela-eventos__detalle">
+          <div>
+            <span v-if="eventoActual.tipo" class="pasarela-eventos__tipo">
+              {{ eventoActual.tipo }}
+            </span>
+            <h3>{{ eventoActual.titulo }}</h3>
+            <p class="pasarela-eventos__lugar">{{ nombreLugar(eventoActual.lugarReferencia) }}</p>
+          </div>
+          <RouterLink class="pasarela-eventos__enlace" to="/eventos">
+            Ver todos los eventos
+            <span aria-hidden="true">→</span>
+          </RouterLink>
+        </div>
+      </article>
+
+      <button
+        v-if="eventosProximos.length > 1"
+        class="pasarela-eventos__control"
+        type="button"
+        aria-label="Siguiente evento"
+        @click="cambiarEvento(1)"
+      >
+        ›
+      </button>
+
+      <nav
+        v-if="eventosProximos.length > 1"
+        class="pasarela-eventos__indicadores"
+        aria-label="Eventos próximos"
+      >
+        <button
+          v-for="(_, indice) in eventosProximos"
+          :key="indice"
+          type="button"
+          :aria-label="`Mostrar evento ${indice + 1}`"
+          :aria-current="indice === indiceActual ? 'true' : undefined"
+          @click="indiceActual = indice"
+        />
+      </nav>
+    </div>
+  </section>
+</template>
+
+<style src="@/assets/pasarela-eventos.css"></style>
