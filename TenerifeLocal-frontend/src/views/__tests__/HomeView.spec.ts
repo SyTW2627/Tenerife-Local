@@ -11,7 +11,12 @@ vi.mock('@/api', () => ({
 
 describe('HomeView', () => {
   it('renders the home heading and introduction', () => {
-    const wrapper = mount(HomeView, { global: { plugins: [createPinia()] } })
+    const wrapper = mount(HomeView, {
+      global: {
+        plugins: [createPinia()],
+        stubs: { RouterLink: { template: '<a><slot /></a>' } },
+      },
+    })
 
     expect(wrapper.get('h1').text()).toBe('Descubre el alma de Tenerife')
     expect(wrapper.get('.intro').text()).toContain(
