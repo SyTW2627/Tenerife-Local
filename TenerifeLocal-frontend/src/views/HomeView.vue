@@ -4,6 +4,7 @@ import landscape1 from '@/assets/imagenes-paisajes/paisaje 1.jpg'
 import landscape2 from '@/assets/imagenes-paisajes/paisaje 2.jpg'
 import landscape3 from '@/assets/imagenes-paisajes/paisaje 3.jpg'
 import PasarelaResenas from '@/components/PasarelaResenas.vue'
+import PasarelaEventos from '@/components/PasarelaEventos.vue'
 
 const landscapes = [landscape1, landscape2, landscape3]
 const backgroundImage = landscapes[Math.floor(Math.random() * landscapes.length)]
@@ -26,6 +27,7 @@ const backgroundImage = landscapes[Math.floor(Math.random() * landscapes.length)
       </section>
     </header>
     <PasarelaResenas />
+    <PasarelaEventos />
   </div>
 </template>
 
