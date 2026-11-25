@@ -93,8 +93,8 @@ lugarRouter.get("/", async (req, res) => {
     }
 });
 
-// GET /:id - Público: Devuelve el detalle de un lugar
-lugarRouter.get("/:id", async (req, res) => {
+// GET /pendientes - Solo Admin: Lista los lugares pendientes de moderación (cambio)
+lugarRouter.get("/pendientes", verificarToken, soloAdmin, async (_req: AuthRequest, res) => {
     try {
         const { id } = req.params;
         if (!mongoose.Types.ObjectId.isValid(id)) {
