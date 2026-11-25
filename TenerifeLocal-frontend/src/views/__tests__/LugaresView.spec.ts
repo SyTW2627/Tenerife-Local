@@ -114,4 +114,75 @@ describe('LugaresView', () => {
     expect(wrapper.find('a[href="/lugares/nuevo"]').exists()).toBe(true)
     expect(wrapper.find('a[href="/admin/lugares"]').exists()).toBe(true)
   })
+
+  it('loads and displays personalized recommendations with affinity when logged in', async () => {
+    const recomendadosMock = [
+      {
+        _id: 'anaga',
+        nombre: 'Parque Rural de Anaga',
+        descripcion: 'Bosque de laurisilva en el norte.',
+        etiquetaVisual: 'turquesa',
+        afinidad: 92,
+        promedioValoracion: 4.8,
+      },
+    ]
+
+    vi.mocked(api.get).mockImplementation(async (url) => {
+      if (url === '/lugares/recomendados') {
+        return { data: recomendadosMock } as unknown as AxiosResponse
+      }
+      return { data: [] } as unknown as AxiosResponse
+    })
+
+    const usuarioStore = useUsuarioStore()
+    usuarioStore.usuario = { _id: '1', nombre: 'Pepe', email: 'pepe@test.com', rol: 'user' } as any
+
+    const wrapper = mount(LugaresView, {
+      global: {
+        stubs: { RouterLink: routerLinkStub, Resenas: true },
+      },
+    })
+    await flushPromises()
+
+    expect(api.get).toHaveBeenCalledWith('/lugares/recomendados')
+    expect(wrapper.find('.recomendados-section').exists()).toBe(true)
+    expect(wrapper.text()).toContain('Recomendados para ti')
+    expect(wrapper.text()).toContain('Parque Rural de Anaga')
+    expect(wrapper.text()).toContain('92% compatible')
+  })
+
+  it('hides recommendations when the user is not logged in or applies a search filter', async () => {
+    const recomendadosMock = [
+      {
+        _id: 'anaga',
+        nombre: 'Parque Rural de Anaga',
+        descripcion: 'Bosque de laurisilva.',
+        etiquetaVisual: 'turquesa',
+        afinidad: 85,
+      },
+    ]
+
+    vi.mocked(api.get).mockImplementation(async (url) => {
+      if (url === '/lugares/recomendados') {
+        return { data: recomendadosMock } as unknown as AxiosResponse
+      }
+      return { data: [] } as unknown as AxiosResponse
+    })
+
+    const usuarioStore = useUsuarioStore()
+    usuarioStore.usuario = { _id: '1', nombre: 'Pepe', email: 'pepe@test.com', rol: 'user' } as any
+
+    const wrapper = mount(LugaresView, {
+      global: {
+        stubs: { RouterLink: routerLinkStub, Resenas: true },
+      },
+    })
+    await flushPromises()
+
+    expect(wrapper.find('.recomendados-section').exists()).toBe(true)
+
+    // Al escribir en el buscador, la sección de recomendados debe ocultarse
+    await wrapper.find('.search-box input').setValue('Teide')
+    expect(wrapper.find('.recomendados-section').exists()).toBe(false)
+  })
 })

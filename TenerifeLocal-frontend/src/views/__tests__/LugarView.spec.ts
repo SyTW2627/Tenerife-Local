@@ -22,7 +22,10 @@ vi.mock('@/components/Resenas.vue', () => ({
 async function montarVista(id: string) {
   const router = createRouter({
     history: createMemoryHistory(),
-    routes: [{ path: '/lugares/:id', component: LugarView }],
+    routes: [
+      { path: '/lugares', component: { template: '<div />' } },
+      { path: '/lugares/:id', component: LugarView },
+    ],
   })
   await router.push(`/lugares/${id}`)
   await router.isReady()
@@ -91,5 +94,90 @@ describe('LugarView', () => {
     await flushPromises()
 
     expect(wrapper.text()).toContain('P.N. del Teide')
+  })
+
+  it('displays similar places and upcoming related events', async () => {
+    vi.mocked(api.get).mockImplementation(async (url) => {
+      if (url === '/lugares/teide') {
+        return {
+          data: {
+            _id: 'teide',
+            nombre: 'P.N. del Teide',
+            descripcion: 'Paisaje volcánico.',
+            etiquetaVisual: 'rojo',
+            categorias: ['Naturaleza', 'Senderismo'],
+            imagenes: [],
+          },
+        } as unknown as AxiosResponse
+      }
+
+      if (url === '/lugares/teide/similares') {
+        return {
+          data: {
+            similares: [
+              {
+                _id: 'anaga',
+                nombre: 'Parque Rural de Anaga',
+                descripcion: 'Senderos entre laurisilva.',
+                etiquetaVisual: 'turquesa',
+                promedioValoracion: 4.9,
+              },
+            ],
+            eventosRelacionados: [
+              {
+                _id: 'ev-1',
+                titulo: 'Observación de estrellas',
+                tipo: 'actividad cultural',
+                fechaInicio: '2026-12-10T00:00:00.000Z',
+                fechaFin: '2026-12-10T00:00:00.000Z',
+              },
+            ],
+          },
+        } as unknown as AxiosResponse
+      }
+
+      return { data: [] } as unknown as AxiosResponse
+    })
+
+    const wrapper = await montarVista('teide')
+    await flushPromises()
+
+    expect(api.get).toHaveBeenCalledWith('/lugares/teide/similares')
+    expect(wrapper.text()).toContain('También te podría interesar')
+    expect(wrapper.text()).toContain('Parque Rural de Anaga')
+    expect(wrapper.find('a[href="/lugares/anaga"]').exists()).toBe(true)
+
+    expect(wrapper.text()).toContain('Próximos eventos en P.N. del Teide')
+    expect(wrapper.text()).toContain('Observación de estrellas')
+  })
+
+  it('keeps the main place visible if loading similar places fails', async () => {
+    vi.mocked(api.get).mockImplementation(async (url) => {
+      if (url === '/lugares/teide') {
+        return {
+          data: {
+            _id: 'teide',
+            nombre: 'P.N. del Teide',
+            descripcion: 'Paisaje volcánico.',
+            etiquetaVisual: 'rojo',
+            categorias: [],
+            imagenes: [],
+          },
+        } as unknown as AxiosResponse
+      }
+
+      if (url === '/lugares/teide/similares') {
+        throw new Error('Error de red')
+      }
+
+      return { data: [] } as unknown as AxiosResponse
+    })
+
+    const wrapper = await montarVista('teide')
+    await flushPromises()
+
+    expect(wrapper.text()).toContain('P.N. del Teide')
+    expect(wrapper.text()).not.toContain('También te podría interesar')
+    expect(wrapper.find('.error-card').exists()).toBe(false)
   })
 })
