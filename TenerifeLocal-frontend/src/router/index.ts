@@ -7,10 +7,15 @@ import SignUp from '@/views/SignUp.vue'
 import UserProfile from '@/views/UserProfile.vue'
 import EventosView from '@/views/EventosView.vue'
 import LugarView from '@/views/LugarView.vue'
+import CrearLugarView from '@/views/CrearLugarView.vue'
+import AdminLugaresView from '@/views/AdminLugaresView.vue'
+import { useUsuarioStore } from '@/stores/usuario'
 
 declare module 'vue-router' {
   interface RouteMeta {
     breadcrumb?: string
+    requiresAuth?: boolean
+    requiresAdmin?: boolean
   }
 }
 
@@ -34,10 +39,22 @@ export const routes: RouteRecordRaw[] = [
     meta: { breadcrumb: 'Lugares' },
   },
   {
+    path: '/lugares/nuevo',
+    name: 'Crear Lugar',
+    component: CrearLugarView,
+    meta: { breadcrumb: 'Proponer lugar', requiresAuth: true },
+  },
+  {
     path: '/lugares/:id',
     name: 'Lugar',
     component: LugarView,
     meta: { breadcrumb: 'Detalle del lugar' },
+  },
+  {
+    path: '/admin/lugares',
+    name: 'Admin Lugares',
+    component: AdminLugaresView,
+    meta: { breadcrumb: 'Moderación', requiresAuth: true, requiresAdmin: true },
   },
   {
     path: '/eventos',
@@ -68,6 +85,19 @@ export const routes: RouteRecordRaw[] = [
 const router = createRouter({
   history: createWebHistory(),
   routes,
+})
+
+// Guardia de navegación para rutas protegidas
+router.beforeEach((to) => {
+  const usuarioStore = useUsuarioStore()
+
+  if (to.meta.requiresAuth && !usuarioStore.usuario) {
+    return { name: 'Log In' }
+  }
+
+  if (to.meta.requiresAdmin && usuarioStore.usuario?.rol !== 'admin') {
+    return { name: 'Lugares' }
+  }
 })
 
 export default router

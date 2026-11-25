@@ -1,0 +1,189 @@
+<script setup lang="ts">
+import { ref } from 'vue'
+import { isAxiosError } from 'axios'
+import { RouterLink } from 'vue-router'
+import api from '@/api'
+
+const categoriasDisponibles = [
+  'Playa',
+  'Montaña',
+  'Ocio Temático',
+  'Monumentos y Naturaleza',
+  'Deportes',
+  'Relax',
+  'Cultura',
+  'Gastronomía',
+]
+
+const nombre = ref('')
+const descripcion = ref('')
+const etiquetaVisual = ref<'rojo' | 'turquesa'>('turquesa')
+const categorias = ref<string[]>([])
+const direccion = ref('')
+const horarioApertura = ref('')
+const horarioCierre = ref('')
+const tiempoEstimadoVisita = ref<number | null>(null)
+
+const enviando = ref(false)
+const mensajeExito = ref('')
+const mensajeError = ref('')
+
+async function enviarLugar() {
+  mensajeError.value = ''
+  mensajeExito.value = ''
+  enviando.value = true
+
+  try {
+    const payload: Record<string, unknown> = {
+      nombre: nombre.value.trim(),
+      descripcion: descripcion.value.trim(),
+      etiquetaVisual: etiquetaVisual.value,
+      categorias: categorias.value,
+      direccion: direccion.value.trim() || undefined,
+    }
+
+    if (horarioApertura.value || horarioCierre.value || tiempoEstimadoVisita.value) {
+      payload.datosLogisticos = {
+        horarioApertura: horarioApertura.value || undefined,
+        horarioCierre: horarioCierre.value || undefined,
+        tiempoEstimadoVisita: tiempoEstimadoVisita.value || undefined,
+      }
+    }
+
+    const res = await api.post<{ message: string }>('/lugares', payload)
+    mensajeExito.value = res.data.message
+
+    // Limpiamos el formulario
+    nombre.value = ''
+    descripcion.value = ''
+    categorias.value = []
+    direccion.value = ''
+    horarioApertura.value = ''
+    horarioCierre.value = ''
+    tiempoEstimadoVisita.value = null
+  } catch (error) {
+    mensajeError.value = isAxiosError<{ message?: string }>(error)
+      ? (error.response?.data?.message ?? 'No se pudo enviar el lugar.')
+      : 'No se pudo enviar el lugar.'
+  } finally {
+    enviando.value = false
+  }
+}
+</script>
+
+<template>
+  <section class="crear-lugar-page">
+    <div class="form-card">
+      <p class="eyebrow">Colabora con la comunidad</p>
+      <h1>Proponer un nuevo lugar</h1>
+      <p class="subtitle">
+        Comparte un rincón de Tenerife. Un administrador lo revisará antes de publicarlo.
+      </p>
+
+      <div v-if="mensajeExito" class="alert alert-success" role="status">
+        <p>{{ mensajeExito }}</p>
+        <RouterLink to="/lugares" class="link-volver">Volver a lugares</RouterLink>
+      </div>
+
+      <form v-else class="lugar-form" @submit.prevent="enviarLugar">
+        <div class="field">
+          <label for="nombre">Nombre del lugar *</label>
+          <input id="nombre" v-model="nombre" type="text" required placeholder="Ej: Playa de Benijo" />
+        </div>
+
+        <div class="field">
+          <label for="descripcion">Descripción *</label>
+          <textarea
+            id="descripcion"
+            v-model="descripcion"
+            rows="4"
+            required
+            placeholder="Cuéntanos qué hace especial a este sitio..."
+          ></textarea>
+        </div>
+
+        <div class="field">
+          <label>Tipo de lugar *</label>
+          <div class="radio-group">
+            <label>
+              <input type="radio" value="turquesa" v-model="etiquetaVisual" />
+              Joya local (menos conocido)
+            </label>
+            <label>
+              <input type="radio" value="rojo" v-model="etiquetaVisual" />
+              Imprescindible (muy popular)
+            </label>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>Categorías</label>
+          <div class="chips-group">
+            <label v-for="cat in categoriasDisponibles" :key="cat" class="chip">
+              <input type="checkbox" :value="cat" v-model="categorias" />
+              {{ cat }}
+            </label>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="direccion">Dirección o zona (opcional)</label>
+          <input id="direccion" v-model="direccion" type="text" placeholder="Ej: Taganana, Santa Cruz" />
+        </div>
+
+        <div class="row-3">
+          <div class="field">
+            <label for="apertura">Apertura</label>
+            <input id="apertura" v-model="horarioApertura" type="time" />
+          </div>
+          <div class="field">
+            <label for="cierre">Cierre</label>
+            <input id="cierre" v-model="horarioCierre" type="time" />
+          </div>
+          <div class="field">
+            <label for="tiempo">Tiempo (min)</label>
+            <input id="tiempo" v-model.number="tiempoEstimadoVisita" type="number" min="5" placeholder="60" />
+          </div>
+        </div>
+
+        <p v-if="mensajeError" class="alert alert-error" role="alert">{{ mensajeError }}</p>
+
+        <div class="actions">
+          <RouterLink to="/lugares" class="btn-secondary">Cancelar</RouterLink>
+          <button type="submit" class="btn-primary" :disabled="enviando">
+            {{ enviando ? 'Enviando...' : 'Enviar para revisión' }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </section>
+</template>
+
+<style scoped>
+.crear-lugar-page { max-width: 720px; margin: 0 auto; padding: 3rem 1.5rem; color: #23332d; }
+.form-card { background: #fff; border: 1px solid #e6ece8; border-radius: 16px; padding: 2rem; box-shadow: 0 12px 32px rgb(34 62 49 / 5%); }
+.eyebrow { margin: 0 0 0.4rem; color: #287452; font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; }
+h1 { margin: 0 0 0.5rem; font-size: 1.9rem; color: #1d2b26; }
+.subtitle { margin: 0 0 1.8rem; color: #65736d; font-size: 0.95rem; }
+.lugar-form { display: grid; gap: 1.2rem; }
+.field { display: flex; flex-direction: column; gap: 0.4rem; }
+.field > label { font-size: 0.85rem; font-weight: 600; color: #33453b; }
+input[type="text"], input[type="time"], input[type="number"], textarea {
+  padding: 0.7rem 0.85rem; border: 1px solid #dce5df; border-radius: 8px; font: inherit; font-size: 0.92rem;
+}
+.radio-group, .chips-group { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+.chip, .radio-group label {
+  display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.45rem 0.8rem;
+  border: 1px solid #dce5df; border-radius: 8px; background: #f8faf9; cursor: pointer; font-size: 0.88rem;
+}
+.row-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; }
+.actions { display: flex; justify-content: flex-end; gap: 0.8rem; margin-top: 0.5rem; }
+.btn-primary { background: #287452; color: #fff; border: 0; padding: 0.75rem 1.4rem; border-radius: 9px; font-weight: 700; cursor: pointer; }
+.btn-primary:disabled { opacity: 0.7; cursor: wait; }
+.btn-secondary { padding: 0.75rem 1.2rem; border: 1px solid #dce5df; border-radius: 9px; color: #65736d; text-decoration: none; font-weight: 600; }
+.alert { padding: 1rem; border-radius: 10px; font-size: 0.92rem; }
+.alert-success { background: #e6f4eb; color: #1f5c41; }
+.alert-error { background: #fde9e7; color: #9c3025; }
+.link-volver { display: inline-block; margin-top: 0.75rem; color: #287452; font-weight: 700; }
+@media (max-width: 600px) { .row-3 { grid-template-columns: 1fr; } }
+</style>

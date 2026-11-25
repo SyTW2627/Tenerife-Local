@@ -67,9 +67,25 @@ onUnmounted(() => {
 <template>
   <section class="lugares-page">
     <header class="page-heading">
-      <p class="eyebrow">Descubre Tenerife</p>
-      <h1>Lugares</h1>
-      <p>Explora los rincones que hacen única a la isla.</p>
+      <div>
+        <p class="eyebrow">Descubre Tenerife</p>
+        <h1>Lugares</h1>
+        <p class="page-subtitle">Explora los rincones que hacen única a la isla.</p>
+      </div>
+
+      <div v-if="usuarioStore.usuario" class="heading-actions">
+        <RouterLink to="/lugares/nuevo" class="btn-proponer">
+          + Proponer lugar
+        </RouterLink>
+
+        <RouterLink
+          v-if="usuarioStore.usuario.rol === 'admin'"
+          to="/admin/lugares"
+          class="btn-admin"
+        >
+          🛡️ Revisar pendientes
+        </RouterLink>
+      </div>
     </header>
 
     <!-- INICIO DEL BUSCADOR -->
@@ -192,7 +208,55 @@ onUnmounted(() => {
 }
 
 .page-heading {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 1rem;
   margin-bottom: 2rem;
+}
+
+.page-subtitle {
+  margin: 0;
+  color: #555;
+  line-height: 1.6;
+}
+
+.heading-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.btn-proponer {
+  padding: 0.65rem 1.2rem;
+  background: #025497;
+  color: white;
+  border-radius: 0.4rem;
+  font-weight: 700;
+  font-size: 0.9rem;
+  text-decoration: none;
+  transition: background 0.2s;
+}
+
+.btn-proponer:hover {
+  background: #013e70;
+}
+
+.btn-admin {
+  padding: 0.65rem 1.2rem;
+  background: #e3e8eb;
+  color: #2c3e50;
+  border: 1px solid #ccc;
+  border-radius: 0.4rem;
+  font-weight: 700;
+  font-size: 0.9rem;
+  text-decoration: none;
+  transition: background 0.2s;
+}
+
+.btn-admin:hover {
+  background: #d5dde2;
 }
 
 .eyebrow {
