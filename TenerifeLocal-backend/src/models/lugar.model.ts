@@ -1,15 +1,22 @@
 import mongoose, { Schema, Document } from 'mongoose';
 
+export type EstadoLugar = 'pendiente' | 'aprobado' | 'rechazado';
+
 export interface ILugar extends Document {
   nombre: string;
   descripcion: string;
   etiquetaVisual: 'rojo' | 'turquesa';
-  categorias: string[]; // <-- Nuevo campo para el match
+  categorias: string[];
+  direccion?: string;
+  imagenes?: string[];
+  sitioWeb?: string;
   datosLogisticos?: {
     horarioApertura?: string;
     horarioCierre?: string;
     tiempoEstimadoVisita?: number;
   };
+  estado: EstadoLugar;
+  creadoPor?: mongoose.Types.ObjectId;
 }
 
 const lugarSchema = new Schema({
@@ -17,10 +24,23 @@ const lugarSchema = new Schema({
   descripcion: { type: String, required: true },
   etiquetaVisual: { type: String, enum: ['rojo', 'turquesa'], required: true, index: true },
   categorias: { type: [String], default: [] },
+  direccion: { type: String },
+  imagenes: { type: [String], default: [] },
+  sitioWeb: { type: String },
   datosLogisticos: {
     horarioApertura: { type: String },
     horarioCierre: { type: String },
     tiempoEstimadoVisita: { type: Number }
+  },
+  estado: {
+    type: String,
+    enum: ['pendiente', 'aprobado', 'rechazado'],
+    default: 'pendiente',
+    index: true
+  },
+  creadoPor: {
+    type: Schema.Types.ObjectId,
+    ref: 'Usuario'
   }
 }, { 
   timestamps: true,

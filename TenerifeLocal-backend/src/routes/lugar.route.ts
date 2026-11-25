@@ -9,8 +9,8 @@ function crearRegexSinTildes(texto: string): string {
     const limpio = texto
         .trim()
         .normalize("NFD")
-        .replace(/[\u0300-\u036f]/g, "") // Quita tildes del texto buscado
-        .replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); // Escapa caracteres especiales de regex
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
     return limpio
         .replace(/a/gi, "[aáàäâ]")
@@ -21,27 +21,40 @@ function crearRegexSinTildes(texto: string): string {
         .replace(/n/gi, "[nñ]");
 }
 
-// GET / - Público: Permite listar, buscar por texto y filtrar por gustos o valoraciones
+// GET / - Público: Solo devuelve lugares aprobados (o antiguos sin campo estado)
 lugarRouter.get("/", async (req, res) => {
     try {
         const { texto, gustos, orden } = req.query;
-        const filtro: any = {};
+
+        // Usamos $and para combinar el filtro de estado con el $or de búsqueda por texto
+        const condiciones: any[] = [
+            {
+                $or: [
+                    { estado: "aprobado" },
+                    { estado: { $exists: false } }
+                ]
+            }
+        ];
 
         // 1. Filtro de texto insensible a tildes y mayúsculas
         if (texto && typeof texto === 'string' && texto.trim() !== '') {
             const patron = crearRegexSinTildes(texto);
-            filtro.$or = [
-                { nombre: { $regex: patron, $options: 'i' } },
-                { descripcion: { $regex: patron, $options: 'i' } },
-                { categorias: { $regex: patron, $options: 'i' } }
-            ];
+            condiciones.push({
+                $or: [
+                    { nombre: { $regex: patron, $options: 'i' } },
+                    { descripcion: { $regex: patron, $options: 'i' } },
+                    { categorias: { $regex: patron, $options: 'i' } }
+                ]
+            });
         }
 
         // 2. Filtro de gustos
         if (gustos && typeof gustos === 'string') {
             const gustosArray = gustos.split(',');
-            filtro.categorias = { $in: gustosArray };
+            condiciones.push({ categorias: { $in: gustosArray } });
         }
+
+        const filtro = { $and: condiciones };
 
         // 3. Pipeline de agregación (Unimos Lugares con sus Reseñas)
         const pipeline: any[] = [{ $match: filtro }];
@@ -55,7 +68,6 @@ lugarRouter.get("/", async (req, res) => {
             }
         });
 
-        // 4. Calculamos campos virtuales para poder ordenar
         pipeline.push({
             $addFields: {
                 cantidadResenas: { $size: "$resenas_data" },
@@ -63,12 +75,10 @@ lugarRouter.get("/", async (req, res) => {
             }
         });
 
-        // 5. Ocultamos el bloque crudo de reseñas
         pipeline.push({
             $project: { resenas_data: 0 }
         });
 
-        // 6. Aplicamos el orden elegido por el usuario
         if (orden === 'valoracion') {
             pipeline.push({ $sort: { promedioValoracion: -1 } });
         } else if (orden === 'resenas') {
@@ -82,13 +92,66 @@ lugarRouter.get("/", async (req, res) => {
     }
 });
 
-// POST / - Protegido: Solo usuarios autenticados con token JWT pueden crear un lugar nuevo
+// GET /pendientes - Solo Admin: Lista los lugares pendientes de moderación
+lugarRouter.get("/pendientes", verificarToken, soloAdmin, async (_req: AuthRequest, res) => {
+    try {
+        const pendientes = await Lugar.find({ estado: "pendiente" })
+            .populate("creadoPor", "nombre email")
+            .sort({ createdAt: -1 });
+
+        res.status(200).json(pendientes);
+    } catch (error) {
+        res.status(500).json({ message: error instanceof Error ? error.message : "Error al obtener lugares pendientes" });
+    }
+});
+
+// POST / - Protegido: Usuarios logueados proponen un lugar (pendiente salvo si es admin)
 lugarRouter.post("/", verificarToken, async (req: AuthRequest, res) => {
     try {
-        const nuevoLugar = new Lugar(req.body);
+        const estadoInicial = req.usuario?.rol === 'admin' ? 'aprobado' : 'pendiente';
+
+        const nuevoLugar = new Lugar({
+            ...req.body,
+            estado: estadoInicial, // Forzado en servidor por seguridad
+            creadoPor: req.usuario?.id
+        });
+
         const savedLugar = await nuevoLugar.save();
-        res.status(201).json(savedLugar);
+        res.status(201).json({
+            message: estadoInicial === 'aprobado'
+                ? 'Lugar publicado con éxito.'
+                : 'Lugar enviado. Quedará visible en cuanto un administrador lo verifique.',
+            lugar: savedLugar
+        });
     } catch (error) {
         res.status(400).json({ message: error instanceof Error ? error.message : "Error desconocido" });
+    }
+});
+
+// PATCH /:id/estado - Solo Admin: Aprobar o rechazar un lugar
+lugarRouter.patch("/:id/estado", verificarToken, soloAdmin, async (req: AuthRequest, res) => {
+    try {
+        const { estado } = req.body;
+
+        if (estado !== 'aprobado' && estado !== 'rechazado') {
+            return res.status(400).json({ message: "Estado no válido. Debe ser 'aprobado' o 'rechazado'." });
+        }
+
+        const lugarActualizado = await Lugar.findByIdAndUpdate(
+            req.params.id,
+            { $set: { estado } },
+            { new: true }
+        );
+
+        if (!lugarActualizado) {
+            return res.status(404).json({ message: "Lugar no encontrado" });
+        }
+
+        res.status(200).json({
+            message: `Lugar ${estado} correctamente.`,
+            lugar: lugarActualizado
+        });
+    } catch (error) {
+        res.status(500).json({ message: error instanceof Error ? error.message : "Error al actualizar el estado" });
     }
 });
