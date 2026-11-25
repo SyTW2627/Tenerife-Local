@@ -173,6 +173,25 @@ lugarRouter.get("/recomendados", verificarToken, async (req: AuthRequest, res) =
     }
 });
 
+// GET /:id - Público: Devuelve el detalle de un lugar
+lugarRouter.get("/:id", async (req, res) => {
+    try {
+        const { id } = req.params;
+        if (!mongoose.Types.ObjectId.isValid(id)) {
+            return res.status(400).json({ message: "El identificador del lugar no es válido" });
+        }
+
+        const lugar = await Lugar.findById(id);
+        if (!lugar) {
+            return res.status(404).json({ message: "No se encontró el lugar solicitado" });
+        }
+
+        res.status(200).json(lugar);
+    } catch (error) {
+        res.status(500).json({ message: error instanceof Error ? error.message : "Error desconocido" });
+    }
+});
+
 // GET /:id/similares - Público: 3 lugares similares por categorías + próximos eventos en ese lugar
 lugarRouter.get("/:id/similares", async (req, res) => {
     try {
