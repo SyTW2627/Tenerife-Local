@@ -1,5 +1,4 @@
 import { Router } from "express";
-import mongoose from "mongoose";
 import { Lugar } from "../models/lugar.model";
 import { verificarToken, soloAdmin, type AuthRequest } from "../middlewares/auth.middleware";
 
@@ -96,23 +95,17 @@ lugarRouter.get("/", async (req, res) => {
 // GET /pendientes - Solo Admin: Lista los lugares pendientes de moderación (cambio)
 lugarRouter.get("/pendientes", verificarToken, soloAdmin, async (_req: AuthRequest, res) => {
     try {
-        const { id } = req.params;
-        if (!mongoose.Types.ObjectId.isValid(id)) {
-            return res.status(400).json({ message: "El identificador del lugar no es válido" });
-        }
+        const pendientes = await Lugar.find({ estado: "pendiente" })
+            .populate("creadoPor", "nombre email")
+            .sort({ createdAt: -1 });
 
-        const lugar = await Lugar.findById(id);
-        if (!lugar) {
-            return res.status(404).json({ message: "No se encontró el lugar solicitado" });
-        }
-
-        res.status(200).json(lugar);
+        res.status(200).json(pendientes);
     } catch (error) {
-        res.status(500).json({ message: error instanceof Error ? error.message : "Error desconocido" });
+        res.status(500).json({ message: error instanceof Error ? error.message : "Error al obtener lugares pendientes" });
     }
 });
 
-// POST / - Protegido: Solo usuarios autenticados con token JWT pueden crear un lugar nuevo
+// POST / - Protegido: Usuarios logueados proponen un lugar (pendiente salvo si es admin)
 lugarRouter.post("/", verificarToken, async (req: AuthRequest, res) => {
     try {
         const estadoInicial = req.usuario?.rol === 'admin' ? 'aprobado' : 'pendiente';
