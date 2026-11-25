@@ -2,6 +2,9 @@
 import { onMounted, ref } from 'vue'
 import { useEventosStore } from '@/stores/eventos'
 import Resenas from '../components/Resenas.vue'
+import { RouterLink } from 'vue-router'
+import { useUsuarioStore } from '@/stores/usuario'
+const usuarioStore = useUsuarioStore()
 
 const eventosStore = useEventosStore()
 
@@ -36,10 +39,26 @@ onMounted(() => eventosStore.obtenerEventos())
 <template>
   <section class="eventos-page">
     <header class="page-heading">
-      <p class="eyebrow">Descubre Tenerife</p>
-      <h1>Eventos</h1>
-      <p>Encuentra festividades, actividades culturales y eventos locales.</p>
-    </header>
+      <div>
+        <p class="eyebrow">Descubre Tenerife</p>
+        <h1>Eventos</h1>
+        <p class="page-subtitle">Encuentra festividades, actividades culturales y eventos locales.</p>
+      </div>
+
+      <div v-if="usuarioStore.usuario" class="heading-actions">
+        <RouterLink to="/eventos/nuevo" class="btn-proponer">
+        + Proponer evento
+      </RouterLink>
+
+      <RouterLink
+        v-if="usuarioStore.usuario.rol === 'admin'"
+        to="/admin/eventos"
+        class="btn-admin"
+      >
+       🛡️ Revisar pendientes
+      </RouterLink>
+    </div>
+  </header>
 
     <div class="buscador-container">
       <div class="search-box">
@@ -119,8 +138,25 @@ onMounted(() => eventosStore.obtenerEventos())
 }
 
 .page-heading {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 1rem;
   margin-bottom: 2rem;
 }
+.page-subtitle { margin: 0; color: #555; line-height: 1.6; }
+.heading-actions { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+.btn-proponer {
+  padding: 0.65rem 1.2rem; background: #025497; color: white; border-radius: 0.4rem;
+  font-weight: 700; font-size: 0.9rem; text-decoration: none;
+}
+.btn-proponer:hover { background: #013e70; }
+.btn-admin {
+  padding: 0.65rem 1.2rem; background: #e3e8eb; color: #2c3e50; border: 1px solid #ccc;
+  border-radius: 0.4rem; font-weight: 700; font-size: 0.9rem; text-decoration: none;
+}
+.btn-admin:hover { background: #d5dde2; }
 
 .eyebrow {
   margin: 0 0 0.5rem;
