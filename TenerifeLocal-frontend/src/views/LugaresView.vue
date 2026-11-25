@@ -4,6 +4,17 @@ import { RouterLink } from 'vue-router'
 import { useLugaresStore } from '@/stores/lugares'
 import { useUsuarioStore } from '@/stores/usuario'
 import Resenas from '../components/Resenas.vue'
+import api from '@/api'
+
+interface LugarRecomendado {
+  _id: string
+  nombre: string
+  descripcion: string
+  etiquetaVisual: 'rojo' | 'turquesa'
+  categorias: string[]
+  afinidad: number
+  promedioValoracion: number
+}
 
 const lugaresStore = useLugaresStore()
 const usuarioStore = useUsuarioStore()
@@ -13,6 +24,9 @@ const textoBusqueda = ref('')
 const usarMisGustos = ref(false)
 const mostrarFiltros = ref(false)
 const ordenSeleccionado = ref('')
+
+const recomendados = ref<LugarRecomendado[]>([])
+const cargandoRecomendados = ref(false)
 
 // Temporizador para el debounce
 let debounceTimer: ReturnType<typeof setTimeout> | null = null
@@ -57,7 +71,26 @@ const limpiarFiltros = () => {
   buscar()
 }
 
-onMounted(() => lugaresStore.obtenerLugares())
+async function cargarRecomendados() {
+  if (!usuarioStore.usuario) {
+    recomendados.value = []
+    return
+  }
+  cargandoRecomendados.value = true
+  try {
+    const res = await api.get<LugarRecomendado[]>('/lugares/recomendados')
+    recomendados.value = Array.isArray(res.data) ? res.data : []
+  } catch {
+    recomendados.value = []
+  } finally {
+    cargandoRecomendados.value = false
+  }
+}
+
+onMounted(() => {
+  lugaresStore.obtenerLugares()
+  cargarRecomendados()
+})
 
 onUnmounted(() => {
   if (debounceTimer) clearTimeout(debounceTimer)
@@ -87,7 +120,50 @@ onUnmounted(() => {
         </RouterLink>
       </div>
     </header>
+    <!-- RECOMENDADOS PARA TI -->
+    <section
+      v-if="usuarioStore.usuario && !hayFiltrosActivos && recomendados.length > 0"
+      class="recomendados-section"
+      aria-label="Lugares recomendados para ti"
+    >
+      <div class="recomendados-header">
+        <div>
+          <p class="eyebrow">Basado en tus gustos</p>
+          <h2>✨ Recomendados para ti</h2>
+        </div>
+        <RouterLink
+          v-if="!usuarioStore.usuario.perfilViajero?.gustos?.length"
+          to="/profile"
+          class="configurar-gustos"
+        >
+          Personalizar mis gustos →
+        </RouterLink>
+      </div>
 
+      <ul class="recomendados-grid">
+        <li v-for="rec in recomendados" :key="rec._id" class="rec-card">
+          <div class="rec-top">
+            <span class="afinidad-badge">{{ rec.afinidad }}% compatible</span>
+            <span v-if="rec.promedioValoracion > 0" class="rec-rating">
+              ★ {{ rec.promedioValoracion.toFixed(1) }}
+            </span>
+          </div>
+
+          <h3>{{ rec.nombre }}</h3>
+          <p class="rec-desc">{{ rec.descripcion }}</p>
+
+          <div v-if="rec.categorias?.length" class="lugar-categorias">
+            <span v-for="cat in rec.categorias.slice(0, 3)" :key="cat" class="cat-badge">
+              {{ cat }}
+            </span>
+          </div>
+
+          <RouterLink :to="`/lugares/${rec._id}`" class="details-link">
+            Explorar lugar <span aria-hidden="true">→</span>
+          </RouterLink>
+        </li>
+      </ul>
+    </section>
     <!-- INICIO DEL BUSCADOR -->
     <div class="buscador-container">
       <div class="search-box">
@@ -496,6 +572,105 @@ onUnmounted(() => {
 
 .empty-state p {
   margin: 0;
+}
+
+.recomendados-section {
+  margin-bottom: 2.25rem;
+  padding: 1.5rem;
+  border: 1px solid #d7e8e3;
+  border-radius: 1rem;
+  background: linear-gradient(135deg, #f3faf7, #f4f8fb);
+}
+
+.recomendados-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 0.75rem;
+  margin-bottom: 1.25rem;
+}
+
+.recomendados-header h2 {
+  margin: 0;
+  color: #172c39;
+  font-size: 1.45rem;
+}
+
+.configurar-gustos {
+  color: #025497;
+  font-size: 0.88rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.configurar-gustos:hover {
+  text-decoration: underline;
+}
+
+.recomendados-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rec-card {
+  display: flex;
+  flex-direction: column;
+  padding: 1.15rem;
+  border: 1px solid #e1ece9;
+  border-radius: 0.75rem;
+  background: #ffffff;
+  box-shadow: 0 4px 12px rgb(20 50 70 / 5%);
+}
+
+.rec-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.65rem;
+}
+
+.afinidad-badge {
+  padding: 0.25rem 0.6rem;
+  border-radius: 999px;
+  background: #e1f5f2;
+  color: #12635b;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.rec-rating {
+  color: #a45b0a;
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.rec-card h3 {
+  margin: 0 0 0.4rem;
+  color: #1a1a1a;
+  font-size: 1.08rem;
+}
+
+.rec-desc {
+  margin: 0 0 0.75rem;
+  color: #555;
+  font-size: 0.88rem;
+  line-height: 1.45;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.rec-card .details-link {
+  margin-top: auto;
+  margin-bottom: 0;
+  font-size: 0.88rem;
 }
 
 </style>

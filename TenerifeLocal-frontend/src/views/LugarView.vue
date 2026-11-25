@@ -4,6 +4,24 @@ import { RouterLink, useRoute } from 'vue-router'
 import Resenas from '@/components/Resenas.vue'
 import { useLugaresStore } from '@/stores/lugares'
 import { useResenasStore } from '@/stores/resenas'
+import api from '@/api'
+
+interface LugarSimilar {
+  _id: string
+  nombre: string
+  descripcion: string
+  etiquetaVisual: 'rojo' | 'turquesa'
+  categorias: string[]
+  promedioValoracion: number
+}
+
+interface EventoRelacionado {
+  _id: string
+  titulo: string
+  tipo?: string
+  fechaInicio: string
+  fechaFin: string
+}
 
 const route = useRoute()
 const lugaresStore = useLugaresStore()
@@ -14,6 +32,14 @@ const cargando = ref(false)
 const error = ref<string | null>(null)
 const indiceImagen = ref(0)
 const reintentos = ref(0)
+const similares = ref<LugarSimilar[]>([])
+const eventosRelacionados = ref<EventoRelacionado[]>([])  
+
+function formatearFechaEvento(fecha: string) {
+  const f = new Date(fecha)
+  if (Number.isNaN(f.getTime())) return 'Fecha por confirmar'
+  return new Intl.DateTimeFormat('es-ES', { dateStyle: 'medium', timeZone: 'UTC' }).format(f)
+}
 
 watch(
   [lugarId, reintentos],
@@ -24,6 +50,8 @@ watch(
     })
 
     lugar.value = null
+    similares.value = []
+    eventosRelacionados.value = []
     error.value = null
     indiceImagen.value = 0
 
@@ -35,7 +63,19 @@ watch(
     cargando.value = true
     try {
       const resultado = await lugaresStore.obtenerLugar(id)
-      if (solicitudActiva) lugar.value = resultado
+      if (!solicitudActiva) return
+      lugar.value = resultado
+
+      api
+        .get<{ similares: LugarSimilar[]; eventosRelacionados: EventoRelacionado[] }>(
+          `/lugares/${id}/similares`,
+        )
+        .then((res) => {
+          if (!solicitudActiva) return
+          similares.value = res.data.similares ?? []
+          eventosRelacionados.value = res.data.eventosRelacionados ?? []
+        })
+        .catch(() => {})
     } catch (e) {
       if (solicitudActiva) {
         error.value = e instanceof Error ? e.message : 'No se pudo cargar el lugar.'
@@ -213,6 +253,46 @@ const urlSitioWeb = computed(() => {
           </p>
         </aside>
       </div>
+      <!-- PRÓXIMOS EVENTOS EN ESTE LUGAR -->
+      <section v-if="eventosRelacionados.length" class="related-section">
+        <h2>Próximos eventos en {{ lugar.nombre }}</h2>
+        <ul class="events-mini-grid">
+          <li v-for="ev in eventosRelacionados" :key="ev._id" class="event-mini-card">
+            <span v-if="ev.tipo" class="event-mini-tag">{{ ev.tipo }}</span>
+            <h3>{{ ev.titulo }}</h3>
+            <p>
+              📅 {{ formatearFechaEvento(ev.fechaInicio) }}
+              <template v-if="formatearFechaEvento(ev.fechaInicio) !== formatearFechaEvento(ev.fechaFin)">
+                – {{ formatearFechaEvento(ev.fechaFin) }}
+              </template>
+            </p>
+          </li>
+        </ul>
+      </section>
+
+      <!-- TAMBIÉN TE PODRÍA INTERESAR -->
+      <section v-if="similares.length" class="related-section">
+        <h2>También te podría interesar</h2>
+        <ul class="similar-grid">
+          <li v-for="sim in similares" :key="sim._id" class="similar-card">
+            <div class="similar-top">
+              <span class="place-tag-sm" :class="`tag-${sim.etiquetaVisual}`">
+                {{ sim.etiquetaVisual === 'rojo' ? 'Imprescindible' : 'Joyas locales' }}
+              </span>
+              <span v-if="sim.promedioValoracion > 0" class="similar-rating">
+                ★ {{ sim.promedioValoracion.toFixed(1) }}
+              </span>
+            </div>
+
+            <h3>{{ sim.nombre }}</h3>
+            <p class="similar-desc">{{ sim.descripcion }}</p>
+
+            <RouterLink :to="`/lugares/${sim._id}`" class="similar-link">
+              Ver detalles <span aria-hidden="true">→</span>
+            </RouterLink>
+          </li>
+        </ul>
+      </section>
     </template>
   </section>
 </template>
@@ -548,5 +628,107 @@ h1 {
   .gallery-placeholder {
     min-height: 240px;
   }
+}
+.related-section {
+  margin-top: 2.5rem;
+  padding-top: 2rem;
+  border-top: 1px solid #e4eaec;
+}
+
+.related-section h2 {
+  margin-bottom: 1.15rem;
+  color: #1d3441;
+  font-size: 1.4rem;
+  font-weight: 700;
+}
+
+.similar-grid,
+.events-mini-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: 1.15rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.similar-card,
+.event-mini-card {
+  display: flex;
+  flex-direction: column;
+  padding: 1.25rem;
+  border: 1px solid #e4eaec;
+  border-radius: 0.9rem;
+  background: #fbfdfd;
+  box-shadow: 0 6px 18px rgb(27 55 68 / 4%);
+}
+
+.similar-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.65rem;
+}
+
+.place-tag-sm {
+  padding: 0.25rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.similar-rating {
+  color: #a45b0a;
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.similar-card h3,
+.event-mini-card h3 {
+  margin: 0 0 0.45rem;
+  color: #172c39;
+  font-size: 1.1rem;
+}
+
+.similar-desc {
+  margin: 0 0 1rem;
+  color: #53636c;
+  font-size: 0.9rem;
+  line-height: 1.5;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.similar-link {
+  margin-top: auto;
+  color: #025497;
+  font-size: 0.9rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.similar-link:hover {
+  text-decoration: underline;
+}
+
+.event-mini-tag {
+  align-self: flex-start;
+  margin-bottom: 0.5rem;
+  padding: 0.25rem 0.6rem;
+  border-radius: 999px;
+  background: #e1f5f2;
+  color: #176f67;
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: capitalize;
+}
+
+.event-mini-card p {
+  margin: 0;
+  color: #52636b;
+  font-size: 0.88rem;
 }
 </style>
