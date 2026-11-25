@@ -92,7 +92,7 @@ lugarRouter.get("/", async (req, res) => {
     }
 });
 
-// GET /pendientes - Solo Admin: Lista los lugares pendientes de moderación
+// GET /pendientes - Solo Admin: Lista los lugares pendientes de moderación (cambio)
 lugarRouter.get("/pendientes", verificarToken, soloAdmin, async (_req: AuthRequest, res) => {
     try {
         const pendientes = await Lugar.find({ estado: "pendiente" })
