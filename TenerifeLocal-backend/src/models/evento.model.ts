@@ -1,11 +1,33 @@
-import mongoose from 'mongoose';
+import mongoose, { Schema, Document } from 'mongoose';
 
-const eventoSchema = new mongoose.Schema({
+export type EstadoEvento = 'pendiente' | 'aprobado' | 'rechazado';
+
+export interface IEvento extends Document {
+  titulo: string;
+  tipo?: 'festividad' | 'actividad cultural' | 'evento local';
+  fechaInicio: Date;
+  fechaFin: Date;
+  lugarReferencia?: mongoose.Types.ObjectId;
+  estado: EstadoEvento;
+  creadoPor?: mongoose.Types.ObjectId;
+}
+
+const eventoSchema = new Schema({
   titulo: { type: String, required: true },
   tipo: { type: String, enum: ['festividad', 'actividad cultural', 'evento local'] },
   fechaInicio: { type: Date, required: true, index: true },
   fechaFin: { type: Date, required: true, index: true },
-  lugarReferencia: { type: mongoose.Schema.Types.ObjectId, ref: 'Lugar' }
+  lugarReferencia: { type: Schema.Types.ObjectId, ref: 'Lugar' },
+  estado: {
+    type: String,
+    enum: ['pendiente', 'aprobado', 'rechazado'],
+    default: 'pendiente',
+    index: true
+  },
+  creadoPor: {
+    type: Schema.Types.ObjectId,
+    ref: 'Usuario'
+  }
 }, { timestamps: true, strict: false });
 
-export const Evento = mongoose.model('Evento', eventoSchema);
+export const Evento = mongoose.model<IEvento>('Evento', eventoSchema);
