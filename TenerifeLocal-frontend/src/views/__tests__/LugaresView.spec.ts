@@ -1,9 +1,10 @@
 import { mount, flushPromises } from '@vue/test-utils'
-import { createPinia } from 'pinia'
+import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AxiosResponse } from 'axios'
 import api from '@/api'
 import type { Lugar } from '@/stores/lugares'
+import { useUsuarioStore } from '@/stores/usuario'
 import LugaresView from '../LugaresView.vue'
 
 vi.mock('@/api', () => ({
@@ -12,9 +13,15 @@ vi.mock('@/api', () => ({
   },
 }))
 
+const routerLinkStub = {
+  props: ['to'],
+  template: '<a :href="to"><slot /></a>',
+}
+
 describe('LugaresView', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    setActivePinia(createPinia())
   })
 
   it('loads and displays places returned by the API', async () => {
@@ -32,8 +39,7 @@ describe('LugaresView', () => {
 
     const wrapper = mount(LugaresView, {
       global: {
-        plugins: [createPinia()],
-        stubs: { RouterLink: { props: ['to'], template: '<a :href="to"><slot /></a>' } },
+        stubs: { RouterLink: routerLinkStub },
       },
     })
     await flushPromises()
@@ -52,8 +58,7 @@ describe('LugaresView', () => {
 
     const wrapper = mount(LugaresView, {
       global: {
-        plugins: [createPinia()],
-        stubs: { RouterLink: { props: ['to'], template: '<a :href="to"><slot /></a>' } },
+        stubs: { RouterLink: routerLinkStub },
       },
     })
     await flushPromises()
@@ -62,5 +67,51 @@ describe('LugaresView', () => {
       'La API no devolvió una lista válida de lugares.',
     )
     expect(wrapper.findAll('.place-card')).toHaveLength(0)
+  })
+
+  it('hides submission and admin buttons when no user is logged in', async () => {
+    vi.mocked(api.get).mockResolvedValue({ data: [] } as unknown as AxiosResponse<Lugar[]>)
+
+    const wrapper = mount(LugaresView, {
+      global: {
+        stubs: { RouterLink: routerLinkStub },
+      },
+    })
+    await flushPromises()
+
+    expect(wrapper.find('.btn-proponer').exists()).toBe(false)
+    expect(wrapper.find('.btn-admin').exists()).toBe(false)
+  })
+
+  it('shows only "+ Proponer lugar" for a regular logged-in user', async () => {
+    vi.mocked(api.get).mockResolvedValue({ data: [] } as unknown as AxiosResponse<Lugar[]>)
+    const usuarioStore = useUsuarioStore()
+    usuarioStore.usuario = { _id: '1', nombre: 'Pepe', email: 'pepe@test.com', rol: 'user' } as any
+
+    const wrapper = mount(LugaresView, {
+      global: {
+        stubs: { RouterLink: routerLinkStub },
+      },
+    })
+    await flushPromises()
+
+    expect(wrapper.find('a[href="/lugares/nuevo"]').exists()).toBe(true)
+    expect(wrapper.find('a[href="/admin/lugares"]').exists()).toBe(false)
+  })
+
+  it('shows both "+ Proponer lugar" and "Revisar pendientes" for an admin user', async () => {
+    vi.mocked(api.get).mockResolvedValue({ data: [] } as unknown as AxiosResponse<Lugar[]>)
+    const usuarioStore = useUsuarioStore()
+    usuarioStore.usuario = { _id: '2', nombre: 'Admin', email: 'admin@test.com', rol: 'admin' } as any
+
+    const wrapper = mount(LugaresView, {
+      global: {
+        stubs: { RouterLink: routerLinkStub },
+      },
+    })
+    await flushPromises()
+
+    expect(wrapper.find('a[href="/lugares/nuevo"]').exists()).toBe(true)
+    expect(wrapper.find('a[href="/admin/lugares"]').exists()).toBe(true)
   })
 })
