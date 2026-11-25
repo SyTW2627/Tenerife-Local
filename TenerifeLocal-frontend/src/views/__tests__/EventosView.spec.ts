@@ -1,9 +1,10 @@
 import { mount, flushPromises } from '@vue/test-utils'
-import { createPinia } from 'pinia'
+import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AxiosResponse } from 'axios'
 import api from '@/api'
 import type { Evento } from '@/stores/eventos'
+import { useUsuarioStore } from '@/stores/usuario'
 import EventosView from '../EventosView.vue'
 
 vi.mock('@/api', () => ({
@@ -16,9 +17,15 @@ vi.mock('../../components/Resenas.vue', () => ({
   default: { template: '<div class="resenas-mock" />' },
 }))
 
+const routerLinkStub = {
+  props: ['to'],
+  template: '<a :href="to"><slot /></a>',
+}
+
 describe('EventosView', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    setActivePinia(createPinia())
   })
 
   it('loads events from the API and shows their details in place-style cards', async () => {
@@ -35,7 +42,9 @@ describe('EventosView', () => {
     vi.mocked(api.get).mockResolvedValue({ data: eventos } as AxiosResponse<Evento[]>)
 
     const wrapper = mount(EventosView, {
-      global: { plugins: [createPinia()] },
+      global: {
+        stubs: { RouterLink: routerLinkStub },
+      },
     })
     await flushPromises()
 
@@ -46,5 +55,51 @@ describe('EventosView', () => {
     expect(wrapper.get('.place-card').text()).toContain('16 ago 2026')
     expect(wrapper.get('.place-card').text()).toContain('Plaza del pueblo')
     expect(wrapper.find('.resenas-mock').exists()).toBe(true)
+  })
+
+  it('hides submission and admin buttons when no user is logged in', async () => {
+    vi.mocked(api.get).mockResolvedValue({ data: [] } as unknown as AxiosResponse<Evento[]>)
+
+    const wrapper = mount(EventosView, {
+      global: {
+        stubs: { RouterLink: routerLinkStub },
+      },
+    })
+    await flushPromises()
+
+    expect(wrapper.find('a[href="/eventos/nuevo"]').exists()).toBe(false)
+    expect(wrapper.find('a[href="/admin/eventos"]').exists()).toBe(false)
+  })
+
+  it('shows only "+ Proponer evento" for a regular logged-in user', async () => {
+    vi.mocked(api.get).mockResolvedValue({ data: [] } as unknown as AxiosResponse<Evento[]>)
+    const usuarioStore = useUsuarioStore()
+    usuarioStore.usuario = { _id: '1', nombre: 'Pepe', email: 'pepe@test.com', rol: 'user' } as any
+
+    const wrapper = mount(EventosView, {
+      global: {
+        stubs: { RouterLink: routerLinkStub },
+      },
+    })
+    await flushPromises()
+
+    expect(wrapper.find('a[href="/eventos/nuevo"]').exists()).toBe(true)
+    expect(wrapper.find('a[href="/admin/eventos"]').exists()).toBe(false)
+  })
+
+  it('shows both "+ Proponer evento" and "Revisar pendientes" for an admin user', async () => {
+    vi.mocked(api.get).mockResolvedValue({ data: [] } as unknown as AxiosResponse<Evento[]>)
+    const usuarioStore = useUsuarioStore()
+    usuarioStore.usuario = { _id: '2', nombre: 'Admin', email: 'admin@test.com', rol: 'admin' } as any
+
+    const wrapper = mount(EventosView, {
+      global: {
+        stubs: { RouterLink: routerLinkStub },
+      },
+    })
+    await flushPromises()
+
+    expect(wrapper.find('a[href="/eventos/nuevo"]').exists()).toBe(true)
+    expect(wrapper.find('a[href="/admin/eventos"]').exists()).toBe(true)
   })
 })
