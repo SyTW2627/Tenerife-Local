@@ -1,5 +1,7 @@
 import { Router } from 'express';
+import mongoose from 'mongoose';
 import { Evento } from '../models/evento.model';
+import { Usuario } from '../models/usuario.model';
 import { verificarToken, soloAdmin, type AuthRequest } from '../middlewares/auth.middleware';
 
 export const eventoRouter = Router();
@@ -33,6 +35,176 @@ eventoRouter.get('/pendientes', verificarToken, soloAdmin, async (_req: AuthRequ
         res.status(200).json(pendientes);
     } catch (error) {
         res.status(500).json({ message: error instanceof Error ? error.message : 'Error al obtener eventos pendientes' });
+    }
+});
+
+// GET /api/eventos/recomendados - Protegido: Top 4 próximos eventos según gustos (vía lugar) + valoración
+eventoRouter.get('/recomendados', verificarToken, async (req: AuthRequest, res) => {
+    try {
+        const usuario = await Usuario.findById(req.usuario?.id);
+        const gustosUsuario: string[] = usuario?.perfilViajero?.gustos || [];
+
+        const pipeline: any[] = [
+            {
+                $match: {
+                    fechaFin: { $gte: new Date() },
+                    $or: [
+                        { estado: 'aprobado' },
+                        { estado: { $exists: false } }
+                    ]
+                }
+            },
+            {
+                $lookup: {
+                    from: 'lugares',
+                    localField: 'lugarReferencia',
+                    foreignField: '_id',
+                    as: 'lugar_data'
+                }
+            },
+            {
+                $lookup: {
+                    from: 'resenas',
+                    localField: '_id',
+                    foreignField: 'referenciaId',
+                    as: 'resenas_data'
+                }
+            },
+            {
+                $addFields: {
+                    lugarInfo: { $arrayElemAt: ['$lugar_data', 0] },
+                    cantidadResenas: { $size: '$resenas_data' },
+                    promedioValoracion: { $ifNull: [{ $avg: '$resenas_data.puntuacion' }, 0] }
+                }
+            },
+            {
+                $addFields: {
+                    coincidencias: {
+                        $size: {
+                            $setIntersection: [
+                                { $ifNull: ['$lugarInfo.categorias', []] },
+                                gustosUsuario
+                            ]
+                        }
+                    }
+                }
+            },
+            {
+                $addFields: {
+                    // 70% afinidad por categorías del lugar asociado + 30% valoración media
+                    score: gustosUsuario.length > 0
+                        ? {
+                            $add: [
+                                { $multiply: [{ $divide: ['$coincidencias', gustosUsuario.length] }, 0.7] },
+                                { $multiply: [{ $divide: ['$promedioValoracion', 5] }, 0.3] }
+                            ]
+                        }
+                        : { $divide: ['$promedioValoracion', 5] }
+                }
+            },
+            {
+                $addFields: {
+                    afinidad: { $round: [{ $multiply: ['$score', 100] }, 0] },
+                    lugarReferencia: {
+                        $cond: [
+                            { $ifNull: ['$lugarInfo', false] },
+                            { _id: '$lugarInfo._id', nombre: '$lugarInfo.nombre' },
+                            null
+                        ]
+                    }
+                }
+            },
+            { $project: { lugar_data: 0, lugarInfo: 0, resenas_data: 0, score: 0 } },
+            { $sort: { afinidad: -1, promedioValoracion: -1, fechaInicio: 1 } },
+            { $limit: 4 }
+        ];
+
+        const recomendados = await Evento.aggregate(pipeline);
+        res.status(200).json(recomendados);
+    } catch (error) {
+        res.status(500).json({ message: error instanceof Error ? error.message : 'Error al obtener eventos recomendados' });
+    }
+});
+
+// GET /api/eventos/:id/similares - Público: 3 próximos eventos similares por tipo y lugar
+eventoRouter.get('/:id/similares', async (req, res) => {
+    try {
+        const { id } = req.params;
+        if (!mongoose.Types.ObjectId.isValid(id)) {
+            return res.status(400).json({ message: 'El identificador del evento no es válido' });
+        }
+
+        const eventoActual = await Evento.findById(id);
+        if (!eventoActual) {
+            return res.status(404).json({ message: 'No se encontró el evento solicitado' });
+        }
+
+        const similares = await Evento.aggregate([
+            {
+                $match: {
+                    _id: { $ne: eventoActual._id },
+                    fechaFin: { $gte: new Date() },
+                    $or: [
+                        { estado: 'aprobado' },
+                        { estado: { $exists: false } }
+                    ]
+                }
+            },
+            {
+                $lookup: {
+                    from: 'lugares',
+                    localField: 'lugarReferencia',
+                    foreignField: '_id',
+                    as: 'lugar_data'
+                }
+            },
+            {
+                $lookup: {
+                    from: 'resenas',
+                    localField: '_id',
+                    foreignField: 'referenciaId',
+                    as: 'resenas_data'
+                }
+            },
+            {
+                $addFields: {
+                    lugarInfo: { $arrayElemAt: ['$lugar_data', 0] },
+                    promedioValoracion: { $ifNull: [{ $avg: '$resenas_data.puntuacion' }, 0] },
+                    mismoTipo: { $cond: [{ $eq: ['$tipo', eventoActual.tipo] }, 2, 0] },
+                    mismoLugar: {
+                        $cond: [
+                            {
+                                $and: [
+                                    { $ne: [eventoActual.lugarReferencia ?? null, null] },
+                                    { $eq: ['$lugarReferencia', eventoActual.lugarReferencia] }
+                                ]
+                            },
+                            1,
+                            0
+                        ]
+                    }
+                }
+            },
+            {
+                $addFields: {
+                    relevancia: { $add: ['$mismoTipo', '$mismoLugar'] },
+                    lugarReferencia: {
+                        $cond: [
+                            { $ifNull: ['$lugarInfo', false] },
+                            { _id: '$lugarInfo._id', nombre: '$lugarInfo.nombre' },
+                            null
+                        ]
+                    }
+                }
+            },
+            { $project: { lugar_data: 0, lugarInfo: 0, resenas_data: 0 } },
+            { $sort: { relevancia: -1, promedioValoracion: -1, fechaInicio: 1 } },
+            { $limit: 3 }
+        ]);
+
+        res.status(200).json(similares);
+    } catch (error) {
+        res.status(500).json({ message: error instanceof Error ? error.message : 'Error al obtener eventos similares' });
     }
 });
 
