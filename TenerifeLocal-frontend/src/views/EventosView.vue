@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useEventosStore } from '@/stores/eventos'
 import Resenas from '../components/Resenas.vue'
 import { RouterLink } from 'vue-router'
 import { useUsuarioStore } from '@/stores/usuario'
+import api from '@/api'
 const usuarioStore = useUsuarioStore()
 
 const eventosStore = useEventosStore()
@@ -34,6 +35,38 @@ function nombreLugar(lugar: string | { _id: string; nombre: string } | null | un
 }
 
 onMounted(() => eventosStore.obtenerEventos())
+
+interface EventoRecomendado {
+  _id: string
+  titulo: string
+  tipo?: string
+  fechaInicio: string
+  fechaFin: string
+  lugarReferencia?: { _id: string; nombre: string } | null
+  afinidad: number
+  promedioValoracion?: number
+}
+
+const recomendados = ref<EventoRecomendado[]>([])
+const hayFiltrosActivos = computed(
+  () => textoBusqueda.value.trim() !== '' || ordenSeleccionado.value !== '',
+)
+
+async function cargarRecomendados() {
+  if (!usuarioStore.usuario) {
+    recomendados.value = []
+    return
+  }
+
+  try {
+    const res = await api.get<EventoRecomendado[]>('/eventos/recomendados')
+    recomendados.value = Array.isArray(res.data) ? res.data : []
+  } catch {
+    recomendados.value = []
+  }
+}
+
+watch(() => usuarioStore.usuario, cargarRecomendados, { immediate: true })
 </script>
 
 <template>
@@ -59,6 +92,40 @@ onMounted(() => eventosStore.obtenerEventos())
       </RouterLink>
     </div>
   </header>
+    <!-- SECCIÓN EVENTOS RECOMENDADOS PARA TI -->
+    <section
+      v-if="usuarioStore.usuario && !hayFiltrosActivos && recomendados.length > 0"
+      class="recomendados-section"
+      aria-label="Eventos recomendados para ti"
+    >
+      <div class="recomendados-header">
+        <p class="eyebrow">Próximos planes según tus gustos</p>
+        <h2>✨ Recomendados para ti</h2>
+      </div>
+
+      <ul class="recomendados-grid">
+        <li v-for="rec in recomendados" :key="rec._id" class="rec-card">
+          <div class="rec-top">
+            <span class="afinidad-badge">{{ rec.afinidad }}% compatible</span>
+            <span v-if="rec.tipo" class="event-tag">{{ rec.tipo }}</span>
+          </div>
+
+          <h3>{{ rec.titulo }}</h3>
+
+          <p class="rec-meta">
+            📅 {{ formatearFecha(rec.fechaInicio) }}
+            <template v-if="formatearFecha(rec.fechaInicio) !== formatearFecha(rec.fechaFin)">
+              – {{ formatearFecha(rec.fechaFin) }}
+            </template>
+          </p>
+          <p class="rec-meta">📍 {{ nombreLugar(rec.lugarReferencia) }}</p>
+
+          <div v-if="rec.promedioValoracion" class="rec-footer">
+            <span class="rec-rating">★ {{ rec.promedioValoracion.toFixed(1) }}</span>
+          </div>
+        </li>
+      </ul>
+    </section>
 
     <div class="buscador-container">
       <div class="search-box">
@@ -339,6 +406,79 @@ onMounted(() => eventosStore.obtenerEventos())
 @keyframes fadeIn {
   from { opacity: 0; transform: translateY(-5px); }
   to { opacity: 1; transform: translateY(0); }
+}
+
+.recomendados-section {
+  margin-bottom: 2.25rem;
+  padding: 1.5rem;
+  border: 1px solid #d5e8e4;
+  border-radius: 1rem;
+  background: linear-gradient(135deg, #f4fbf9 0%, #eef5fb 100%);
+}
+
+.recomendados-header h2 {
+  margin: 0 0 1rem;
+  color: #172c39;
+  font-size: 1.4rem;
+}
+
+.recomendados-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rec-card {
+  display: flex;
+  flex-direction: column;
+  padding: 1.15rem;
+  border: 1px solid #e1eaee;
+  border-radius: 0.75rem;
+  background: #fff;
+  box-shadow: 0 4px 12px rgb(20 50 70 / 5%);
+}
+
+.rec-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.6rem;
+}
+
+.afinidad-badge {
+  padding: 0.25rem 0.6rem;
+  border-radius: 999px;
+  background: #e6f4eb;
+  color: #1f5c41;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.rec-card h3 {
+  margin: 0 0 0.5rem;
+  font-size: 1.05rem;
+  color: #1a1a1a;
+}
+
+.rec-meta {
+  margin: 0 0 0.35rem;
+  color: #556670;
+  font-size: 0.85rem;
+}
+
+.rec-footer {
+  margin-top: auto;
+  padding-top: 0.5rem;
+}
+
+.rec-rating {
+  color: #a45b0a;
+  font-size: 0.85rem;
+  font-weight: 700;
 }
 
 </style>
