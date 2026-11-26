@@ -102,4 +102,94 @@ describe('EventosView', () => {
     expect(wrapper.find('a[href="/eventos/nuevo"]').exists()).toBe(true)
     expect(wrapper.find('a[href="/admin/eventos"]').exists()).toBe(true)
   })
+
+  it('loads and displays recommended events with affinity when logged in', async () => {
+    const recomendadosMock = [
+      {
+        _id: 'san-andres',
+        titulo: 'Las Tablas de San Andrés',
+        tipo: 'festividad',
+        fechaInicio: '2026-11-29T00:00:00.000Z',
+        fechaFin: '2026-11-30T00:00:00.000Z',
+        lugarReferencia: { _id: 'icod', nombre: 'Icod de los Vinos' },
+        afinidad: 88,
+        promedioValoracion: 4.7,
+      },
+    ]
+
+    vi.mocked(api.get).mockImplementation(async (url) => {
+      if (url === '/eventos/recomendados') {
+        return { data: recomendadosMock } as unknown as AxiosResponse
+      }
+      return { data: [] } as unknown as AxiosResponse
+    })
+
+    const usuarioStore = useUsuarioStore()
+    usuarioStore.usuario = { _id: '1', nombre: 'Pepe', email: 'pepe@test.com', rol: 'user' } as any
+
+    const wrapper = mount(EventosView, {
+      global: {
+        stubs: { RouterLink: routerLinkStub },
+      },
+    })
+    await flushPromises()
+
+    expect(api.get).toHaveBeenCalledWith('/eventos/recomendados')
+    expect(wrapper.find('.recomendados-section').exists()).toBe(true)
+    expect(wrapper.text()).toContain('Recomendados para ti')
+    expect(wrapper.text()).toContain('Las Tablas de San Andrés')
+    expect(wrapper.text()).toContain('88% compatible')
+    expect(wrapper.text()).toContain('Icod de los Vinos')
+    expect(wrapper.text()).toContain('4.7')
+  })
+
+  it('hides recommended events when the user types in the search box', async () => {
+    const recomendadosMock = [
+      {
+        _id: 'san-andres',
+        titulo: 'Las Tablas de San Andrés',
+        tipo: 'festividad',
+        fechaInicio: '2026-11-29T00:00:00.000Z',
+        fechaFin: '2026-11-30T00:00:00.000Z',
+        lugarReferencia: null,
+        afinidad: 75,
+      },
+    ]
+
+    vi.mocked(api.get).mockImplementation(async (url) => {
+      if (url === '/eventos/recomendados') {
+        return { data: recomendadosMock } as unknown as AxiosResponse
+      }
+      return { data: [] } as unknown as AxiosResponse
+    })
+
+    const usuarioStore = useUsuarioStore()
+    usuarioStore.usuario = { _id: '1', nombre: 'Pepe', email: 'pepe@test.com', rol: 'user' } as any
+
+    const wrapper = mount(EventosView, {
+      global: {
+        stubs: { RouterLink: routerLinkStub },
+      },
+    })
+    await flushPromises()
+
+    expect(wrapper.find('.recomendados-section').exists()).toBe(true)
+
+    await wrapper.find('.search-box input').setValue('San Mateo')
+    expect(wrapper.find('.recomendados-section').exists()).toBe(false)
+  })
+
+  it('does not request recommendations when no user is logged in', async () => {
+    vi.mocked(api.get).mockResolvedValue({ data: [] } as unknown as AxiosResponse<Evento[]>)
+
+    const wrapper = mount(EventosView, {
+      global: {
+        stubs: { RouterLink: routerLinkStub },
+      },
+    })
+    await flushPromises()
+
+    expect(api.get).not.toHaveBeenCalledWith('/eventos/recomendados')
+    expect(wrapper.find('.recomendados-section').exists()).toBe(false)
+  })
 })
