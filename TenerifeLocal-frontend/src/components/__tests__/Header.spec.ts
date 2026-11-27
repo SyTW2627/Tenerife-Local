@@ -22,6 +22,7 @@ describe('Header', () => {
         { path: '/eventos', component: {
         template: '<div />' } },
         { path: '/about', component: { template: '<div />' } },
+        { path: '/rutas', component: { template: '<div />' } },
         { path: '/profile', component: { template: '<div />' } },
         { path: '/login', component: { template: '<div />' } },
       ],
@@ -83,8 +84,10 @@ describe('Header', () => {
       'Lugares',
       'Eventos',
       'Acerca de',
+      'Mis rutas',
       'Mi perfil',
     ])
+    expect(wrapper.get('nav a[href="/rutas"]').text()).toBe('Mis rutas')
     expect(wrapper.get('nav a[href="/profile"]').text()).toBe('Mi perfil')
   })
 

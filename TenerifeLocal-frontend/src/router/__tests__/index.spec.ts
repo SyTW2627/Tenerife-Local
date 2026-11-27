@@ -5,6 +5,9 @@ import HomeView from '@/views/HomeView.vue'
 import LugaresView from '@/views/LugaresView.vue'
 import LugarView from '@/views/LugarView.vue'
 import UserProfile from '@/views/UserProfile.vue'
+import RutasView from '@/views/RutasView.vue'
+import CrearRutaView from '@/views/CrearRutaView.vue'
+import RutaDetalleView from '@/views/RutaDetalleView.vue'
 import { routes } from '../index'
 
 describe('router', () => {
@@ -88,5 +91,22 @@ describe('router', () => {
     expect(router.currentRoute.value.path).toBe('/lugares/teide')
     expect(router.currentRoute.value.name).toBe('Lugar')
     expect(router.currentRoute.value.matched[0]?.components?.default).toBe(LugarView)
+  })
+
+  it('resolves the route list, generator and detail as authenticated pages', async () => {
+    const listRoute = router.getRoutes().find((route) => route.path === '/rutas')
+    const createRoute = router.getRoutes().find((route) => route.path === '/rutas/nueva')
+    const detailRoute = router.getRoutes().find((route) => route.path === '/rutas/:id')
+
+    expect(listRoute).toMatchObject({
+      name: 'Mis rutas',
+      meta: { breadcrumb: 'Mis rutas', requiresAuth: true },
+    })
+    expect(listRoute?.components?.default).toBe(RutasView)
+    expect(createRoute?.components?.default).toBe(CrearRutaView)
+    expect(detailRoute?.components?.default).toBe(RutaDetalleView)
+
+    await router.push('/rutas/nueva')
+    expect(router.currentRoute.value.name).toBe('Crear ruta')
   })
 })
