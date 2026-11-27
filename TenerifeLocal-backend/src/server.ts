@@ -6,6 +6,7 @@ import { lugarRouter } from './routes/lugar.route';
 import resenaRouter from './routes/resena.route';
 import { authRouter } from './routes/auth.route';
 import { eventoRouter } from './routes/evento.route.js';
+import { rutaRouter } from './routes/ruta.route';
 
 
 dotenv.config();
@@ -26,6 +27,7 @@ app.use("/api/lugares", lugarRouter);
 app.use('/api/resenas', resenaRouter);
 app.use("/api/auth", authRouter);
 app.use('/api/eventos', eventoRouter);
+app.use('/api/rutas', rutaRouter);
 
 async function startServer() {
   try {
