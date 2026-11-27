@@ -11,6 +11,9 @@ import CrearLugarView from '@/views/CrearLugarView.vue'
 import AdminLugaresView from '@/views/AdminLugaresView.vue'
 import CrearEventoView from '@/views/CrearEventoView.vue'
 import AdminEventosView from '@/views/AdminEventosView.vue'
+import RutasView from '@/views/RutasView.vue'
+import CrearRutaView from '@/views/CrearRutaView.vue'
+import RutaDetalleView from '@/views/RutaDetalleView.vue'
 import { useUsuarioStore } from '@/stores/usuario'
 
 declare module 'vue-router' {
@@ -63,6 +66,24 @@ export const routes: RouteRecordRaw[] = [
     name: 'Eventos',
     component: EventosView,
     meta: { breadcrumb: 'Eventos' },
+  },
+  {
+    path: '/rutas',
+    name: 'Mis rutas',
+    component: RutasView,
+    meta: { breadcrumb: 'Mis rutas', requiresAuth: true },
+  },
+  {
+    path: '/rutas/nueva',
+    name: 'Crear ruta',
+    component: CrearRutaView,
+    meta: { breadcrumb: 'Generar ruta', requiresAuth: true },
+  },
+  {
+    path: '/rutas/:id',
+    name: 'Detalle ruta',
+    component: RutaDetalleView,
+    meta: { breadcrumb: 'Detalle de ruta', requiresAuth: true },
   },
 
   {

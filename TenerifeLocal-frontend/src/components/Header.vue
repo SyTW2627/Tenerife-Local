@@ -29,6 +29,7 @@ const navItems: NavItem[] = [
       <RouterLink v-for="item in navItems" :key="item.path" :to="item.path">{{
         item.name
       }}</RouterLink>
+      <RouterLink v-if="usuarioStore.usuario" to="/rutas">Mis rutas</RouterLink>
       <RouterLink v-if="usuarioStore.usuario" to="/profile">Mi perfil</RouterLink>
       <RouterLink v-else to="/login">Iniciar sesión</RouterLink>
     </nav>
