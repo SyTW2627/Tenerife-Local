@@ -1,0 +1,95 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - frontend-dev
+      - dev
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    name: Backend tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: TenerifeLocal-backend/package-lock.json
+
+      - name: Install dependencies
+        working-directory: TenerifeLocal-backend
+        run: npm ci
+
+      - name: Run tests
+        working-directory: TenerifeLocal-backend
+        run: npm test
+
+  frontend:
+    name: Frontend tests and build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: TenerifeLocal-frontend/package-lock.json
+
+      - name: Install dependencies
+        working-directory: TenerifeLocal-frontend
+        run: npm ci
+
+      - name: Run unit tests
+        working-directory: TenerifeLocal-frontend
+        run: npm run test:unit -- --run
+
+      - name: Type-check and build
+        working-directory: TenerifeLocal-frontend
+        run: npm run build
+
+  e2e:
+    name: Frontend E2E tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: TenerifeLocal-frontend/package-lock.json
+
+      - name: Install dependencies
+        working-directory: TenerifeLocal-frontend
+        run: npm ci
+
+      - name: Install Playwright Chromium
+        working-directory: TenerifeLocal-frontend
+        run: npx playwright install --with-deps chromium
+
+      - name: Run E2E tests
+        working-directory: TenerifeLocal-frontend
+        run: npm run test:e2e
+
+      - name: Upload E2E test results
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-test-results
+          path: TenerifeLocal-frontend/test-results/
+          if-no-files-found: ignore
+          retention-days: 7
