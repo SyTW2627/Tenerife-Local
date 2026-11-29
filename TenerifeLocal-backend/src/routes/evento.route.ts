@@ -126,6 +126,32 @@ eventoRouter.get('/recomendados', verificarToken, async (req: AuthRequest, res) 
     }
 });
 
+// GET /api/eventos/:id - Público: Detalle de un evento aprobado con info del lugar
+eventoRouter.get('/:id', async (req, res) => {
+    try {
+        const { id } = req.params;
+        if (!mongoose.Types.ObjectId.isValid(id)) {
+            return res.status(400).json({ message: 'El identificador del evento no es válido' });
+        }
+
+        const evento = await Evento.findOne({
+            _id: id,
+            $or: [
+                { estado: 'aprobado' },
+                { estado: { $exists: false } }
+            ]
+        }).populate('lugarReferencia', 'nombre direccion categorias etiquetaVisual');
+
+        if (!evento) {
+            return res.status(404).json({ message: 'No se encontró el evento solicitado' });
+        }
+
+        res.status(200).json(evento);
+    } catch (error) {
+        res.status(500).json({ message: error instanceof Error ? error.message : 'Error al obtener el evento' });
+    }
+});
+
 // GET /api/eventos/:id/similares - Público: 3 próximos eventos similares por tipo y lugar
 eventoRouter.get('/:id/similares', async (req, res) => {
     try {
