@@ -266,6 +266,9 @@ const urlSitioWeb = computed(() => {
                 – {{ formatearFechaEvento(ev.fechaFin) }}
               </template>
             </p>
+            <RouterLink :to="`/eventos/${ev._id}`" class="similar-link">
+              Ver evento <span aria-hidden="true">→</span>
+            </RouterLink>
           </li>
         </ul>
       </section>

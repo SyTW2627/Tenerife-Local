@@ -6,6 +6,7 @@ import LogIn from '@/views/LogIn.vue'
 import SignUp from '@/views/SignUp.vue'
 import UserProfile from '@/views/UserProfile.vue'
 import EventosView from '@/views/EventosView.vue'
+import EventoView from '@/views/EventoView.vue'
 import LugarView from '@/views/LugarView.vue'
 import CrearLugarView from '@/views/CrearLugarView.vue'
 import AdminLugaresView from '@/views/AdminLugaresView.vue'
@@ -91,6 +92,13 @@ export const routes: RouteRecordRaw[] = [
     name: 'Crear Evento',
     component: CrearEventoView,
     meta: { breadcrumb: 'Proponer evento', requiresAuth: true },
+  },
+
+  {
+    path: '/eventos/:id',
+    name: 'Evento',
+    component: EventoView,
+    meta: { breadcrumb: 'Detalle del evento' },
   },
   
   {

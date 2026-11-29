@@ -120,8 +120,13 @@ watch(() => usuarioStore.usuario, cargarRecomendados, { immediate: true })
           </p>
           <p class="rec-meta">📍 {{ nombreLugar(rec.lugarReferencia) }}</p>
 
-          <div v-if="rec.promedioValoracion" class="rec-footer">
-            <span class="rec-rating">★ {{ rec.promedioValoracion.toFixed(1) }}</span>
+          <div class="rec-footer">
+            <span v-if="rec.promedioValoracion" class="rec-rating">
+              ★ {{ rec.promedioValoracion.toFixed(1) }}
+            </span>
+            <RouterLink :to="`/eventos/${rec._id}`" class="rec-link">
+              Ver detalles →
+            </RouterLink>
           </div>
         </li>
       </ul>
@@ -142,7 +147,7 @@ watch(() => usuarioStore.usuario, cargarRecomendados, { immediate: true })
       </div>
 
       <div v-if="mostrarFiltros"
-      class="finltros-panel">
+      class="filtros-panel">
         <div class="filtro-grupo">
           <label>Ordenar por:</label>
           <select v-model="ordenSeleccionado" @change="buscar">
@@ -165,10 +170,13 @@ watch(() => usuarioStore.usuario, cargarRecomendados, { immediate: true })
       </p>
 
       <ul v-else class="places-grid">
-        <li v-for="evento in eventosStore.eventos" :key="evento._id"
-        class="place-card">
+        <li v-for="evento in eventosStore.eventos" :key="evento._id" class="place-card">
           <div class="card-heading">
-            <h2>{{ evento.titulo }}</h2>
+            <h2>
+              <RouterLink :to="`/eventos/${evento._id}`" class="event-title-link">
+                {{ evento.titulo }}
+              </RouterLink>
+            </h2>
             <span v-if="evento.tipo" class="event-tag">{{ evento.tipo }}</span>
           </div>
           <dl class="logistics">
@@ -186,6 +194,9 @@ watch(() => usuarioStore.usuario, cargarRecomendados, { immediate: true })
               <dd>{{ nombreLugar(evento.lugarReferencia) }}</dd>
             </div>
           </dl>
+          <RouterLink :to="`/eventos/${evento._id}`" class="event-detail-link">
+            Ver detalles del evento →
+          </RouterLink>
           <Resenas :referenciaId="evento._id" tipoReferencia="Evento" />
         </li>
       </ul>
@@ -471,14 +482,45 @@ watch(() => usuarioStore.usuario, cargarRecomendados, { immediate: true })
 }
 
 .rec-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
   margin-top: auto;
-  padding-top: 0.5rem;
+  padding-top: 0.65rem;
 }
 
 .rec-rating {
   color: #a45b0a;
   font-size: 0.85rem;
   font-weight: 700;
+}
+
+.rec-link,
+.event-detail-link {
+  color: #025497;
+  font-size: 0.88rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.rec-link:hover,
+.event-detail-link:hover {
+  text-decoration: underline;
+}
+
+.event-title-link {
+  color: inherit;
+  text-decoration: none;
+}
+
+.event-title-link:hover {
+  color: #025497;
+}
+
+.event-detail-link {
+  display: inline-block;
+  margin-bottom: 0.75rem;
 }
 
 </style>
