@@ -126,29 +126,100 @@ eventoRouter.get('/recomendados', verificarToken, async (req: AuthRequest, res) 
     }
 });
 
-// GET /api/eventos/:id - Público: Detalle de un evento aprobado con info del lugar
-eventoRouter.get('/:id', async (req, res) => {
+// GET /api/eventos - Público: Lista eventos aprobados con búsqueda, filtros y ordenación
+eventoRouter.get('/', async (req, res) => {
     try {
-        const { id } = req.params;
-        if (!mongoose.Types.ObjectId.isValid(id)) {
-            return res.status(400).json({ message: 'El identificador del evento no es válido' });
-        }
+        const { texto, tipo, periodo, orden } = req.query;
+        const ahora = new Date();
 
-        const evento = await Evento.findOne({
-            _id: id,
+        const matchInicial: Record<string, unknown> = {
             $or: [
                 { estado: 'aprobado' },
                 { estado: { $exists: false } }
             ]
-        }).populate('lugarReferencia', 'nombre direccion categorias etiquetaVisual');
+        };
 
-        if (!evento) {
-            return res.status(404).json({ message: 'No se encontró el evento solicitado' });
+        if (typeof tipo === 'string' && tipo.trim() !== '') {
+            matchInicial.tipo = tipo.trim();
         }
 
-        res.status(200).json(evento);
+        if (periodo === 'proximos') {
+            matchInicial.fechaFin = { $gte: ahora };
+        } else if (periodo === 'pasados') {
+            matchInicial.fechaFin = { $lt: ahora };
+        }
+
+        const pipeline: any[] = [
+            { $match: matchInicial },
+            {
+                $lookup: {
+                    from: 'lugares',
+                    localField: 'lugarReferencia',
+                    foreignField: '_id',
+                    as: 'lugar_data'
+                }
+            },
+            {
+                $lookup: {
+                    from: 'resenas',
+                    localField: '_id',
+                    foreignField: 'referenciaId',
+                    as: 'resenas_data'
+                }
+            },
+            {
+                $addFields: {
+                    lugarInfo: { $arrayElemAt: ['$lugar_data', 0] },
+                    cantidadResenas: { $size: '$resenas_data' },
+                    promedioValoracion: { $ifNull: [{ $avg: '$resenas_data.puntuacion' }, 0] }
+                }
+            }
+        ];
+
+        if (typeof texto === 'string' && texto.trim() !== '') {
+            const textoEscapado = texto.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+            const regex = new RegExp(textoEscapado, 'i');
+            pipeline.push({
+                $match: {
+                    $or: [
+                        { titulo: regex },
+                        { 'lugarInfo.nombre': regex }
+                    ]
+                }
+            });
+        }
+
+        pipeline.push(
+            {
+                $addFields: {
+                    lugarReferencia: {
+                        $cond: [
+                            { $ifNull: ['$lugarInfo', false] },
+                            { _id: '$lugarInfo._id', nombre: '$lugarInfo.nombre' },
+                            null
+                        ]
+                    }
+                }
+            },
+            { $project: { lugar_data: 0, lugarInfo: 0, resenas_data: 0 } }
+        );
+
+        let sortStage: Record<string, 1 | -1> = periodo === 'pasados'
+            ? { fechaFin: -1 }
+            : { fechaInicio: 1 };
+
+        if (orden === 'valoracion') {
+            sortStage = { promedioValoracion: -1, fechaInicio: 1 };
+        } else if (orden === 'resenas') {
+            sortStage = { cantidadResenas: -1, fechaInicio: 1 };
+        }
+
+        pipeline.push({ $sort: sortStage });
+
+        const eventos = await Evento.aggregate(pipeline);
+        res.status(200).json(eventos);
     } catch (error) {
-        res.status(500).json({ message: error instanceof Error ? error.message : 'Error al obtener el evento' });
+        res.status(500).json({ message: error instanceof Error ? error.message : 'Error desconocido' });
     }
 });
 
