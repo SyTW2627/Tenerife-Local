@@ -16,6 +16,9 @@ const editandoGustos = ref(false)
 const perfilEditado = ref<PerfilViajero>({ gustos: [] })
 const guardando = ref(false)
 
+const mensajeExito = ref<string | null>(null)
+const mensajeError = ref<string | null>(null)
+
 const iniciales = computed(() =>
   (usuario.value?.nombre ?? '')
     .split(' ')
@@ -39,21 +42,27 @@ const etiquetasMovilidad = {
 
 // FUNCIONES DE EDICIÓN
 const activarEdicion = () => {
-  // Hacemos una copia profunda del perfil para editar sin mutar el original
+  mensajeExito.value = null
+  mensajeError.value = null
   perfilEditado.value = JSON.parse(JSON.stringify(perfilOriginal.value))
   editandoGustos.value = true
 }
 
 const guardarCambios = async () => {
   guardando.value = true
-  if (usuarioStore.actualizarGustos) {
+  mensajeError.value = null
+  try {
     await usuarioStore.actualizarGustos(perfilEditado.value)
-  } else {
-    console.warn("Falta implementar 'actualizarGustos' en el store de usuario.")
+    editandoGustos.value = false
+    mensajeExito.value = 'Tus preferencias se han actualizado correctamente.'
+    setTimeout(() => {
+      mensajeExito.value = null
+    }, 4000)
+  } catch {
+    mensajeError.value = 'No se pudieron guardar tus preferencias. Inténtalo de nuevo.'
+  } finally {
+    guardando.value = false
   }
-  
-  guardando.value = false
-  editandoGustos.value = false
 }
 </script>
 
@@ -104,7 +113,12 @@ const guardarCambios = async () => {
             </button>
           </div>
         </div>
-
+        <p v-if="mensajeExito" class="feedback-banner feedback-exito" role="status">
+          ✓ {{ mensajeExito }}
+        </p>
+        <p v-if="mensajeError" class="feedback-banner feedback-error" role="alert">
+          {{ mensajeError }}
+        </p>
         <!-- MODO EDICIÓN (CUESTIONARIO) -->
         <div v-if="editandoGustos" class="panel-edicion">
           <CuestionarioGustos v-model="perfilEditado" />
@@ -571,5 +585,25 @@ const guardarCambios = async () => {
   .acciones-perfil {
     align-items: flex-start;
   }
+}
+
+.feedback-banner {
+  margin: 0 0 1rem;
+  padding: 0.8rem 1rem;
+  border-radius: 10px;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.feedback-exito {
+  background: #eaf6f0;
+  border: 1px solid #b9e0cc;
+  color: #1f5c41;
+}
+
+.feedback-error {
+  background: #fff3f1;
+  border: 1px solid #f0c2bc;
+  color: #8b1e1e;
 }
 </style>
