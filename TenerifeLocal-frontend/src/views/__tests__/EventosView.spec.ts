@@ -192,4 +192,113 @@ describe('EventosView', () => {
     expect(api.get).not.toHaveBeenCalledWith('/eventos/recomendados')
     expect(wrapper.find('.recomendados-section').exists()).toBe(false)
   })
+
+  it('shows "Próximo evento" instead of "0% compatible" and links to the event detail page', async () => {
+    const recomendadosMock = [
+      {
+        _id: 'san-andres',
+        titulo: 'Las Tablas de San Andrés',
+        tipo: 'festividad',
+        fechaInicio: '2099-11-29T00:00:00.000Z',
+        fechaFin: '2099-11-30T00:00:00.000Z',
+        lugarReferencia: null,
+        afinidad: 0,
+      },
+    ]
+
+    vi.mocked(api.get).mockImplementation(async (url) => {
+      if (url === '/eventos/recomendados') {
+        return { data: recomendadosMock } as unknown as AxiosResponse
+      }
+      return { data: recomendadosMock } as unknown as AxiosResponse
+    })
+
+    const usuarioStore = useUsuarioStore()
+    usuarioStore.usuario = { _id: '1', nombre: 'Pepe', email: 'pepe@test.com', rol: 'user' } as any
+
+    const wrapper = mount(EventosView, {
+      global: {
+        stubs: { RouterLink: routerLinkStub },
+      },
+    })
+    await flushPromises()
+
+    const badge = wrapper.get('.afinidad-badge')
+    expect(badge.text()).toBe('Próximo evento')
+    expect(badge.classes()).toContain('badge-proximo')
+    expect(wrapper.text()).not.toContain('0% compatible')
+    expect(wrapper.find('.rec-card a[href="/eventos/san-andres"]').exists()).toBe(true)
+    expect(wrapper.find('.place-card a[href="/eventos/san-andres"]').exists()).toBe(true)
+  })
+
+  it('marks past events as "Finalizado" and leaves upcoming events unmarked', async () => {
+    const eventos: Evento[] = [
+      {
+        _id: 'ev-futuro',
+        titulo: 'Evento futuro',
+        tipo: 'festividad',
+        fechaInicio: '2099-11-29T00:00:00.000Z',
+        fechaFin: '2099-11-30T00:00:00.000Z',
+        lugarReferencia: null,
+      },
+      {
+        _id: 'ev-pasado',
+        titulo: 'Fiesta de San Mateo',
+        tipo: 'evento local',
+        fechaInicio: '2020-09-20T00:00:00.000Z',
+        fechaFin: '2020-09-21T00:00:00.000Z',
+        lugarReferencia: null,
+      },
+    ]
+    vi.mocked(api.get).mockResolvedValue({ data: eventos } as AxiosResponse<Evento[]>)
+
+    const wrapper = mount(EventosView, {
+      global: {
+        stubs: { RouterLink: routerLinkStub },
+      },
+    })
+    await flushPromises()
+
+    const cards = wrapper.findAll('.place-card')
+    expect(cards[0]!.classes()).not.toContain('evento-pasado')
+    expect(cards[0]!.text()).not.toContain('Finalizado')
+    expect(cards[1]!.classes()).toContain('evento-pasado')
+    expect(cards[1]!.text()).toContain('Finalizado')
+  })
+
+  it('applies period, type and sort filters and resets them with the clear button', async () => {
+    vi.mocked(api.get).mockResolvedValue({ data: [] } as unknown as AxiosResponse<Evento[]>)
+
+    const wrapper = mount(EventosView, {
+      global: {
+        stubs: { RouterLink: routerLinkStub },
+      },
+    })
+    await flushPromises()
+
+    expect(wrapper.find('.btn-limpiar').exists()).toBe(false)
+
+    await wrapper.get('.btn-filtros').trigger('click')
+    expect(wrapper.find('.filtros-panel').exists()).toBe(true)
+
+    await wrapper.get('#filtro-periodo').setValue('proximos')
+    await wrapper.get('#filtro-tipo').setValue('festividad')
+    await wrapper.get('#filtro-orden').setValue('valoracion')
+    await flushPromises()
+
+    expect(api.get).toHaveBeenLastCalledWith('/eventos', {
+      params: {
+        orden: 'valoracion',
+        tipo: 'festividad',
+        periodo: 'proximos',
+      },
+    })
+    expect(wrapper.find('.btn-limpiar').exists()).toBe(true)
+
+    await wrapper.get('.btn-limpiar').trigger('click')
+    await flushPromises()
+
+    expect(wrapper.find('.btn-limpiar').exists()).toBe(false)
+    expect(api.get).toHaveBeenLastCalledWith('/eventos', { params: {} })
+  })
 })
