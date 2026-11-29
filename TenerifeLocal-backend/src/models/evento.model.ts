@@ -4,6 +4,7 @@ export type EstadoEvento = 'pendiente' | 'aprobado' | 'rechazado';
 
 export interface IEvento extends Document {
   titulo: string;
+  descripcion?: string;
   tipo?: 'festividad' | 'actividad cultural' | 'evento local';
   fechaInicio: Date;
   fechaFin: Date;
@@ -14,6 +15,7 @@ export interface IEvento extends Document {
 
 const eventoSchema = new Schema({
   titulo: { type: String, required: true },
+  descripcion: { type: String },
   tipo: { type: String, enum: ['festividad', 'actividad cultural', 'evento local'] },
   fechaInicio: { type: Date, required: true, index: true },
   fechaFin: { type: Date, required: true, index: true },
