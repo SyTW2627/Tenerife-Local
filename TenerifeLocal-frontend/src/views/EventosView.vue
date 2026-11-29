@@ -1,23 +1,41 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
-import { useEventosStore } from '@/stores/eventos'
+import { useEventosStore, type PeriodoEvento, type TipoEvento } from '@/stores/eventos'
 import Resenas from '../components/Resenas.vue'
 import { RouterLink } from 'vue-router'
 import { useUsuarioStore } from '@/stores/usuario'
 import api from '@/api'
-const usuarioStore = useUsuarioStore()
 
+const usuarioStore = useUsuarioStore()
 const eventosStore = useEventosStore()
 
-// Variables reactivas
+// Variables reactivas de búsqueda y filtros
 const textoBusqueda = ref('')
-const mostrarFiltros = ref(false) 
-const ordenSeleccionado = ref('') // Guarda el criterio de ordenación
+const mostrarFiltros = ref(false)
+const ordenSeleccionado = ref('')
+const tipoSeleccionado = ref<TipoEvento | ''>('')
+const periodoSeleccionado = ref<PeriodoEvento>('todos')
 
 const buscar = () => {
-  
-  // Enviamos texto y el método de ordenación
-  eventosStore.obtenerEventos(textoBusqueda.value, ordenSeleccionado.value)
+  eventosStore.obtenerEventos(
+    textoBusqueda.value,
+    ordenSeleccionado.value,
+    tipoSeleccionado.value,
+    periodoSeleccionado.value,
+  )
+}
+
+const limpiarFiltros = () => {
+  textoBusqueda.value = ''
+  ordenSeleccionado.value = ''
+  tipoSeleccionado.value = ''
+  periodoSeleccionado.value = 'todos'
+  buscar()
+}
+
+function esEventoPasado(fechaFin: string) {
+  const fin = new Date(fechaFin)
+  return !Number.isNaN(fin.getTime()) && fin < new Date()
 }
 
 function formatearFecha(fecha: string) {
@@ -49,7 +67,11 @@ interface EventoRecomendado {
 
 const recomendados = ref<EventoRecomendado[]>([])
 const hayFiltrosActivos = computed(
-  () => textoBusqueda.value.trim() !== '' || ordenSeleccionado.value !== '',
+  () =>
+    textoBusqueda.value.trim() !== '' ||
+    ordenSeleccionado.value !== '' ||
+    tipoSeleccionado.value !== '' ||
+    periodoSeleccionado.value !== 'todos',
 )
 
 async function cargarRecomendados() {
@@ -106,7 +128,12 @@ watch(() => usuarioStore.usuario, cargarRecomendados, { immediate: true })
       <ul class="recomendados-grid">
         <li v-for="rec in recomendados" :key="rec._id" class="rec-card">
           <div class="rec-top">
-            <span class="afinidad-badge">{{ rec.afinidad }}% compatible</span>
+            <span
+              class="afinidad-badge"
+              :class="{ 'badge-proximo': rec.afinidad <= 0 }"
+            >
+              {{ rec.afinidad > 0 ? `${rec.afinidad}% compatible` : 'Próximo evento' }}
+            </span>
             <span v-if="rec.tipo" class="event-tag">{{ rec.tipo }}</span>
           </div>
 
@@ -135,23 +162,49 @@ watch(() => usuarioStore.usuario, cargarRecomendados, { immediate: true })
     <div class="buscador-container">
       <div class="search-box">
         <input
-        v-model="textoBusqueda"
-        @keyup.enter="buscar"
-        type="text"
-        placeholder="Busca eventos locales"
+          v-model="textoBusqueda"
+          @keyup.enter="buscar"
+          type="text"
+          placeholder="Busca eventos locales"
         />
         <button type="button" class="btn-buscar" @click="buscar">Buscar</button>
         <button type="button" class="btn-filtros" @click="mostrarFiltros = !mostrarFiltros">
           Filtros <span class="icono-flecha">{{ mostrarFiltros ? '▲' : '▼' }}</span>
         </button>
+        <button
+          v-if="hayFiltrosActivos"
+          type="button"
+          class="btn-limpiar"
+          @click="limpiarFiltros"
+        >
+          ✕ Limpiar filtros
+        </button>
       </div>
 
-      <div v-if="mostrarFiltros"
-      class="filtros-panel">
+      <div v-if="mostrarFiltros" class="filtros-panel">
         <div class="filtro-grupo">
-          <label>Ordenar por:</label>
-          <select v-model="ordenSeleccionado" @change="buscar">
-            <option value="">Destacados (Por defecto)</option>
+          <label for="filtro-periodo">Cuándo:</label>
+          <select id="filtro-periodo" v-model="periodoSeleccionado" @change="buscar">
+            <option value="todos">Todos los eventos</option>
+            <option value="proximos">Próximos</option>
+            <option value="pasados">Pasados</option>
+          </select>
+        </div>
+
+        <div class="filtro-grupo">
+          <label for="filtro-tipo">Tipo:</label>
+          <select id="filtro-tipo" v-model="tipoSeleccionado" @change="buscar">
+            <option value="">Todos los tipos</option>
+            <option value="festividad">Festividad</option>
+            <option value="actividad cultural">Actividad cultural</option>
+            <option value="evento local">Evento local</option>
+          </select>
+        </div>
+
+        <div class="filtro-grupo">
+          <label for="filtro-orden">Ordenar por:</label>
+          <select id="filtro-orden" v-model="ordenSeleccionado" @change="buscar">
+            <option value="">Fecha (Por defecto)</option>
             <option value="valoracion">Mayor valoración (⭐)</option>
             <option value="resenas">Más comentados (💬)</option>
           </select>
@@ -170,14 +223,24 @@ watch(() => usuarioStore.usuario, cargarRecomendados, { immediate: true })
       </p>
 
       <ul v-else class="places-grid">
-        <li v-for="evento in eventosStore.eventos" :key="evento._id" class="place-card">
+        <li
+          v-for="evento in eventosStore.eventos"
+          :key="evento._id"
+          class="place-card"
+          :class="{ 'evento-pasado': esEventoPasado(evento.fechaFin) }"
+        >
           <div class="card-heading">
             <h2>
               <RouterLink :to="`/eventos/${evento._id}`" class="event-title-link">
                 {{ evento.titulo }}
               </RouterLink>
             </h2>
-            <span v-if="evento.tipo" class="event-tag">{{ evento.tipo }}</span>
+            <div class="card-badges">
+              <span v-if="esEventoPasado(evento.fechaFin)" class="estado-pasado-tag">
+                Finalizado
+              </span>
+              <span v-if="evento.tipo" class="event-tag">{{ evento.tipo }}</span>
+            </div>
           </div>
           <dl class="logistics">
             <div>
@@ -521,6 +584,51 @@ watch(() => usuarioStore.usuario, cargarRecomendados, { immediate: true })
 .event-detail-link {
   display: inline-block;
   margin-bottom: 0.75rem;
+}
+
+.afinidad-badge.badge-proximo {
+  background: #e6f0fb;
+  color: #025497;
+}
+
+.btn-filtros:hover {
+  background: #d5dde2;
+  color: #172c39;
+}
+
+.btn-limpiar {
+  padding: 0 1rem;
+  background: #fff3f1;
+  color: #8b1e1e;
+  border: 1px solid #f0c2bc;
+  border-radius: 0.4rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.btn-limpiar:hover {
+  background: #fde2de;
+}
+
+.card-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  align-items: center;
+}
+
+.estado-pasado-tag {
+  padding: 0.3rem 0.65rem;
+  border-radius: 999px;
+  background: #eceff1;
+  color: #546e7a;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.place-card.evento-pasado {
+  opacity: 0.85;
+  background: #fafbfc;
 }
 
 </style>
