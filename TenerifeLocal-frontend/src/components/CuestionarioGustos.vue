@@ -187,65 +187,88 @@ watch(
 
 <style scoped>
 .cuestionario-card {
-  background: #f4f7f9;
-  padding: 1.5rem;
-  border-radius: 8px;
-  margin: 1.5rem 0;
+  margin: 1.25rem 0;
+  padding: clamp(1.25rem, 3vw, 1.75rem);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-xs);
   text-align: left;
 }
+
 .cuestionario-card h3 {
-  margin-top: 0;
-  color: #1a1a1a;
+  margin: 0;
+  font-size: var(--text-xl);
 }
+
 .subtitle {
-  color: #64748b;
-  font-size: 0.9rem;
-  margin-bottom: 1.5rem;
+  margin: 0.35rem 0 1.5rem;
+  color: var(--color-muted);
+  font-size: var(--text-sm);
 }
+
 .pregunta {
   margin-bottom: 1.5rem;
 }
+
 .pregunta > label {
-  font-weight: 600;
   display: block;
-  margin-bottom: 0.8rem;
-  color: #2c3e50;
+  margin-bottom: 0.75rem;
+  color: var(--color-ink);
+  font-weight: 700;
 }
+
 .hint {
-  font-weight: 400;
-  font-size: 0.85rem;
-  color: #64748b;
+  color: var(--color-subtle);
+  font-size: var(--text-sm);
+  font-weight: 500;
 }
+
 .opciones {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.85rem;
+  gap: 0.6rem;
 }
+
 .opciones label {
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  cursor: pointer;
-  font-size: 0.95rem;
-  background: white;
   padding: 0.55rem 1rem;
-  border-radius: 8px;
-  border: 1px solid #e2e8f0;
-  transition: all 0.2s ease;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  cursor: pointer;
+  user-select: none;
+  transition:
+    background-color var(--transition-fast),
+    border-color var(--transition-fast),
+    color var(--transition-fast),
+    transform var(--transition-fast);
 }
+
 .opciones label:hover {
-  border-color: #025497;
-  background: #f0f7ff;
+  border-color: var(--color-primary);
+  transform: translateY(-1px);
 }
+
+.opciones input {
+  accent-color: var(--color-primary);
+}
+
 .opciones label.seleccionada {
-  border-color: #287452;
-  background: #eaf6f0;
-  color: #1c543b;
-  font-weight: 600;
+  border-color: var(--color-primary);
+  background: var(--color-primary-soft);
+  color: var(--color-primary-active);
+  font-weight: 700;
 }
+
 .divisor {
-  border: 0;
-  border-top: 1px solid #cbd5e1;
   margin: 2rem 0;
+  border: 0;
+  border-top: 1px solid var(--color-border);
 }
 </style>

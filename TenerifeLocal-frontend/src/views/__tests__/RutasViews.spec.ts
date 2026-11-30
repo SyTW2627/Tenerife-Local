@@ -165,4 +165,34 @@ describe('RutaDetalleView', () => {
       'No tienes permiso para borrar esta ruta',
     )
   })
+
+  it('etiqueta cada parada según su tipo y la presenta en una secuencia ordenada', async () => {
+    const rutaVariada: Ruta = {
+      ...ruta,
+      dias: [
+        {
+          diaNumero: 1,
+          fecha: '2026-12-07T12:00:00.000Z',
+          actividades: [
+            { horaInicio: '10:00', horaFin: '12:00', tipo: 'lugar', titulo: 'Playa de Benijo' },
+            { horaInicio: '13:00', horaFin: '14:30', tipo: 'comida', titulo: 'Guachinche' },
+            { horaInicio: '18:00', horaFin: '20:00', tipo: 'evento', titulo: 'Concierto' },
+          ],
+        },
+      ],
+    }
+    vi.mocked(api.get).mockResolvedValue(respuesta(rutaVariada))
+    const { wrapper } = await montarVista(RutaDetalleView, `/rutas/${ruta._id}`)
+    await flushPromises()
+
+    const paradas = wrapper.findAll('ol.timeline > li.stop')
+    expect(paradas).toHaveLength(3)
+    expect(paradas.map((p) => p.get('.stop-meta .stop-chip').text())).toEqual([
+      'Lugar',
+      'Comida',
+      'Evento',
+    ])
+    expect(paradas[1]!.classes()).toContain('stop-comida')
+    expect(wrapper.get('.route-stats').text()).toContain('3 paradas')
+  })
 })

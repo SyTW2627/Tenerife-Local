@@ -1,21 +1,157 @@
 @import './base.css';
 
-#app {
-  margin: 0;
-  padding: 0;
-  font-weight: normal;
-}
-
-a,
-.green {
+/* ---------- Enlaces ---------- */
+a {
+  color: var(--color-primary);
   text-decoration: none;
-  color: rgb(0, 0, 0);
-  transition: 0.4s;
-  padding: 3px;
+  transition: color var(--transition-fast);
 }
 
 @media (hover: hover) {
   a:hover {
-    background-color: hsla(160, 100%, 37%, 0.2);
+    color: var(--color-primary-hover);
+  }
+}
+
+/* ---------- Botones compartidos ----------
+ * .btn + modificador. Las vistas pueden seguir usando sus clases propias
+ * pero deben tomar los colores de los tokens.
+ */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  padding: 0.7rem 1.25rem;
+  border: 1px solid transparent;
+  border-radius: var(--radius-pill);
+  font-family: var(--font-sans);
+  font-size: var(--text-sm);
+  font-weight: 700;
+  line-height: 1.2;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color var(--transition-fast),
+    border-color var(--transition-fast),
+    color var(--transition-fast),
+    box-shadow var(--transition-fast),
+    transform var(--transition-fast);
+}
+
+.btn:active {
+  transform: translateY(1px);
+}
+
+.btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.btn-primary {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  box-shadow: 0 6px 16px -6px rgb(14 116 144 / 55%);
+}
+
+.btn-primary:hover:not(:disabled) {
+  background: var(--color-primary-hover);
+  color: var(--color-on-primary);
+  transform: translateY(-1px);
+}
+
+.btn-secondary {
+  background: var(--color-surface);
+  border-color: var(--color-border-strong);
+  color: var(--color-ink);
+}
+
+.btn-secondary:hover:not(:disabled) {
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+}
+
+.btn-soft {
+  background: var(--color-primary-soft);
+  color: var(--color-primary-hover);
+}
+
+.btn-soft:hover:not(:disabled) {
+  background: var(--color-primary-soft-hover);
+  color: var(--color-primary-active);
+}
+
+.btn-light {
+  background: #ffffff;
+  color: var(--color-ink);
+  box-shadow: var(--shadow-md);
+}
+
+.btn-light:hover:not(:disabled) {
+  background: var(--color-primary-soft);
+  color: var(--color-primary-active);
+  transform: translateY(-1px);
+}
+
+.btn-glass {
+  background: rgb(255 255 255 / 14%);
+  border-color: rgb(255 255 255 / 55%);
+  color: #ffffff;
+  backdrop-filter: blur(6px);
+}
+
+.btn-glass:hover:not(:disabled) {
+  background: rgb(255 255 255 / 24%);
+  color: #ffffff;
+  transform: translateY(-1px);
+}
+
+/* ---------- Skeleton loaders ---------- */
+.skeleton {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--radius-sm);
+  background: #e7edf0;
+}
+
+.skeleton::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 65%), transparent);
+  animation: skeleton-shimmer 1.4s ease-in-out infinite;
+}
+
+@keyframes skeleton-shimmer {
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+/* ---------- Utilidades ---------- */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
   }
 }

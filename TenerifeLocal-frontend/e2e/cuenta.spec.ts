@@ -62,7 +62,7 @@ test('crea una cuenta con preferencias iniciales', async ({ page }) => {
   await page.getByLabel('Correo electrónico').fill(' ana@example.com ')
   await page.getByLabel('Contraseña', { exact: true }).fill('password-segura')
   await page.getByLabel('Repite la contraseña').fill('password-segura')
-  await page.getByRole('radio', { name: /Montaña/ }).check()
+  await page.getByRole('checkbox', { name: /Montaña/ }).check()
   await page.getByRole('checkbox', { name: /Cultura/ }).check()
   await page.getByRole('button', { name: 'Crear cuenta' }).click()
 
@@ -139,7 +139,9 @@ test('actualiza las preferencias de viaje del perfil', async ({ page }) => {
 
   await page.goto('/profile')
   await page.getByRole('button', { name: 'Modificar gustos' }).click()
-  await page.getByRole('radio', { name: /Playa/ }).check()
+  // Playa/Montaña es ahora de selección múltiple: sustituimos Montaña por Playa
+  await page.getByRole('checkbox', { name: /Playa/ }).check()
+  await page.getByRole('checkbox', { name: /Montaña/ }).uncheck()
   await page.getByRole('checkbox', { name: /Cultura/ }).uncheck()
   await page.getByRole('checkbox', { name: /Relax/ }).check()
   await page.getByRole('button', { name: 'Guardar mis gustos' }).click()

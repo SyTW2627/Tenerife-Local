@@ -16,17 +16,18 @@ import Footer from './components/Footer.vue'
 
 <style scoped>
 .page-container {
-  min-height: 100vh;
-  width: 100%;
-  flex-direction: column;
   display: flex;
-  background-color: #ffffff;
+  flex-direction: column;
+  width: 100%;
+  min-height: 100vh;
+  background: var(--color-bg);
 }
 
 .main-content {
-  flex: 1;
   display: flex;
+  flex: 1;
   justify-content: center;
   align-items: stretch;
+  width: 100%;
 }
 </style>

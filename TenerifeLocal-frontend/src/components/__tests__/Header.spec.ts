@@ -42,8 +42,8 @@ describe('Header', () => {
   })
 
   it('renders the logo and brand name', () => {
-    expect(wrapper.get('img.logo-icon').attributes('alt')).toBe('Tenerife local logo')
-    expect(wrapper.get('.logo-text').text()).toBe('Tenerife local')
+    expect(wrapper.get('img.logo-icon').attributes('alt')).toBe('TenerifeLocal logo')
+    expect(wrapper.get('.logo-text').text()).toBe('TenerifeLocal')
     expect(wrapper.get('.logo').attributes('href')).toBe('/')
   })
 
@@ -51,7 +51,7 @@ describe('Header', () => {
     const links = wrapper.get('nav').findAll('a')
 
     expect(links.map((link) => link.text())).toEqual([
-      'Home',
+      'Inicio',
       'Lugares',
       'Eventos',
       'Acerca de',
@@ -80,7 +80,7 @@ describe('Header', () => {
     const links = wrapper.get('nav').findAll('a')
 
     expect(links.map((link) => link.text())).toEqual([
-      'Home',
+      'Inicio',
       'Lugares',
       'Eventos',
       'Acerca de',

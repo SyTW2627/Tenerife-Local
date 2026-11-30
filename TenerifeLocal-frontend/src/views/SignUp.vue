@@ -58,7 +58,7 @@ async function register() {
         role="img"
         aria-label="Paisaje natural de Tenerife"
       >
-        <RouterLink to="/" class="visual-brand">Tenerife local</RouterLink>
+        <RouterLink to="/" class="visual-brand">TenerifeLocal</RouterLink>
         <div class="visual-copy">
           <p class="visual-eyebrow">La isla, a tu manera</p>
           <p class="visual-title">Tu próxima historia empieza aquí.</p>
@@ -163,8 +163,8 @@ async function register() {
   width: 100%;
   place-items: center;
   padding: 3rem 1.5rem;
-  background: #f5f8f5;
-  color: #23332d;
+  background: var(--color-bg);
+  color: var(--color-ink);
 }
 
 .signup-card {
@@ -173,7 +173,7 @@ async function register() {
   min-height: 590px;
   grid-template-columns: 0.9fr 1.1fr;
   overflow: hidden;
-  border: 1px solid #e6ece8;
+  border: 1px solid var(--color-border);
   border-radius: 22px;
   background: #fff;
   box-shadow: 0 24px 70px rgb(34 62 49 / 10%);
@@ -206,7 +206,7 @@ async function register() {
 .visual-eyebrow,
 .eyebrow {
   margin: 0 0 0.6rem;
-  color: #5aa585;
+  color: var(--color-primary);
   font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: 0.12em;
@@ -214,7 +214,7 @@ async function register() {
 }
 
 .visual-eyebrow {
-  color: #c6ead5;
+  color: #a5e9f5;
 }
 
 .visual-title {
@@ -241,7 +241,7 @@ async function register() {
 
 .signup-content h1 {
   margin: 0;
-  color: #1d2b26;
+  color: var(--color-ink);
   font-size: clamp(2rem, 4vw, 2.5rem);
   font-weight: 700;
   letter-spacing: -0.04em;
@@ -249,7 +249,7 @@ async function register() {
 
 .intro {
   margin: 0.65rem 0 1.8rem;
-  color: #6b7971;
+  color: var(--color-muted);
   font-size: 0.92rem;
   line-height: 1.55;
 }
@@ -261,7 +261,7 @@ async function register() {
 
 .signup-form label {
   margin-top: 0.35rem;
-  color: #33453b;
+  color: var(--color-text);
   font-size: 0.82rem;
   font-weight: 600;
 }
@@ -270,11 +270,11 @@ async function register() {
   width: 100%;
   min-height: 46px;
   padding: 0.7rem 0.8rem;
-  border: 1px solid #dce5df;
+  border: 1px solid var(--color-border);
   border-radius: 9px;
   outline: none;
   background: #fff;
-  color: #23332d;
+  color: var(--color-ink);
   font: inherit;
   font-size: 0.88rem;
   transition:
@@ -283,12 +283,12 @@ async function register() {
 }
 
 .signup-form input::placeholder {
-  color: #a0aaa4;
+  color: var(--color-subtle);
 }
 
 .signup-form input:focus {
-  border-color: #4a9b79;
-  box-shadow: 0 0 0 3px rgb(74 155 121 / 13%);
+  border-color: var(--color-primary);
+  box-shadow: var(--focus-ring);
 }
 
 .password-fields {
@@ -304,7 +304,7 @@ async function register() {
 
 .form-error {
   margin: 0.35rem 0 0;
-  color: #b43e3e;
+  color: var(--color-error);
   font-size: 0.84rem;
 }
 
@@ -317,7 +317,7 @@ async function register() {
   padding: 0.75rem 1rem;
   border: 0;
   border-radius: 9px;
-  background: #287452;
+  background: var(--color-primary);
   color: #fff;
   cursor: pointer;
   font: inherit;
@@ -329,7 +329,7 @@ async function register() {
 }
 
 .submit-button:hover:not(:disabled) {
-  background: #205e43;
+  background: var(--color-primary-hover);
 }
 
 .submit-button:disabled {
@@ -339,13 +339,13 @@ async function register() {
 
 .login-prompt {
   margin: 1.35rem 0 0;
-  color: #718078;
+  color: var(--color-muted);
   font-size: 0.82rem;
   text-align: center;
 }
 
 .login-prompt a {
-  color: #287452;
+  color: var(--color-primary);
   font-weight: 700;
 }
 
@@ -356,8 +356,8 @@ async function register() {
   place-items: center;
   margin-bottom: 1.4rem;
   border-radius: 50%;
-  background: #e6f4eb;
-  color: #287452;
+  background: var(--color-success-bg);
+  color: var(--color-success);
   font-size: 1.4rem;
   font-weight: 700;
 }

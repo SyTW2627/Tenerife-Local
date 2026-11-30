@@ -2,6 +2,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import { useEventosStore, type Evento } from '@/stores/eventos'
+import SkeletonLoader from '@/components/SkeletonLoader.vue'
 
 const eventosStore = useEventosStore()
 const indiceActual = ref(0)
@@ -57,9 +58,11 @@ onMounted(() => eventosStore.obtenerEventos())
       <p>Planes para descubrir y disfrutar de la isla.</p>
     </header>
 
-    <p v-if="eventosStore.cargando" class="pasarela-eventos__estado" role="status">
-      Cargando próximos eventos...
-    </p>
+    <SkeletonLoader
+      v-if="eventosStore.cargando"
+      variant="carousel"
+      label="Cargando próximos eventos..."
+    />
 
     <div v-else-if="eventosStore.error" class="pasarela-eventos__estado pasarela-eventos__error" role="alert">
       <p>No se pudieron cargar los eventos: {{ eventosStore.error }}</p>
@@ -97,10 +100,14 @@ onMounted(() => eventosStore.obtenerEventos())
             <h3>{{ eventoActual.titulo }}</h3>
             <p class="pasarela-eventos__lugar">{{ nombreLugar(eventoActual.lugarReferencia) }}</p>
           </div>
-          <RouterLink class="pasarela-eventos__enlace" to="/eventos">
-            Ver todos los eventos
-            <span aria-hidden="true">→</span>
-          </RouterLink>
+          <div class="pasarela-eventos__acciones">
+            <RouterLink class="btn btn-primary" :to="`/eventos/${eventoActual._id}`">
+              Ver evento <span aria-hidden="true">→</span>
+            </RouterLink>
+            <RouterLink class="pasarela-eventos__enlace" to="/eventos">
+              Ver todos los eventos
+            </RouterLink>
+          </div>
         </div>
       </article>
 

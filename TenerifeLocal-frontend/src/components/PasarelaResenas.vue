@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
+import { RouterLink } from 'vue-router'
 import api from '@/api'
+import SkeletonLoader from '@/components/SkeletonLoader.vue'
 import { useLugaresStore, type Lugar } from '@/stores/lugares'
 
 interface ResumenLugar {
@@ -125,7 +127,7 @@ onMounted(cargarPasarela)
       </p>
     </header>
 
-    <p v-if="cargando" class="estado" role="status">Cargando lugares...</p>
+    <SkeletonLoader v-if="cargando" variant="carousel" label="Cargando lugares..." />
 
     <div v-else-if="error" class="estado error" role="alert">
       <p>No se pudo cargar la pasarela: {{ error }}</p>
@@ -168,6 +170,9 @@ onMounted(cargarPasarela)
           </span>
         </div>
         <p v-else class="sin-resenas">Aún no tiene reseñas.</p>
+        <RouterLink :to="`/lugares/${lugarActual.lugar._id}`" class="btn btn-primary ver-lugar">
+          Ver lugar <span aria-hidden="true">→</span>
+        </RouterLink>
       </article>
 
       <button
@@ -197,35 +202,39 @@ onMounted(cargarPasarela)
 <style scoped>
 .pasarela {
   width: 100%;
-  padding: 2rem;
-  border-radius: 1rem;
-  background: #f4f7f9;
-  color: #2c3e50;
+  padding: clamp(1.5rem, 4vw, 2.5rem);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  background:
+    radial-gradient(ellipse at top left, rgb(14 116 144 / 8%), transparent 55%),
+    var(--color-surface);
+  box-shadow: var(--shadow-sm);
+  color: var(--color-text);
 }
 
 .pasarela-heading {
-  margin-bottom: 1.25rem;
+  margin-bottom: 1.5rem;
   text-align: center;
 }
 
 .eyebrow,
 .posicion {
   margin: 0 0 0.5rem;
-  color: #025497;
-  font-size: 0.8rem;
+  color: var(--color-primary);
+  font-size: var(--text-xs);
   font-weight: 700;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
 }
 
 .pasarela-heading h2 {
   margin: 0;
-  color: #1a1a1a;
-  font-size: 1.7rem;
+  font-size: var(--text-2xl);
 }
 
 .pasarela-heading > p:last-child {
   margin: 0.5rem 0 0;
+  color: var(--color-muted);
 }
 
 .contenido-pasarela {
@@ -233,29 +242,36 @@ onMounted(cargarPasarela)
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   gap: 1rem;
-  max-width: 760px;
+  max-width: 780px;
   margin: 0 auto;
 }
 
 .lugar-card {
-  min-height: 190px;
-  padding: 1.5rem;
-  border: 1px solid #e3e8eb;
-  border-radius: 0.75rem;
-  background: white;
-  box-shadow: 0 4px 16px rgb(20 50 70 / 6%);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-height: 210px;
+  padding: 1.75rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-md);
+  animation: fade-up 260ms var(--ease-out) both;
 }
 
 .lugar-card h3 {
   margin: 0 0 0.5rem;
-  color: #1a1a1a;
-  font-size: 1.4rem;
+  font-size: var(--text-xl);
 }
 
 .descripcion {
   margin: 0;
-  color: #555;
+  color: var(--color-muted);
   line-height: 1.6;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 
 .valoracion {
@@ -264,30 +280,50 @@ onMounted(cargarPasarela)
   align-items: center;
   gap: 0.5rem;
   margin-top: 1rem;
-  font-size: 0.9rem;
+  color: var(--color-text);
+  font-size: var(--text-sm);
+  font-weight: 600;
 }
 
 .estrellas {
-  color: #b66b00;
+  color: var(--color-star);
   letter-spacing: 0.08em;
 }
 
 .sin-resenas {
   margin: 1rem 0 0;
-  color: #687780;
-  font-style: italic;
+  color: var(--color-subtle);
+  font-size: var(--text-sm);
+}
+
+.ver-lugar {
+  margin-top: 1.25rem;
 }
 
 .control {
-  width: 2.5rem;
-  height: 2.5rem;
-  border: 0;
+  display: grid;
+  width: 2.75rem;
+  height: 2.75rem;
+  place-items: center;
+  border: 1px solid var(--color-border);
   border-radius: 50%;
-  background: #025497;
-  color: white;
+  background: var(--color-surface);
+  box-shadow: var(--shadow-sm);
+  color: var(--color-ink);
   cursor: pointer;
-  font-size: 1.75rem;
+  font-size: 1.6rem;
   line-height: 1;
+  transition:
+    background-color var(--transition-fast),
+    color var(--transition-fast),
+    transform var(--transition-fast);
+}
+
+.control:hover {
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+  color: var(--color-on-primary);
+  transform: scale(1.05);
 }
 
 .indicadores {
@@ -298,36 +334,45 @@ onMounted(cargarPasarela)
 }
 
 .indicadores button {
-  width: 0.65rem;
-  height: 0.65rem;
+  width: 0.6rem;
+  height: 0.6rem;
   padding: 0;
   border: 0;
-  border-radius: 50%;
-  background: #b7c3ca;
+  border-radius: var(--radius-pill);
+  background: var(--color-border-strong);
   cursor: pointer;
+  transition:
+    width var(--transition-base),
+    background-color var(--transition-fast);
 }
 
 .indicadores button[aria-current='true'] {
-  background: #025497;
+  width: 1.6rem;
+  background: var(--color-primary);
 }
 
 .estado {
-  padding: 1rem;
-  border-radius: 0.75rem;
-  background: white;
+  padding: 1.25rem;
+  border: 1px dashed var(--color-border-strong);
+  border-radius: var(--radius-md);
+  color: var(--color-muted);
   text-align: center;
 }
 
 .error {
-  color: #8b1e1e;
+  border: 1px solid var(--color-error-border);
+  background: var(--color-error-bg);
+  color: var(--color-error);
 }
 
 .error button {
-  padding: 0.6rem 1rem;
+  margin-top: 0.75rem;
+  padding: 0.6rem 1.1rem;
   border: 0;
-  border-radius: 0.4rem;
-  background: #025497;
-  color: white;
+  border-radius: var(--radius-pill);
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  font-weight: 700;
   cursor: pointer;
 }
 
@@ -336,20 +381,35 @@ onMounted(cargarPasarela)
     padding: 1.25rem 0.75rem;
   }
 
+  /* En móvil la tarjeta ocupa todo el ancho y los controles bajan junto a los indicadores */
   .contenido-pasarela {
-    grid-template-columns: auto minmax(0, 1fr) auto;
-    gap: 0.5rem;
+    grid-template-columns: auto 1fr auto;
+    gap: 0.75rem 0.5rem;
   }
 
   .lugar-card {
-    min-height: 220px;
-    padding: 1rem;
+    grid-column: 1 / -1;
+    grid-row: 1;
+  }
+
+  .control,
+  .indicadores {
+    grid-row: 2;
+  }
+
+  .indicadores {
+    grid-column: 2;
+  }
+
+  .lugar-card {
+    min-height: 240px;
+    padding: 1.1rem;
   }
 
   .control {
-    width: 2rem;
-    height: 2rem;
-    font-size: 1.5rem;
+    width: 2.1rem;
+    height: 2.1rem;
+    font-size: 1.35rem;
   }
 }
 </style>

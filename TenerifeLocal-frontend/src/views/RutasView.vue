@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import SkeletonLoader from '@/components/SkeletonLoader.vue'
 import { onMounted } from 'vue'
 import { RouterLink } from 'vue-router'
 import { useRutasStore } from '@/stores/rutas'
@@ -22,12 +23,12 @@ onMounted(() => rutasStore.obtenerRutas())
         <p class="eyebrow">Tus próximos viajes</p>
         <h1>Mis rutas</h1>
       </div>
-      <RouterLink class="primary-link" :to="{ name: 'Crear ruta' }">
-        Generar una ruta
+      <RouterLink class="btn btn-primary primary-link" :to="{ name: 'Crear ruta' }">
+        + Generar una ruta
       </RouterLink>
     </header>
 
-    <p v-if="rutasStore.cargando" role="status">Cargando tus rutas...</p>
+    <SkeletonLoader v-if="rutasStore.cargando" variant="cards" :count="3" label="Cargando tus rutas..." />
 
     <div v-else-if="rutasStore.error" class="message error" role="alert">
       <p>{{ rutasStore.error }}</p>
@@ -41,9 +42,15 @@ onMounted(() => rutasStore.obtenerRutas())
     <ul v-else class="route-list">
       <li v-for="ruta in rutasStore.rutas" :key="ruta._id" class="route-card">
         <RouterLink :to="{ name: 'Detalle ruta', params: { id: ruta._id } }">
+          <span class="route-icon" aria-hidden="true">🗺️</span>
           <h2>{{ ruta.titulo }}</h2>
-          <p>{{ formatearFecha(ruta.fechaInicio) }} – {{ formatearFecha(ruta.fechaFin) }}</p>
-          <p>{{ ruta.dias.length }} días</p>
+          <p class="route-dates">
+            {{ formatearFecha(ruta.fechaInicio) }} – {{ formatearFecha(ruta.fechaFin) }}
+          </p>
+          <p class="route-footer">
+            <span class="route-days">{{ ruta.dias.length }} {{ ruta.dias.length === 1 ? 'día' : 'días' }}</span>
+            <span class="route-open">Ver itinerario <span aria-hidden="true">→</span></span>
+          </p>
         </RouterLink>
       </li>
     </ul>
@@ -53,77 +60,141 @@ onMounted(() => rutasStore.obtenerRutas())
 <style scoped>
 .rutas-page {
   width: 100%;
-  max-width: 1000px;
+  max-width: var(--page-max);
   margin: 0 auto;
-  padding: 3rem 1.5rem;
-  color: #2c3e50;
+  padding: 2.5rem var(--page-gutter) 3rem;
+  color: var(--color-text);
 }
 
 .page-heading {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
-  align-items: center;
+  align-items: flex-end;
   gap: 1rem;
   margin-bottom: 2rem;
 }
 
-h1,
-h2,
-p {
-  margin-top: 0;
+.page-heading h1 {
+  margin: 0;
+  font-size: var(--text-3xl);
 }
 
 .eyebrow {
-  margin-bottom: 0.5rem;
-  color: #025497;
-  font-weight: 600;
-  text-transform: uppercase;
-}
-
-.primary-link,
-.message button {
-  padding: 0.7rem 1rem;
-  border: 0;
-  border-radius: 0.4rem;
-  background: #025497;
-  color: white;
+  margin: 0 0 0.5rem;
+  color: var(--color-primary);
+  font-size: var(--text-xs);
   font-weight: 700;
-  text-decoration: none;
-  cursor: pointer;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
 }
 
 .route-list {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
-  gap: 1rem;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
+  gap: 1.25rem;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.route-card,
-.message {
-  padding: 1.25rem;
-  border: 1px solid #e3e8eb;
-  border-radius: 0.75rem;
-  background: white;
+.route-card {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-xs);
+  transition:
+    transform var(--transition-base),
+    box-shadow var(--transition-base);
+  animation: fade-up 280ms var(--ease-out) both;
+}
+
+.route-card:hover {
+  box-shadow: var(--shadow-md);
+  transform: translateY(-3px);
 }
 
 .route-card a {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: 1.35rem 1.5rem;
   color: inherit;
   text-decoration: none;
 }
 
-.route-card h2 {
-  margin-bottom: 0.75rem;
+.route-icon {
+  display: grid;
+  width: 2.6rem;
+  height: 2.6rem;
+  place-items: center;
+  margin-bottom: 0.9rem;
+  border-radius: var(--radius-md);
+  background: var(--color-primary-soft);
+  font-size: 1.2rem;
 }
 
-.route-card p {
-  margin-bottom: 0.4rem;
+.route-card h2 {
+  margin: 0 0 0.35rem;
+  font-size: 1.15rem;
+}
+
+.route-dates {
+  margin: 0 0 1rem;
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+}
+
+.route-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  margin: auto 0 0;
+  padding-top: 0.85rem;
+  border-top: 1px solid var(--color-border);
+  font-size: var(--text-sm);
+}
+
+.route-days {
+  padding: 0.2rem 0.65rem;
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-muted);
+  color: var(--color-muted);
+  font-weight: 600;
+}
+
+.route-open {
+  color: var(--color-primary);
+  font-weight: 700;
+}
+
+.message {
+  padding: 1.5rem;
+  border: 1px dashed var(--color-border-strong);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  color: var(--color-muted);
+}
+
+.message p {
+  margin: 0;
+}
+
+.message button {
+  margin-top: 0.85rem;
+  padding: 0.6rem 1.1rem;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  font-weight: 700;
+  cursor: pointer;
 }
 
 .error {
-  color: #8b1e1e;
+  border: 1px solid var(--color-error-border);
+  background: var(--color-error-bg);
+  color: var(--color-error);
 }
 </style>

@@ -104,7 +104,7 @@ async function enviarResena() {
 <style scoped>
 .resenas-section {
   margin-top: 1.5rem;
-  color: #263b45;
+  color: var(--color-ink);
 }
 
 .section-heading {
@@ -115,7 +115,7 @@ async function enviarResena() {
 }
 
 .section-heading h3 {
-  color: #263b45;
+  color: var(--color-ink);
   font-size: 1.1rem;
   font-weight: 750;
 }
@@ -128,8 +128,8 @@ async function enviarResena() {
   justify-content: center;
   padding: 0 0.4rem;
   border-radius: 999px;
-  background: #eaf3f2;
-  color: #176f67;
+  background: var(--color-primary-soft);
+  color: var(--color-primary-hover);
   font-size: 0.78rem;
   font-weight: 700;
 }
@@ -178,7 +178,7 @@ async function enviarResena() {
 
 .rating-star.is-selected,
 .rating-star:hover {
-  color: #e9a323;
+  color: var(--color-star);
 }
 
 .rating-star:hover {
@@ -187,7 +187,8 @@ async function enviarResena() {
 
 .rating-star:focus-visible,
 .submit-button:focus-visible {
-  outline: 3px solid #62a9a2;
+  outline: none;
+  box-shadow: var(--focus-ring);
   outline-offset: 3px;
 }
 
@@ -205,7 +206,7 @@ async function enviarResena() {
   border: 1px solid #d5e0e1;
   border-radius: 0.7rem;
   background: white;
-  color: #263b45;
+  color: var(--color-ink);
   font: inherit;
   line-height: 1.5;
 }
@@ -215,16 +216,18 @@ async function enviarResena() {
 }
 
 .form-group textarea:focus {
-  border-color: #318b83;
-  outline: 3px solid rgb(49 139 131 / 15%);
+  border-color: var(--color-primary);
+  outline: none;
+  box-shadow: var(--focus-ring);
 }
 
 .submit-button {
   align-self: flex-start;
-  padding: 0.65rem 1rem;
+  min-height: 44px;
+  padding: 0.65rem 1.3rem;
   border: 0;
-  border-radius: 0.65rem;
-  background: #087b78;
+  border-radius: var(--radius-pill);
+  background: var(--color-primary);
   color: white;
   cursor: pointer;
   font: inherit;
@@ -235,7 +238,7 @@ async function enviarResena() {
 
 .submit-button:hover {
   transform: translateY(-1px);
-  background: #066763;
+  background: var(--color-primary-hover);
 }
 
 .resena-card {
@@ -255,14 +258,14 @@ async function enviarResena() {
 }
 
 .resena-header strong {
-  color: #263b45;
+  color: var(--color-ink);
   font-weight: 700;
   overflow-wrap: anywhere;
 }
 
 .review-stars {
   flex: 0 0 auto;
-  color: #e9a323;
+  color: var(--color-star);
   letter-spacing: 0.08em;
 }
 

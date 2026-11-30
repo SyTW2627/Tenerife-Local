@@ -185,4 +185,56 @@ describe('LugaresView', () => {
     await wrapper.find('.search-box input').setValue('Teide')
     expect(wrapper.find('.recomendados-section').exists()).toBe(false)
   })
+
+  it('shows a compact rating summary instead of the full review form in each card', async () => {
+    const lugares: Lugar[] = [
+      {
+        _id: 'teide',
+        nombre: 'P.N. del Teide',
+        categorias: [],
+        descripcion: 'El pico más alto de España.',
+        etiquetaVisual: 'rojo',
+        cantidadResenas: 2,
+        promedioValoracion: 4.5,
+      },
+      {
+        _id: 'anaga',
+        nombre: 'Anaga',
+        categorias: [],
+        descripcion: 'Laurisilva.',
+        etiquetaVisual: 'turquesa',
+        cantidadResenas: 0,
+        promedioValoracion: 0,
+      },
+    ]
+    vi.mocked(api.get).mockResolvedValue({ data: lugares } as AxiosResponse<Lugar[]>)
+
+    const wrapper = mount(LugaresView, {
+      global: { stubs: { RouterLink: routerLinkStub } },
+    })
+    await flushPromises()
+
+    const cards = wrapper.findAll('.place-card')
+    expect(cards).toHaveLength(2)
+    expect(wrapper.find('.place-card form').exists()).toBe(false)
+    expect(wrapper.find('.place-card textarea').exists()).toBe(false)
+    expect(api.get).not.toHaveBeenCalledWith(expect.stringContaining('/resenas/'))
+    expect(cards[0]!.get('.valoracion-resumen').text()).toContain('4.5')
+    expect(cards[0]!.get('.valoracion-resumen').text()).toContain('2 reseñas')
+    expect(cards[1]!.get('.valoracion-resumen').text()).toContain('Sin reseñas todavía')
+  })
+
+  it('shows an accessible skeleton loader while places are loading', async () => {
+    vi.mocked(api.get).mockReturnValue(new Promise(() => {}))
+
+    const wrapper = mount(LugaresView, {
+      global: { stubs: { RouterLink: routerLinkStub } },
+    })
+    await wrapper.vm.$nextTick()
+
+    const loader = wrapper.get('.skeleton-loader')
+    expect(loader.attributes('role')).toBe('status')
+    expect(loader.text()).toContain('Cargando lugares...')
+    expect(loader.findAll('.skeleton').length).toBeGreaterThan(0)
+  })
 })

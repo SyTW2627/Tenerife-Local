@@ -37,6 +37,8 @@ describe('EventosView', () => {
         fechaInicio: '2026-08-15T00:00:00.000Z',
         fechaFin: '2026-08-16T00:00:00.000Z',
         lugarReferencia: { _id: 'plaza', nombre: 'Plaza del pueblo' },
+        cantidadResenas: 3,
+        promedioValoracion: 4.33,
       },
     ]
     vi.mocked(api.get).mockResolvedValue({ data: eventos } as AxiosResponse<Evento[]>)
@@ -54,7 +56,10 @@ describe('EventosView', () => {
     expect(wrapper.get('.place-card').text()).toContain('15 ago 2026')
     expect(wrapper.get('.place-card').text()).toContain('16 ago 2026')
     expect(wrapper.get('.place-card').text()).toContain('Plaza del pueblo')
-    expect(wrapper.find('.resenas-mock').exists()).toBe(true)
+    // El listado muestra solo un resumen compacto; las reseñas completas viven en el detalle
+    expect(wrapper.find('.resenas-mock').exists()).toBe(false)
+    expect(wrapper.get('.place-card .valoracion-resumen').text()).toContain('4.3')
+    expect(wrapper.get('.place-card .valoracion-resumen').text()).toContain('3 reseñas')
   })
 
   it('hides submission and admin buttons when no user is logged in', async () => {

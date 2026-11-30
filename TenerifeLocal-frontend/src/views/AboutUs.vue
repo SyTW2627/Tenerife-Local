@@ -12,13 +12,13 @@ import landscape from '@/assets/imagenes-paisajes/paisaje 2.jpg'
     >
       <div class="hero-copy">
         <p class="eyebrow">Tenerife, más allá de lo esperado</p>
-        <h1>Conectandote con el corazon de la isla</h1>
+        <h1>Conectándote con el corazón de la isla</h1>
         <p class="intro">
           Somos un apasionado equipo de locales dedicados a mostrar a viajeros y viajeras sitios que
           son menos conocidos pero que contienen vistas hermosas y actividades divertidas para
           visitar y disfrutar.
         </p>
-        <a class="primary-link" href="/lugares"
+        <a class="btn btn-light primary-link" href="/lugares"
           >Empieza a explorar <span aria-hidden="true">→</span></a
         >
       </div>
@@ -76,7 +76,9 @@ import landscape from '@/assets/imagenes-paisajes/paisaje 2.jpg'
         <p class="eyebrow">Tu próxima historia te espera</p>
         <h2 id="closing-heading">¿Listo para descubrir otro Tenerife?</h2>
       </div>
-      <a class="secondary-link" href="/lugares">Ver lugares <span aria-hidden="true">→</span></a>
+      <a class="btn btn-primary secondary-link" href="/lugares"
+        >Ver lugares <span aria-hidden="true">→</span></a
+      >
     </section>
   </div>
 </template>
@@ -84,22 +86,23 @@ import landscape from '@/assets/imagenes-paisajes/paisaje 2.jpg'
 <style scoped>
 .about-container {
   width: 100%;
-  max-width: 1100px;
+  max-width: var(--page-max);
   margin: 0 auto;
-  padding: 2rem 1.5rem 4rem;
-  color: #2c3e50;
+  padding: 1.5rem var(--page-gutter) 3rem;
+  color: var(--color-text);
 }
 
 .about-hero {
   position: relative;
   display: flex;
-  min-height: 390px;
+  min-height: 420px;
   align-items: center;
   overflow: hidden;
-  padding: clamp(2rem, 6vw, 4.5rem);
-  border-radius: 1rem;
+  padding: clamp(2rem, 6vw, 4.5rem) clamp(1.5rem, 6vw, 4.5rem) clamp(3.5rem, 7vw, 5rem);
+  border-radius: var(--radius-xl);
   background-position: center;
   background-size: cover;
+  box-shadow: var(--shadow-lg);
   color: #ffffff;
 }
 
@@ -109,97 +112,84 @@ import landscape from '@/assets/imagenes-paisajes/paisaje 2.jpg'
 
 .eyebrow {
   margin: 0 0 0.65rem;
-  color: #148278;
-  font-size: 0.8rem;
+  color: var(--color-primary);
+  font-size: var(--text-xs);
   font-weight: 700;
-  letter-spacing: 0.12em;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
 }
 
 .about-hero .eyebrow {
-  color: #a8eee2;
+  color: #a5e9f5;
 }
 
 .about-hero h1 {
   max-width: 600px;
   margin: 0 0 1rem;
-  font-size: clamp(2.2rem, 5vw, 3.5rem);
-  font-weight: 700;
-  line-height: 1.08;
+  color: #ffffff;
+  font-size: var(--text-hero);
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
 }
 
 .intro {
-  max-width: 620px;
-  margin: 0 0 1.5rem;
-  color: #f0f5f4;
-  font-size: 1.05rem;
+  max-width: 600px;
+  margin: 0 0 1.75rem;
+  color: rgb(255 255 255 / 90%);
+  font-size: var(--text-lg);
   line-height: 1.7;
 }
 
 .primary-link,
 .secondary-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.65rem;
-  border-radius: 0.5rem;
-  font-weight: 700;
-  text-decoration: none;
-  transition:
-    background-color 0.2s ease,
-    transform 0.2s ease;
-}
-
-.primary-link {
-  padding: 0.85rem 1.1rem;
-  background: #ffffff;
-  color: #124e49;
-}
-
-.primary-link:hover,
-.secondary-link:hover {
-  transform: translateY(-2px);
-}
-
-.primary-link:hover {
-  background: #e8f7f3;
+  min-height: 48px;
+  padding: 0.8rem 1.4rem;
+  font-size: var(--text-base);
 }
 
 .hero-note {
   position: absolute;
   right: 1.5rem;
   bottom: 1.25rem;
-  color: rgb(255 255 255 / 85%);
-  font-size: 0.8rem;
+  padding: 0.35rem 0.8rem;
+  border-radius: var(--radius-pill);
+  background: rgb(0 0 0 / 22%);
+  backdrop-filter: blur(6px);
+  color: rgb(255 255 255 / 92%);
+  font-size: var(--text-xs);
+  font-weight: 600;
 }
 
 .mission-section {
   display: grid;
   grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
-  gap: 2rem;
-  align-items: center;
-  padding: 4.5rem 1rem;
+  gap: 2rem 3rem;
+  align-items: start;
+  padding: clamp(3rem, 7vw, 4.5rem) 0.5rem;
 }
 
 .section-heading h2,
 .closing-banner h2 {
   margin: 0;
-  color: #1b2c37;
-  font-size: clamp(1.7rem, 3.3vw, 2.35rem);
-  font-weight: 700;
+  font-size: var(--text-2xl);
   line-height: 1.2;
 }
 
+/* line-height cómodo y sin recortes: la última palabra ("ritmo.") no se corta */
 .mission-copy,
 .section-heading > p:last-child {
   margin: 0;
-  color: #56636b;
-  font-size: 1.05rem;
-  line-height: 1.8;
+  padding-bottom: 0.15em;
+  overflow: visible;
+  color: var(--color-muted);
+  font-size: var(--text-lg);
+  line-height: 1.75;
 }
 
 .discovery-section {
   padding: 3rem 0;
-  border-top: 1px solid #e6ecee;
+  border-top: 1px solid var(--color-border);
 }
 
 .discovery-section .section-heading {
@@ -214,39 +204,45 @@ import landscape from '@/assets/imagenes-paisajes/paisaje 2.jpg'
 .feature-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 1rem;
+  gap: 1.25rem;
 }
 
 .feature-card {
-  padding: 1.5rem;
-  border: 1px solid #e3e9eb;
-  border-radius: 0.8rem;
-  background: #ffffff;
-  box-shadow: 0 8px 24px rgb(20 50 70 / 5%);
+  padding: 1.6rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-xs);
+  transition:
+    transform var(--transition-base),
+    box-shadow var(--transition-base);
+}
+
+.feature-card:hover {
+  box-shadow: var(--shadow-md);
+  transform: translateY(-3px);
 }
 
 .feature-icon {
   display: grid;
-  width: 2.75rem;
-  height: 2.75rem;
+  width: 2.9rem;
+  height: 2.9rem;
   place-items: center;
-  margin-bottom: 1.2rem;
-  border-radius: 0.75rem;
-  background: #e7f5f2;
-  color: #13776c;
-  font-size: 1.5rem;
+  margin-bottom: 1.1rem;
+  border-radius: var(--radius-md);
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
+  font-size: 1.45rem;
 }
 
 .feature-card h3 {
-  margin: 0 0 0.6rem;
-  color: #1b2c37;
-  font-size: 1.1rem;
-  font-weight: 700;
+  margin: 0 0 0.5rem;
+  font-size: var(--text-lg);
 }
 
 .feature-card p {
   margin: 0;
-  color: #56636b;
+  color: var(--color-muted);
   line-height: 1.65;
 }
 
@@ -255,10 +251,13 @@ import landscape from '@/assets/imagenes-paisajes/paisaje 2.jpg'
   align-items: center;
   justify-content: space-between;
   gap: 1.5rem;
-  margin-top: 2.5rem;
-  padding: 2rem;
-  border-radius: 0.9rem;
-  background: #eef6f5;
+  margin-top: 2rem;
+  padding: clamp(1.5rem, 4vw, 2.25rem);
+  border: 1px solid rgb(14 116 144 / 15%);
+  border-radius: var(--radius-xl);
+  background:
+    radial-gradient(ellipse at top right, rgb(240 138 60 / 14%), transparent 55%),
+    linear-gradient(135deg, var(--color-primary-soft), var(--color-surface));
 }
 
 .closing-banner .eyebrow {
@@ -267,29 +266,20 @@ import landscape from '@/assets/imagenes-paisajes/paisaje 2.jpg'
 
 .secondary-link {
   flex-shrink: 0;
-  padding: 0.85rem 1.1rem;
-  background: #12675e;
-  color: #ffffff;
 }
 
-.secondary-link:hover {
-  background: #0c514a;
-}
-
-@media (max-width: 700px) {
-  .about-container {
-    padding: 1.25rem 1rem 2.5rem;
-  }
-
+@media (max-width: 760px) {
   .about-hero {
-    min-height: 430px;
+    min-height: 440px;
     align-items: flex-start;
-    padding: 2rem 1.5rem 4rem;
+    padding: 2rem 1.5rem 4.5rem;
   }
 
   .hero-note {
     right: 1rem;
     bottom: 1rem;
+    left: 1rem;
+    text-align: center;
   }
 
   .mission-section {
@@ -305,7 +295,6 @@ import landscape from '@/assets/imagenes-paisajes/paisaje 2.jpg'
   .closing-banner {
     align-items: flex-start;
     flex-direction: column;
-    padding: 1.5rem;
   }
 }
 </style>

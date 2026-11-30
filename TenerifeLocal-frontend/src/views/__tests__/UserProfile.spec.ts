@@ -1,8 +1,15 @@
-import { mount } from '@vue/test-utils'
+import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia } from 'pinia'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import api from '@/api'
 import { useUsuarioStore } from '@/stores/usuario'
 import UserProfile from '../UserProfile.vue'
+
+vi.mock('@/api', () => ({
+  default: {
+    put: vi.fn<(...args: unknown[]) => Promise<unknown>>(),
+  },
+}))
 
 describe('UserProfile', () => {
   beforeEach(() => {
@@ -68,5 +75,49 @@ describe('UserProfile', () => {
 
     expect(wrapper.text()).toContain('Inicia sesión para consultar los datos de tu cuenta.')
     expect(wrapper.get('router-link-stub').attributes('to')).toBe('/login')
+  })
+
+  it('shows the account type as an informative badge, separate from the logout action', () => {
+    const pinia = createPinia()
+    useUsuarioStore(pinia).iniciarSesion('test-token', {
+      id: 'user-123',
+      nombre: 'Ana Pérez',
+      email: 'ana@example.com',
+      rol: 'user',
+      perfilViajero: null,
+    })
+    const wrapper = mount(UserProfile, { global: { plugins: [pinia] } })
+
+    expect(wrapper.get('.identity-card .account-badge').text()).toContain('Cuenta personal')
+    expect(wrapper.get('.account-badge').element.tagName).toBe('SPAN')
+    expect(wrapper.get('.account-actions').findAll('button')).toHaveLength(1)
+    expect(wrapper.find('.account-actions .account-badge').exists()).toBe(false)
+  })
+
+  it('confirms visually when the travel preferences are saved', async () => {
+    const pinia = createPinia()
+    const usuarioStore = useUsuarioStore(pinia)
+    const usuario = {
+      id: 'user-123',
+      nombre: 'Ana Pérez',
+      email: 'ana@example.com',
+      rol: 'user' as const,
+      perfilViajero: { gustos: ['Montaña'] },
+    }
+    usuarioStore.iniciarSesion('test-token', usuario)
+    vi.mocked(api.put).mockResolvedValue({
+      data: { ...usuario, perfilViajero: { gustos: ['Montaña', 'Relax'] } },
+    })
+    const wrapper = mount(UserProfile, { global: { plugins: [pinia] } })
+
+    await wrapper.get('.btn-editar').trigger('click')
+    await wrapper.get('.btn-guardar').trigger('click')
+    await flushPromises()
+
+    const banner = wrapper.get('.feedback-exito')
+    expect(banner.attributes('role')).toBe('status')
+    expect(banner.text()).toContain('¡Gustos guardados!')
+    expect(wrapper.get('.traveler-card').classes()).toContain('recien-guardado')
+    expect(wrapper.text()).toContain('Relax')
   })
 })

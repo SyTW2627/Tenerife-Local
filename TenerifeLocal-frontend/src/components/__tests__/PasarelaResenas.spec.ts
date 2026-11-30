@@ -3,6 +3,8 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import PasarelaResenas from '../PasarelaResenas.vue'
 
+const routerLinkStub = { props: ['to'], template: '<a :href="to"><slot /></a>' }
+
 const { get } = vi.hoisted(() => ({ get: vi.fn() }))
 
 vi.mock('@/api', () => ({ default: { get } }))
@@ -62,7 +64,7 @@ describe('PasarelaResenas', () => {
       { referenciaId: 'lugar-4', promedio: 4.2, total: 6 },
     ])
 
-    const wrapper = mount(PasarelaResenas)
+    const wrapper = mount(PasarelaResenas, { global: { stubs: { RouterLink: routerLinkStub } } })
     await flushPromises()
 
     expect(wrapper.get('h3').text()).toBe('Anaga')
@@ -72,11 +74,26 @@ describe('PasarelaResenas', () => {
     expect(wrapper.findAll('.indicadores button')).toHaveLength(3)
   })
 
+  it('enlaza la tarjeta actual del carrusel con la ficha del lugar', async () => {
+    respuestaApi([
+      { referenciaId: 'lugar-1', promedio: 4.1, total: 10 },
+      { referenciaId: 'lugar-2', promedio: 4.9, total: 2 },
+      { referenciaId: 'lugar-3', promedio: 4.7, total: 5 },
+    ])
+
+    const wrapper = mount(PasarelaResenas, { global: { stubs: { RouterLink: routerLinkStub } } })
+    await flushPromises()
+
+    expect(wrapper.get('.lugar-card a.ver-lugar').attributes('href')).toBe('/lugares/lugar-2')
+    await wrapper.get('[aria-label="Siguiente lugar"]').trigger('click')
+    expect(wrapper.get('.lugar-card a.ver-lugar').attributes('href')).toBe('/lugares/lugar-3')
+  })
+
   it('elige tres lugares aleatorios cuando hay menos de tres reseñados', async () => {
     respuestaApi([{ referenciaId: 'lugar-2', promedio: 4.9, total: 2 }])
     vi.spyOn(Math, 'random').mockReturnValue(0)
 
-    const wrapper = mount(PasarelaResenas)
+    const wrapper = mount(PasarelaResenas, { global: { stubs: { RouterLink: routerLinkStub } } })
     await flushPromises()
 
     expect(wrapper.get('#pasarela-titulo').text()).toBe('Lugares para descubrir')

@@ -34,7 +34,7 @@ function montarPasarela() {
   return mount(PasarelaEventos, {
     global: {
       plugins: [createPinia()],
-      stubs: { RouterLink: { template: '<a><slot /></a>' } },
+      stubs: { RouterLink: { props: ['to'], template: '<a :href="to"><slot /></a>' } },
     },
   })
 }
@@ -66,5 +66,18 @@ describe('PasarelaEventos', () => {
 
     expect(wrapper.text()).toContain('No hay eventos próximos por el momento.')
     expect(wrapper.find('.pasarela-eventos__tarjeta').exists()).toBe(false)
+  })
+
+  it('enlaza el evento mostrado con su página de detalle', async () => {
+    const wrapper = montarPasarela()
+    await flushPromises()
+
+    expect(wrapper.get('.pasarela-eventos__tarjeta a[href="/eventos/evento-uno"]').text()).toContain(
+      'Ver evento',
+    )
+    await wrapper.get('[aria-label="Siguiente evento"]').trigger('click')
+    expect(wrapper.find('.pasarela-eventos__tarjeta a[href="/eventos/evento-dos"]').exists()).toBe(
+      true,
+    )
   })
 })

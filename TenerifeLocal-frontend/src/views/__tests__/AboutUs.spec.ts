@@ -6,7 +6,7 @@ describe('AboutUs', () => {
   it('renders the about heading and introduction', () => {
     const wrapper = mount(AboutUs)
 
-    expect(wrapper.get('h1').text()).toBe('Conectandote con el corazon de la isla')
+    expect(wrapper.get('h1').text()).toBe('Conectándote con el corazón de la isla')
     expect(wrapper.get('.intro').text()).toContain(
       'Somos un apasionado equipo de locales dedicados a mostrar a viajeros y viajeras',
     )
