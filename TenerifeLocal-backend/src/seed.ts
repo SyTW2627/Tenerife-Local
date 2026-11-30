@@ -1,72 +1,103 @@
 import mongoose from 'mongoose';
 import dotenv from 'dotenv';
 import { Lugar } from './models/lugar.model';
+import { Evento } from './models/evento.model';
+import { LUGARES_SEED } from './seeds/lugares.data';
+import { EVENTOS_SEED } from './seeds/eventos.data';
 
 dotenv.config();
 
 const DATABASE_URI = process.env.DATABASE_URI;
 
 if (!DATABASE_URI) {
-  console.error("Error: No se ha definido DATABASE_URI en el archivo .env");
+  console.error('Error: No se ha definido DATABASE_URI en el archivo .env');
   process.exit(1);
 }
 
-const seedLugares = async () => {
+const modoReset = process.argv.includes('--reset');
+
+const ejecutarSeed = async () => {
   try {
     await mongoose.connect(DATABASE_URI);
-    console.log('Conectado a la base de datos para inserción...');
+    console.log('Conectado a MongoDB para ejecutar la inyección de datos...');
 
-    // Limpiar la colección antes de insertar
-    await Lugar.deleteMany({});
-    console.log('Colección de lugares limpiada.');
+    if (modoReset) {
+      await Evento.deleteMany({});
+      await Lugar.deleteMany({});
+      console.log('Modo --reset: colecciones de lugares y eventos limpiadas.');
+    }
 
-    // Insertar los lugares del mockup del anteproyecto CON SUS CATEGORÍAS
-    const lugares = [
-      {
-        nombre: 'P.N. del Teide',
-        descripcion: 'El pico más alto de España y patrimonio de la humanidad.',
-        etiquetaVisual: 'rojo',
-        categorias: ['Naturaleza', 'Montaña', 'Senderismo'],
-        datosLogisticos: { tiempoEstimadoVisita: 240 }
-      },
-      {
-        nombre: 'Parque Rural de Anaga',
-        descripcion: 'Bosque de laurisilva milenario y senderos mágicos.',
-        etiquetaVisual: 'turquesa',
-        categorias: ['Naturaleza', 'Senderismo', 'Relax'],
-        datosLogisticos: { tiempoEstimadoVisita: 180 }
-      },
-      {
-        nombre: 'Ocio Temático',
-        descripcion: 'Siam Park y Loro Parque, diversión garantizada todo el año.',
-        etiquetaVisual: 'rojo',
-        categorias: ['Ocio', 'Familia', 'Diversión'],
-        datosLogisticos: { tiempoEstimadoVisita: 360 }
-      },
-      {
-        nombre: 'Caserío de Taganana',
-        descripcion: 'Arquitectura tradicional e historia frente al Océano Atlántico.',
-        etiquetaVisual: 'turquesa',
-        categorias: ['Cultura', 'Historia', 'Pueblos'],
-        datosLogisticos: { tiempoEstimadoVisita: 120 }
-      },
-      {
-        nombre: 'Charcos Volcánicos',
-        descripcion: 'Piscinas naturales moldeadas por la lava y el mar.',
-        etiquetaVisual: 'turquesa',
-        categorias: ['Mar', 'Naturaleza', 'Relax'],
-        datosLogisticos: { tiempoEstimadoVisita: 90 }
+    // 1. Insertar o actualizar LUGARES y guardar mapa nombre -> _id
+    const mapaLugares = new Map<string, mongoose.Types.ObjectId>();
+    let lugaresInsertados = 0;
+    let lugaresActualizados = 0;
+
+    for (const lugarData of LUGARES_SEED) {
+      const existente = await Lugar.findOne({ nombre: lugarData.nombre });
+
+      const doc = await Lugar.findOneAndUpdate(
+        { nombre: lugarData.nombre },
+        {
+          $set: {
+            ...lugarData,
+            estado: 'aprobado'
+          }
+        },
+        { upsert: true, new: true, runValidators: true }
+      );
+
+      mapaLugares.set(lugarData.nombre, doc._id as mongoose.Types.ObjectId);
+      if (existente) lugaresActualizados++;
+      else lugaresInsertados++;
+    }
+
+    console.log(
+      `Lugares procesados: ${LUGARES_SEED.length} (${lugaresInsertados} nuevos, ${lugaresActualizados} actualizados).`
+    );
+
+    // 2. Insertar o actualizar EVENTOS enlazados con su lugarReferencia
+    let eventosInsertados = 0;
+    let eventosActualizados = 0;
+
+    for (const eventoData of EVENTOS_SEED) {
+      const lugarId = mapaLugares.get(eventoData.lugarNombre);
+      if (!lugarId) {
+        throw new Error(
+          `No se encontró el lugar "${eventoData.lugarNombre}" para el evento "${eventoData.titulo}". Revisa que coincida exactamente con lugares.data.ts.`
+        );
       }
-    ];
 
-    await Lugar.insertMany(lugares);
-    console.log('¡Destinos insertados correctamente en la base de datos!');
+      const existente = await Evento.findOne({ titulo: eventoData.titulo });
 
+      await Evento.findOneAndUpdate(
+        { titulo: eventoData.titulo },
+        {
+          $set: {
+            titulo: eventoData.titulo,
+            descripcion: eventoData.descripcion,
+            tipo: eventoData.tipo,
+            fechaInicio: new Date(`${eventoData.fechaInicio}T00:00:00.000Z`),
+            fechaFin: new Date(`${eventoData.fechaFin}T23:59:59.000Z`),
+            lugarReferencia: lugarId,
+            estado: 'aprobado'
+          }
+        },
+        { upsert: true, new: true, runValidators: true }
+      );
+
+      if (existente) eventosActualizados++;
+      else eventosInsertados++;
+    }
+
+    console.log(
+      `Eventos procesados: ${EVENTOS_SEED.length} (${eventosInsertados} nuevos, ${eventosActualizados} actualizados).`
+    );
+    console.log('Inyección completada con éxito.');
     process.exit(0);
   } catch (error) {
-    console.error('Error insertando los datos:', error);
+    console.error('Error ejecutando el seed:', error);
     process.exit(1);
   }
 };
 
-seedLugares();
+ejecutarSeed();
