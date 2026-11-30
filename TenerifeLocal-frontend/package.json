@@ -16,7 +16,8 @@
     "format": "prettier --write --experimental-cli src/",
     "test:e2e": "playwright test",
     "test:e2e:headed": "playwright test --headed",
-    "test:e2e:ui": "playwright test --ui"
+    "test:e2e:ui": "playwright test --ui",
+    "coverage": "vitest run --coverage --coverage.include=\"src/**/*.{ts,vue}\""
   },
   "dependencies": {
     "axios": "^1.21.0",
@@ -30,6 +31,7 @@
     "@types/jsdom": "^30.0.0",
     "@types/node": "^24.13.4",
     "@vitejs/plugin-vue": "^6.0.8",
+    "@vitest/coverage-v8": "^4.1.12",
     "@vitest/eslint-plugin": "^1.6.27",
     "@vue/eslint-config-typescript": "^14.9.0",
     "@vue/test-utils": "^2.5.0",
