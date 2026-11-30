@@ -198,6 +198,8 @@ watch(() => usuarioStore.usuario, cargarRecomendados, { immediate: true })
             <option value="festividad">Festividad</option>
             <option value="actividad cultural">Actividad cultural</option>
             <option value="evento local">Evento local</option>
+            <option value="evento deportivo">Evento deportivo</option>
+            <option value="gastronomía">Gastronomía</option>
           </select>
         </div>
 

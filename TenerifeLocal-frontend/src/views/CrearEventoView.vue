@@ -10,7 +10,7 @@ interface LugarSimple {
 }
 
 const titulo = ref('')
-const tipo = ref<'festividad' | 'actividad cultural' | 'evento local'>('evento local')
+const tipo = ref<'festividad' | 'actividad cultural' | 'evento local' | 'evento deportivo' | 'gastronomía'>('evento local')
 const fechaInicio = ref('')
 const fechaFin = ref('')
 const lugarReferencia = ref('')
@@ -95,6 +95,8 @@ async function enviarEvento() {
             <option value="festividad">Festividad</option>
             <option value="actividad cultural">Actividad cultural</option>
             <option value="evento local">Evento local</option>
+            <option value="evento deportivo">Evento deportivo</option>
+            <option value="gastronomía">Gastronomía</option>
           </select>
         </div>
 

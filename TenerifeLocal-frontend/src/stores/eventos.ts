@@ -2,7 +2,7 @@ import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import api from '@/api'
 
-export type TipoEvento = 'festividad' | 'actividad cultural' | 'evento local'
+export type TipoEvento = 'festividad' | 'actividad cultural' | 'evento local' | 'evento deportivo' | 'gastronomía'
 export type PeriodoEvento = 'todos' | 'proximos' | 'pasados'
 
 export interface Evento {

@@ -17,7 +17,7 @@ interface EventoDetalle {
   _id: string
   titulo: string
   descripcion?: string
-  tipo?: 'festividad' | 'actividad cultural' | 'evento local'
+  tipo?: 'festividad' | 'actividad cultural' | 'evento local' | 'evento deportivo' | 'gastronomía'
   fechaInicio: string
   fechaFin: string
   lugarReferencia?: LugarAsociado | string | null
