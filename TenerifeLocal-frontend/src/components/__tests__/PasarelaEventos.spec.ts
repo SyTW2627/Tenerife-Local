@@ -58,6 +58,21 @@ describe('PasarelaEventos', () => {
     expect(wrapper.text()).toContain('La Laguna')
   })
 
+  it('presenta la fecha de inicio como calendario y un contador de posición', async () => {
+    const wrapper = montarPasarela()
+    await flushPromises()
+
+    const calendario = wrapper.get('.pasarela-eventos__calendario')
+    expect(calendario.get('.calendario-dia').text()).toBe('10')
+    expect(calendario.get('.calendario-mes').text()).toContain('mayo')
+    expect(wrapper.get('.contador').text()).toContain('01')
+
+    await wrapper.get('[aria-label="Siguiente evento"]').trigger('click')
+    expect(wrapper.get('.calendario-dia').text()).toBe('10')
+    expect(wrapper.get('.calendario-mes').text()).toContain('junio')
+    expect(wrapper.get('.contador').text()).toContain('02')
+  })
+
   it('indica cuando no hay eventos próximos', async () => {
     get.mockResolvedValue({ data: [eventos[0]] })
 
@@ -72,9 +87,9 @@ describe('PasarelaEventos', () => {
     const wrapper = montarPasarela()
     await flushPromises()
 
-    expect(wrapper.get('.pasarela-eventos__tarjeta a[href="/eventos/evento-uno"]').text()).toContain(
-      'Ver evento',
-    )
+    expect(
+      wrapper.get('.pasarela-eventos__tarjeta a[href="/eventos/evento-uno"]').text(),
+    ).toContain('Ver evento')
     await wrapper.get('[aria-label="Siguiente evento"]').trigger('click')
     expect(wrapper.find('.pasarela-eventos__tarjeta a[href="/eventos/evento-dos"]').exists()).toBe(
       true,

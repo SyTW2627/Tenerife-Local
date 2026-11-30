@@ -1,12 +1,27 @@
 <!-- Header component-->
 <script setup lang="ts">
-import { ref, watch } from 'vue'
+import { onMounted, onUnmounted, ref, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import { useUsuarioStore } from '@/stores/usuario'
 
 const usuarioStore = useUsuarioStore()
 const route = useRoute()
 const menuAbierto = ref(false)
+const conScroll = ref(false)
+
+// La cabecera gana sombra y opacidad cuando el contenido pasa por debajo
+function actualizarScroll() {
+  conScroll.value = window.scrollY > 8
+}
+
+onMounted(() => {
+  actualizarScroll()
+  window.addEventListener('scroll', actualizarScroll, { passive: true })
+})
+
+onUnmounted(() => {
+  window.removeEventListener('scroll', actualizarScroll)
+})
 
 interface NavItem {
   name: string
@@ -30,7 +45,7 @@ watch(
 </script>
 
 <template>
-  <header class="app-header">
+  <header class="app-header" :class="{ 'is-scrolled': conScroll || menuAbierto }">
     <div class="header-inner">
       <RouterLink to="/" class="logo">
         <img src="/tenlocal.svg" alt="TenerifeLocal logo" class="logo-icon" />
@@ -70,9 +85,19 @@ watch(
   top: 0;
   z-index: 50;
   width: 100%;
-  border-bottom: 1px solid rgb(226 232 236 / 80%);
-  background: rgb(255 255 255 / 86%);
-  backdrop-filter: saturate(180%) blur(14px);
+  border-bottom: 1px solid transparent;
+  background: rgb(247 244 238 / 72%);
+  backdrop-filter: saturate(170%) blur(16px);
+  transition:
+    background-color var(--transition-base),
+    border-color var(--transition-base),
+    box-shadow var(--transition-base);
+}
+
+.app-header.is-scrolled {
+  border-bottom-color: var(--color-border);
+  background: rgb(255 255 255 / 88%);
+  box-shadow: 0 10px 30px -22px rgb(12 26 33 / 45%);
 }
 
 .header-inner {
@@ -100,61 +125,91 @@ watch(
 }
 
 .logo-icon {
-  width: 42px;
-  height: 42px;
+  width: 40px;
+  height: 40px;
   object-fit: contain;
-  transition: transform var(--transition-base);
+  transition: transform var(--transition-slow);
 }
 
 .logo:hover .logo-icon {
-  transform: rotate(-6deg) scale(1.05);
+  transform: rotate(-8deg) scale(1.06);
 }
 
 .logo-text {
   font-family: var(--font-display);
-  font-size: 1.3rem;
-  font-weight: 700;
-  letter-spacing: -0.02em;
+  font-size: 1.4rem;
+  font-weight: 600;
+  letter-spacing: -0.025em;
 }
 
 .nav-links {
   display: flex;
   align-items: center;
-  gap: 0.25rem;
+  gap: 0.35rem;
 }
 
+/* Enlaces de texto con subrayado que crece desde la izquierda */
 .nav-link {
-  padding: 0.5rem 0.85rem;
-  border-radius: var(--radius-pill);
+  position: relative;
+  padding: 0.55rem 0.75rem;
   color: var(--color-muted);
   font-size: var(--text-sm);
   font-weight: 600;
   text-decoration: none;
-  transition:
-    background-color var(--transition-fast),
-    color var(--transition-fast);
+  transition: color var(--transition-fast);
+}
+
+.nav-link:not(.nav-cta)::after {
+  content: '';
+  position: absolute;
+  right: 0.75rem;
+  bottom: 0.3rem;
+  left: 0.75rem;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--color-accent);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform var(--transition-base);
 }
 
 .nav-link:hover {
-  background: var(--color-surface-muted);
   color: var(--color-ink);
 }
 
-.nav-link.router-link-exact-active {
-  background: var(--color-primary-soft);
-  color: var(--color-primary-hover);
+.nav-link:not(.nav-cta):hover::after {
+  transform: scaleX(0.5);
+}
+
+.nav-link.router-link-active:not(.nav-cta):not([href='/']),
+.nav-link.router-link-exact-active:not(.nav-cta) {
+  color: var(--color-ink);
+}
+
+.nav-link.router-link-active:not(.nav-cta):not([href='/'])::after,
+.nav-link.router-link-exact-active:not(.nav-cta)::after {
+  transform: scaleX(1);
 }
 
 .nav-cta {
-  margin-left: 0.5rem;
+  margin-left: 0.6rem;
+  padding: 0.6rem 1.15rem;
+  border-radius: var(--radius-pill);
   background: var(--color-primary);
   color: var(--color-on-primary);
+  transition:
+    background-color var(--transition-fast),
+    transform var(--transition-fast);
 }
 
 .nav-cta:hover,
 .nav-cta.router-link-exact-active {
   background: var(--color-primary-hover);
   color: var(--color-on-primary);
+}
+
+.nav-cta:active {
+  transform: scale(0.97);
 }
 
 .menu-toggle {
@@ -164,9 +219,9 @@ watch(
   gap: 4px;
   width: 44px;
   height: 44px;
-  padding: 0 11px;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
+  padding: 0 12px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-pill);
   background: var(--color-surface);
   cursor: pointer;
 }
@@ -206,26 +261,63 @@ watch(
     display: none;
     flex-direction: column;
     align-items: stretch;
-    gap: 0.25rem;
-    padding: 0.75rem var(--page-gutter) 1rem;
+    gap: 0.15rem;
+    padding: 0.75rem var(--page-gutter) 1.25rem;
     border-bottom: 1px solid var(--color-border);
     background: var(--color-surface);
-    box-shadow: var(--shadow-md);
+    box-shadow: var(--shadow-lg);
   }
 
   .nav-links.is-open {
     display: flex;
-    animation: fade-up 200ms var(--ease-out) both;
+  }
+
+  /* Entrada escalonada de los enlaces del menú móvil */
+  .nav-links.is-open .nav-link {
+    animation: fade-up 260ms var(--ease-out) both;
+  }
+
+  .nav-links.is-open .nav-link:nth-child(2) {
+    animation-delay: 30ms;
+  }
+  .nav-links.is-open .nav-link:nth-child(3) {
+    animation-delay: 60ms;
+  }
+  .nav-links.is-open .nav-link:nth-child(4) {
+    animation-delay: 90ms;
+  }
+  .nav-links.is-open .nav-link:nth-child(5) {
+    animation-delay: 120ms;
+  }
+  .nav-links.is-open .nav-link:nth-child(6) {
+    animation-delay: 150ms;
   }
 
   .nav-link {
-    padding: 0.75rem 1rem;
-    border-radius: var(--radius-md);
-    font-size: var(--text-base);
+    padding: 0.85rem 0.25rem;
+    border-bottom: 1px solid var(--color-border);
+    color: var(--color-ink);
+    font-family: var(--font-display);
+    font-size: 1.35rem;
+    font-weight: 500;
+  }
+
+  .nav-link:not(.nav-cta)::after {
+    display: none;
+  }
+
+  .nav-link.router-link-active:not(.nav-cta):not([href='/']),
+  .nav-link.router-link-exact-active:not(.nav-cta) {
+    color: var(--color-primary);
   }
 
   .nav-cta {
-    margin: 0.35rem 0 0;
+    margin: 0.85rem 0 0;
+    padding: 0.85rem 1rem;
+    border-bottom: 0;
+    font-family: var(--font-sans);
+    font-size: var(--text-base);
+    font-weight: 700;
     text-align: center;
   }
 }

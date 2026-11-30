@@ -91,6 +91,10 @@ describe('RutasView', () => {
     await flushPromises()
 
     expect(wrapper.text()).toContain(ruta.titulo)
+    // Portada con el número de días y pie con el total de paradas (dato, no botón)
+    expect(wrapper.get('.route-cover-dias').text()).toBe(String(ruta.dias.length))
+    const paradas = ruta.dias.reduce((total, dia) => total + dia.actividades.length, 0)
+    expect(wrapper.get('.route-days').text()).toContain(String(paradas))
     await wrapper.get('.route-card a').trigger('click')
     await flushPromises()
     expect(router.currentRoute.value).toMatchObject({

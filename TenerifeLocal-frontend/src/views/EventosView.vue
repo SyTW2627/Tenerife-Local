@@ -49,6 +49,15 @@ function formatearFecha(fecha: string) {
   }).format(fechaEvento)
 }
 
+// Día y mes para la portada tipo calendario de cada tarjeta
+function partesFecha(fecha: string) {
+  const d = new Date(fecha)
+  if (Number.isNaN(d.getTime())) return null
+  const formato = (opciones: Intl.DateTimeFormatOptions) =>
+    new Intl.DateTimeFormat('es-ES', { ...opciones, timeZone: 'UTC' }).format(d)
+  return { dia: formato({ day: '2-digit' }), mes: formato({ month: 'short', year: 'numeric' }) }
+}
+
 function nombreLugar(lugar: string | { _id: string; nombre: string } | null | undefined) {
   return typeof lugar === 'object' && lugar !== null ? lugar.nombre : 'Lugar por confirmar'
 }
@@ -96,9 +105,13 @@ watch(() => usuarioStore.usuario, cargarRecomendados, { immediate: true })
   <section class="eventos-page listado-page">
     <header class="page-heading">
       <div>
-        <p class="eyebrow">Descubre Tenerife</p>
+        <p class="eyebrow">
+          <span class="section-index" aria-hidden="true">Agenda</span> Descubre Tenerife
+        </p>
         <h1>Eventos</h1>
-        <p class="page-subtitle">Encuentra festividades, actividades culturales y eventos locales.</p>
+        <p class="page-subtitle">
+          Encuentra festividades, actividades culturales y eventos locales.
+        </p>
       </div>
 
       <div v-if="usuarioStore.usuario" class="heading-actions">
@@ -127,10 +140,7 @@ watch(() => usuarioStore.usuario, cargarRecomendados, { immediate: true })
       <ul class="recomendados-grid">
         <li v-for="rec in recomendados" :key="rec._id" class="rec-card">
           <div class="rec-top">
-            <span
-              class="afinidad-badge"
-              :class="{ 'badge-proximo': rec.afinidad <= 0 }"
-            >
+            <span class="afinidad-badge" :class="{ 'badge-proximo': rec.afinidad <= 0 }">
               {{ rec.afinidad > 0 ? `${rec.afinidad}% compatible` : 'Próximo evento' }}
             </span>
             <span v-if="rec.tipo" class="event-tag">{{ rec.tipo }}</span>
@@ -150,9 +160,7 @@ watch(() => usuarioStore.usuario, cargarRecomendados, { immediate: true })
             <span v-if="rec.promedioValoracion" class="rec-rating">
               ★ {{ rec.promedioValoracion.toFixed(1) }}
             </span>
-            <RouterLink :to="`/eventos/${rec._id}`" class="rec-link">
-              Ver detalles →
-            </RouterLink>
+            <RouterLink :to="`/eventos/${rec._id}`" class="rec-link"> Ver detalles → </RouterLink>
           </div>
         </li>
       </ul>
@@ -175,12 +183,7 @@ watch(() => usuarioStore.usuario, cargarRecomendados, { immediate: true })
         >
           Filtros <span class="icono-flecha">{{ mostrarFiltros ? '▲' : '▼' }}</span>
         </button>
-        <button
-          v-if="hayFiltrosActivos"
-          type="button"
-          class="btn-limpiar"
-          @click="limpiarFiltros"
-        >
+        <button v-if="hayFiltrosActivos" type="button" class="btn-limpiar" @click="limpiarFiltros">
           ✕ Limpiar filtros
         </button>
       </div>
@@ -217,7 +220,12 @@ watch(() => usuarioStore.usuario, cargarRecomendados, { immediate: true })
     </div>
     <!-- FIN DEL BUSCADOR -->
 
-    <SkeletonLoader v-if="eventosStore.cargando" variant="cards" :count="6" label="Cargando eventos..." />
+    <SkeletonLoader
+      v-if="eventosStore.cargando"
+      variant="cards"
+      :count="6"
+      label="Cargando eventos..."
+    />
 
     <div v-else-if="eventosStore.error" class="status-message error-message" role="alert">
       <p>No se pudieron cargar los eventos: {{ eventosStore.error }}</p>
@@ -230,47 +238,57 @@ watch(() => usuarioStore.usuario, cargarRecomendados, { immediate: true })
 
     <ul v-else class="places-grid">
       <li
-        v-for="evento in eventosStore.eventos"
+        v-for="(evento, indice) in eventosStore.eventos"
         :key="evento._id"
         class="place-card"
         :class="{ 'evento-pasado': esEventoPasado(evento.fechaFin) }"
+        :style="{ '--i': Math.min(indice, 8) }"
       >
-        <div class="card-heading">
+        <div class="card-cover cover-evento" aria-hidden="true">
+          <span class="contour" />
+          <span v-if="partesFecha(evento.fechaInicio)" class="cover-fecha">
+            <span class="cover-dia">{{ partesFecha(evento.fechaInicio)!.dia }}</span>
+            <span class="cover-mes">{{ partesFecha(evento.fechaInicio)!.mes }}</span>
+          </span>
+        </div>
+        <div class="card-badges card-tag">
+          <span v-if="esEventoPasado(evento.fechaFin)" class="estado-pasado-tag">Finalizado</span>
+          <span v-if="evento.tipo" class="event-tag">{{ evento.tipo }}</span>
+        </div>
+
+        <div class="card-body">
           <h2>
             <RouterLink :to="`/eventos/${evento._id}`" class="event-title-link">
               {{ evento.titulo }}
             </RouterLink>
           </h2>
-          <div class="card-badges">
-            <span v-if="esEventoPasado(evento.fechaFin)" class="estado-pasado-tag">
-              Finalizado
-            </span>
-            <span v-if="evento.tipo" class="event-tag">{{ evento.tipo }}</span>
+          <dl class="logistics">
+            <div>
+              <dt>Fecha</dt>
+              <dd>
+                {{ formatearFecha(evento.fechaInicio) }}
+                <template
+                  v-if="formatearFecha(evento.fechaInicio) !== formatearFecha(evento.fechaFin)"
+                >
+                  – {{ formatearFecha(evento.fechaFin) }}
+                </template>
+              </dd>
+            </div>
+            <div>
+              <dt>Lugar</dt>
+              <dd>{{ nombreLugar(evento.lugarReferencia) }}</dd>
+            </div>
+          </dl>
+          <!-- Resumen compacto: el componente completo de reseñas vive en el detalle -->
+          <div class="card-footer">
+            <ValoracionResumen
+              :promedio="evento.promedioValoracion"
+              :total="evento.cantidadResenas"
+            />
+            <RouterLink :to="`/eventos/${evento._id}`" class="event-detail-link">
+              Ver detalles del evento <span aria-hidden="true">→</span>
+            </RouterLink>
           </div>
-        </div>
-        <dl class="logistics">
-          <div>
-            <dt>Fecha</dt>
-            <dd>
-              {{ formatearFecha(evento.fechaInicio) }}
-              <template
-                v-if="formatearFecha(evento.fechaInicio) !== formatearFecha(evento.fechaFin)"
-              >
-                – {{ formatearFecha(evento.fechaFin) }}
-              </template>
-            </dd>
-          </div>
-          <div>
-            <dt>Lugar</dt>
-            <dd>{{ nombreLugar(evento.lugarReferencia) }}</dd>
-          </div>
-        </dl>
-        <!-- Resumen compacto: el componente completo de reseñas vive en el detalle -->
-        <div class="card-footer">
-          <ValoracionResumen :promedio="evento.promedioValoracion" :total="evento.cantidadResenas" />
-          <RouterLink :to="`/eventos/${evento._id}`" class="event-detail-link">
-            Ver detalles del evento <span aria-hidden="true">→</span>
-          </RouterLink>
         </div>
       </li>
     </ul>
@@ -302,11 +320,56 @@ watch(() => usuarioStore.usuario, cargarRecomendados, { immediate: true })
   gap: 0.4rem;
 }
 
+.cover-evento {
+  display: flex;
+  align-items: flex-end;
+  padding: 0 1.25rem 0.9rem;
+  background:
+    radial-gradient(ellipse at 90% 0%, rgb(226 89 43 / 32%), transparent 60%),
+    linear-gradient(150deg, var(--color-primary), var(--color-night));
+  color: rgb(255 255 255 / 9%);
+}
+
+.cover-fecha {
+  position: relative;
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  color: #ffffff;
+}
+
+.cover-dia {
+  font-family: var(--font-display);
+  font-size: 3.4rem;
+  line-height: 0.9;
+  letter-spacing: -0.04em;
+}
+
+.cover-mes {
+  color: rgb(255 255 255 / 82%);
+  font-family: var(--font-display);
+  font-size: 1.1rem;
+  font-style: italic;
+}
+
+.card-tag {
+  right: 0.9rem;
+}
+
+.card-badges.card-tag {
+  justify-content: flex-start;
+}
+
 .place-card.evento-pasado {
   background: var(--color-surface-muted);
 }
 
-.place-card.evento-pasado .card-heading h2,
+.place-card.evento-pasado .cover-evento {
+  filter: grayscale(1);
+  opacity: 0.7;
+}
+
+.place-card.evento-pasado .card-body h2,
 .place-card.evento-pasado .logistics dd {
   color: var(--color-muted);
 }

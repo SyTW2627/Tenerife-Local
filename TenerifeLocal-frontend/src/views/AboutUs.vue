@@ -1,18 +1,33 @@
 <script setup lang="ts">
 import landscape from '@/assets/imagenes-paisajes/paisaje 2.jpg'
+
+const ideas = [
+  {
+    titulo: 'Busca lo que te apetece',
+    texto:
+      'Encuentra lugares por nombre y explora distintas categorías, desde playas hasta cultura.',
+  },
+  {
+    titulo: 'Combina clásicos y sorpresas',
+    texto:
+      'Alterna los imprescindibles de la isla con joyas locales para crear un viaje con contrastes.',
+  },
+  {
+    titulo: 'Déjate guiar por tus gustos',
+    texto:
+      'Con tu perfil, puedes filtrar los lugares para acercarte a las experiencias que más te gustan.',
+  },
+]
 </script>
 
 <template>
   <div class="about-container">
-    <header
-      class="about-hero"
-      :style="{
-        backgroundImage: `linear-gradient(90deg, rgb(15 31 37 / 78%), rgb(15 31 37 / 24%)), url('${landscape}')`,
-      }"
-    >
+    <header class="about-hero">
+      <img :src="landscape" alt="" class="hero-media" />
+      <span class="hero-scrim" aria-hidden="true" />
       <div class="hero-copy">
-        <p class="eyebrow">Tenerife, más allá de lo esperado</p>
-        <h1>Conectándote con el corazón de la isla</h1>
+        <p class="eyebrow hero-eyebrow">Tenerife, más allá de lo esperado</p>
+        <h1>Conectándote con el <em>corazón</em> de la isla</h1>
         <p class="intro">
           Somos un apasionado equipo de locales dedicados a mostrar a viajeros y viajeras sitios que
           son menos conocidos pero que contienen vistas hermosas y actividades divertidas para
@@ -22,13 +37,13 @@ import landscape from '@/assets/imagenes-paisajes/paisaje 2.jpg'
           >Empieza a explorar <span aria-hidden="true">→</span></a
         >
       </div>
-      <span class="hero-note">Una isla. Miles de maneras de vivirla.</span>
+      <span class="hero-note" aria-hidden="true">Una isla. Miles de maneras de vivirla.</span>
     </header>
 
-    <section class="mission-section" aria-labelledby="mission-heading">
+    <section class="mission-section reveal" aria-labelledby="mission-heading">
       <div class="section-heading">
-        <p class="eyebrow">Nuestra idea</p>
-        <h2 id="mission-heading">Viajar con curiosidad cambia el camino</h2>
+        <p class="eyebrow"><span class="section-index" aria-hidden="true">01</span> Nuestra idea</p>
+        <h2 id="mission-heading">Viajar con curiosidad <em>cambia el camino</em></h2>
       </div>
       <p class="mission-copy">
         Tenerife tiene mucho que contar, desde sus paisajes más conocidos hasta esos rincones que
@@ -37,46 +52,31 @@ import landscape from '@/assets/imagenes-paisajes/paisaje 2.jpg'
       </p>
     </section>
 
-    <section class="discovery-section" aria-labelledby="discovery-heading">
+    <section class="discovery-section reveal" aria-labelledby="discovery-heading">
       <div class="section-heading">
-        <p class="eyebrow">Descubre a tu manera</p>
+        <p class="eyebrow">
+          <span class="section-index" aria-hidden="true">02</span> Descubre a tu manera
+        </p>
         <h2 id="discovery-heading">El viaje empieza con una buena idea</h2>
         <p>Explora, encuentra inspiración y elige qué quieres vivir en Tenerife.</p>
       </div>
 
       <div class="feature-grid">
-        <article class="feature-card">
-          <span class="feature-icon" aria-hidden="true">⌕</span>
-          <h3>Busca lo que te apetece</h3>
-          <p>
-            Encuentra lugares por nombre y explora distintas categorías, desde playas hasta cultura.
-          </p>
-        </article>
-        <article class="feature-card">
-          <span class="feature-icon" aria-hidden="true">✦</span>
-          <h3>Combina clásicos y sorpresas</h3>
-          <p>
-            Alterna los imprescindibles de la isla con joyas locales para crear un viaje con
-            contrastes.
-          </p>
-        </article>
-        <article class="feature-card">
-          <span class="feature-icon" aria-hidden="true">♡</span>
-          <h3>Déjate guiar por tus gustos</h3>
-          <p>
-            Con tu perfil, puedes filtrar los lugares para acercarte a las experiencias que más te
-            gustan.
-          </p>
+        <article v-for="(idea, indice) in ideas" :key="idea.titulo" class="feature-card">
+          <span class="feature-index" aria-hidden="true">0{{ indice + 1 }}</span>
+          <h3>{{ idea.titulo }}</h3>
+          <p>{{ idea.texto }}</p>
         </article>
       </div>
     </section>
 
-    <section class="closing-banner" aria-labelledby="closing-heading">
+    <section class="closing-banner reveal" aria-labelledby="closing-heading">
+      <span class="contour closing-contour" aria-hidden="true" />
       <div>
         <p class="eyebrow">Tu próxima historia te espera</p>
-        <h2 id="closing-heading">¿Listo para descubrir otro Tenerife?</h2>
+        <h2 id="closing-heading">¿Listo para descubrir <em>otro Tenerife?</em></h2>
       </div>
-      <a class="btn btn-primary secondary-link" href="/lugares"
+      <a class="btn btn-light secondary-link" href="/lugares"
         >Ver lugares <span aria-hidden="true">→</span></a
       >
     </section>
@@ -88,156 +88,198 @@ import landscape from '@/assets/imagenes-paisajes/paisaje 2.jpg'
   width: 100%;
   max-width: var(--page-max);
   margin: 0 auto;
-  padding: 1.5rem var(--page-gutter) 3rem;
+  padding: 1.5rem var(--page-gutter) 0;
   color: var(--color-text);
 }
 
+/* ---------- Hero ---------- */
 .about-hero {
   position: relative;
   display: flex;
-  min-height: 420px;
-  align-items: center;
+  min-height: clamp(460px, 70vh, 620px);
+  align-items: flex-end;
   overflow: hidden;
-  padding: clamp(2rem, 6vw, 4.5rem) clamp(1.5rem, 6vw, 4.5rem) clamp(3.5rem, 7vw, 5rem);
+  isolation: isolate;
+  padding: clamp(2rem, 6vw, 4.5rem);
   border-radius: var(--radius-xl);
-  background-position: center;
-  background-size: cover;
-  box-shadow: var(--shadow-lg);
+  background: var(--color-night);
   color: #ffffff;
+}
+
+.hero-media {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  animation: about-zoom 1.8s var(--ease-out) both;
+}
+
+.hero-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(0deg, rgb(6 18 24 / 90%) 0%, rgb(6 18 24 / 45%) 45%, rgb(6 18 24 / 5%) 80%),
+    linear-gradient(90deg, rgb(6 18 24 / 50%), transparent 65%);
+}
+
+@keyframes about-zoom {
+  from {
+    transform: scale(1.07);
+  }
+  to {
+    transform: scale(1);
+  }
 }
 
 .hero-copy {
-  max-width: 660px;
+  max-width: 680px;
 }
 
-.eyebrow {
-  margin: 0 0 0.65rem;
-  color: var(--color-primary);
-  font-size: var(--text-xs);
-  font-weight: 700;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+.hero-copy > * {
+  animation: fade-up 700ms var(--ease-out) both;
 }
 
-.about-hero .eyebrow {
-  color: #a5e9f5;
+.hero-copy > :nth-child(2) {
+  animation-delay: 80ms;
+}
+.hero-copy > :nth-child(3) {
+  animation-delay: 160ms;
+}
+.hero-copy > :nth-child(4) {
+  animation-delay: 240ms;
+}
+
+.hero-eyebrow {
+  color: var(--color-accent-light);
 }
 
 .about-hero h1 {
-  max-width: 600px;
-  margin: 0 0 1rem;
+  max-width: 13ch;
+  margin: 0 0 1.25rem;
   color: #ffffff;
-  font-size: var(--text-hero);
-  font-weight: 800;
-  line-height: 1.05;
-  letter-spacing: -0.03em;
+  font-size: clamp(2.6rem, 6.4vw, 5rem);
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: -0.035em;
+}
+
+.about-hero h1 em {
+  color: var(--color-accent-light);
 }
 
 .intro {
-  max-width: 600px;
-  margin: 0 0 1.75rem;
-  color: rgb(255 255 255 / 90%);
-  font-size: var(--text-lg);
+  max-width: 36rem;
+  margin: 0 0 2rem;
+  color: rgb(255 255 255 / 88%);
+  font-size: clamp(1rem, 1.6vw, 1.15rem);
   line-height: 1.7;
-}
-
-.primary-link,
-.secondary-link {
-  min-height: 48px;
-  padding: 0.8rem 1.4rem;
-  font-size: var(--text-base);
 }
 
 .hero-note {
   position: absolute;
-  right: 1.5rem;
-  bottom: 1.25rem;
-  padding: 0.35rem 0.8rem;
-  border-radius: var(--radius-pill);
-  background: rgb(0 0 0 / 22%);
-  backdrop-filter: blur(6px);
-  color: rgb(255 255 255 / 92%);
-  font-size: var(--text-xs);
-  font-weight: 600;
+  top: clamp(1.5rem, 4vw, 2.25rem);
+  right: clamp(1.5rem, 4vw, 2.25rem);
+  color: rgb(255 255 255 / 80%);
+  font-family: var(--font-display);
+  font-size: 1rem;
+  font-style: italic;
 }
 
+/* ---------- Misión ---------- */
 .mission-section {
   display: grid;
-  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
-  gap: 2rem 3rem;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  gap: 2rem clamp(2rem, 6vw, 5rem);
   align-items: start;
-  padding: clamp(3rem, 7vw, 4.5rem) 0.5rem;
+  padding: clamp(4rem, 9vw, 6.5rem) 0;
+  border-bottom: 1px solid var(--color-border);
 }
 
-.section-heading h2,
-.closing-banner h2 {
+.section-heading h2 {
   margin: 0;
   font-size: var(--text-2xl);
-  line-height: 1.2;
 }
 
-/* line-height cómodo y sin recortes: la última palabra ("ritmo.") no se corta */
-.mission-copy,
-.section-heading > p:last-child {
+.mission-section h2 {
+  font-size: clamp(2rem, 4.2vw, 3.1rem);
+}
+
+.mission-section h2 em {
+  color: var(--color-primary);
+}
+
+/* Párrafo editorial con capitular */
+.mission-copy {
   margin: 0;
-  padding-bottom: 0.15em;
+  padding-bottom: 0.25rem;
   overflow: visible;
-  color: var(--color-muted);
-  font-size: var(--text-lg);
-  line-height: 1.75;
+  color: var(--color-text);
+  font-size: clamp(1.1rem, 1.8vw, 1.3rem);
+  line-height: 1.7;
 }
 
+.mission-copy::first-letter {
+  float: left;
+  margin: 0.35rem 0.6rem 0 0;
+  color: var(--color-accent);
+  font-family: var(--font-display);
+  font-size: 4.2rem;
+  font-style: italic;
+  line-height: 0.8;
+}
+
+/* ---------- Ideas ---------- */
 .discovery-section {
-  padding: 3rem 0;
-  border-top: 1px solid var(--color-border);
+  padding: clamp(4rem, 9vw, 6.5rem) 0;
 }
 
 .discovery-section .section-heading {
-  max-width: 650px;
-  margin-bottom: 1.75rem;
+  margin-bottom: 2.5rem;
 }
 
-.section-heading > p:last-child {
-  margin-top: 0.75rem;
+.discovery-section .section-heading h2 {
+  font-size: clamp(2rem, 4.2vw, 3.1rem);
+}
+
+.discovery-section .section-heading > p:last-child {
+  margin: 0.85rem 0 0;
+  color: var(--color-muted);
+  font-size: var(--text-lg);
 }
 
 .feature-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 1.25rem;
+  border-top: 1px solid var(--color-ink);
 }
 
 .feature-card {
-  padding: 1.6rem;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  background: var(--color-surface);
-  box-shadow: var(--shadow-xs);
-  transition:
-    transform var(--transition-base),
-    box-shadow var(--transition-base);
+  padding: 1.75rem 2rem 0.5rem 0;
 }
 
-.feature-card:hover {
-  box-shadow: var(--shadow-md);
-  transform: translateY(-3px);
+.feature-card + .feature-card {
+  padding-left: 2rem;
+  border-left: 1px solid var(--color-border);
 }
 
-.feature-icon {
-  display: grid;
-  width: 2.9rem;
-  height: 2.9rem;
-  place-items: center;
-  margin-bottom: 1.1rem;
-  border-radius: var(--radius-md);
-  background: var(--color-primary-soft);
-  color: var(--color-primary);
-  font-size: 1.45rem;
+.feature-index {
+  display: block;
+  margin-bottom: 1.25rem;
+  color: var(--color-accent);
+  font-family: var(--font-display);
+  font-size: 2.4rem;
+  font-style: italic;
+  line-height: 1;
 }
 
 .feature-card h3 {
-  margin: 0 0 0.5rem;
-  font-size: var(--text-lg);
+  margin: 0 0 0.6rem;
+  font-family: var(--font-display);
+  font-size: 1.45rem;
+  font-weight: 600;
 }
 
 .feature-card p {
@@ -246,55 +288,68 @@ import landscape from '@/assets/imagenes-paisajes/paisaje 2.jpg'
   line-height: 1.65;
 }
 
+/* ---------- Cierre ---------- */
 .closing-banner {
+  position: relative;
   display: flex;
-  align-items: center;
+  flex-wrap: wrap;
+  align-items: flex-end;
   justify-content: space-between;
-  gap: 1.5rem;
-  margin-top: 2rem;
-  padding: clamp(1.5rem, 4vw, 2.25rem);
-  border: 1px solid rgb(14 116 144 / 15%);
+  gap: 1.5rem 2rem;
+  overflow: hidden;
+  isolation: isolate;
+  padding: clamp(2.25rem, 6vw, 4rem);
   border-radius: var(--radius-xl);
   background:
-    radial-gradient(ellipse at top right, rgb(240 138 60 / 14%), transparent 55%),
-    linear-gradient(135deg, var(--color-primary-soft), var(--color-surface));
+    radial-gradient(ellipse at 100% 0%, rgb(226 89 43 / 30%), transparent 50%),
+    linear-gradient(150deg, var(--color-primary-hover), var(--color-night));
+  color: #ffffff;
+}
+
+.closing-contour {
+  inset: -60% -10% -60% 35%;
+  z-index: -1;
+  color: rgb(255 255 255 / 8%);
 }
 
 .closing-banner .eyebrow {
-  margin-bottom: 0.5rem;
+  color: var(--color-accent-light);
 }
 
-.secondary-link {
-  flex-shrink: 0;
+.closing-banner h2 {
+  max-width: 18ch;
+  margin: 0;
+  color: #ffffff;
+  font-size: clamp(2rem, 4.6vw, 3.25rem);
+  font-weight: 500;
 }
 
-@media (max-width: 760px) {
-  .about-hero {
-    min-height: 440px;
-    align-items: flex-start;
-    padding: 2rem 1.5rem 4.5rem;
-  }
+.closing-banner h2 em {
+  color: var(--color-accent-light);
+}
 
-  .hero-note {
-    right: 1rem;
-    bottom: 1rem;
-    left: 1rem;
-    text-align: center;
-  }
-
-  .mission-section {
-    grid-template-columns: 1fr;
-    gap: 1rem;
-    padding: 3rem 0.25rem;
-  }
-
+@media (max-width: 820px) {
+  .mission-section,
   .feature-grid {
     grid-template-columns: 1fr;
   }
 
-  .closing-banner {
-    align-items: flex-start;
-    flex-direction: column;
+  .feature-card,
+  .feature-card + .feature-card {
+    padding: 1.5rem 0;
+    border-left: 0;
+  }
+
+  .feature-card + .feature-card {
+    border-top: 1px solid var(--color-border);
+  }
+
+  .hero-note {
+    display: none;
+  }
+
+  .secondary-link {
+    width: 100%;
   }
 }
 </style>

@@ -12,15 +12,18 @@ withDefaults(
 </script>
 
 <template>
-  <div class="skeleton-loader" :class="`skeleton-loader--${variant}`" role="status" aria-live="polite">
+  <div
+    class="skeleton-loader"
+    :class="`skeleton-loader--${variant}`"
+    role="status"
+    aria-live="polite"
+  >
     <span class="sr-only">{{ label }}</span>
 
     <div v-if="variant === 'cards'" class="sk-grid" aria-hidden="true">
-      <div v-for="n in count" :key="n" class="sk-card">
-        <div class="sk-row">
-          <span class="skeleton sk-line sk-w-60 sk-h-lg" />
-          <span class="skeleton sk-pill" />
-        </div>
+      <div v-for="n in count" :key="n" class="sk-card sk-card--cover">
+        <span class="skeleton sk-cover" />
+        <span class="skeleton sk-line sk-w-60 sk-h-lg" />
         <span class="skeleton sk-line sk-w-35 sk-h-xs" />
         <span class="skeleton sk-line" />
         <span class="skeleton sk-line sk-w-85" />
@@ -72,6 +75,18 @@ withDefaults(
 </template>
 
 <style scoped>
+/* Tarjeta con portada: replica la proporción real de las tarjetas de listado */
+.sk-card--cover {
+  overflow: hidden;
+  padding-top: 0;
+}
+
+.sk-cover {
+  height: 128px;
+  margin: 0 -1.5rem 0.5rem;
+  border-radius: 0;
+}
+
 .skeleton-loader {
   width: 100%;
   animation: fade-up 240ms var(--ease-out) both;
@@ -146,15 +161,33 @@ withDefaults(
   height: 2rem;
 }
 
-.sk-w-20 { width: 20%; }
-.sk-w-25 { width: 25%; }
-.sk-w-30 { width: 30%; }
-.sk-w-35 { width: 35%; }
-.sk-w-40 { width: 40%; }
-.sk-w-50 { width: 50%; }
-.sk-w-60 { width: 60%; }
-.sk-w-70 { width: 70%; }
-.sk-w-85 { width: 85%; }
+.sk-w-20 {
+  width: 20%;
+}
+.sk-w-25 {
+  width: 25%;
+}
+.sk-w-30 {
+  width: 30%;
+}
+.sk-w-35 {
+  width: 35%;
+}
+.sk-w-40 {
+  width: 40%;
+}
+.sk-w-50 {
+  width: 50%;
+}
+.sk-w-60 {
+  width: 60%;
+}
+.sk-w-70 {
+  width: 70%;
+}
+.sk-w-85 {
+  width: 85%;
+}
 
 .sk-pill {
   flex: 0 0 auto;

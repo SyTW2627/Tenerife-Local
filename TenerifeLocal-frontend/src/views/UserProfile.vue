@@ -132,7 +132,7 @@ const guardarCambios = async () => {
         <!-- MODO EDICIÓN (CUESTIONARIO) -->
         <div v-if="editandoGustos" class="panel-edicion">
           <CuestionarioGustos v-model="perfilEditado" />
-          
+
           <div class="botones-edicion">
             <button
               type="button"
@@ -159,7 +159,6 @@ const guardarCambios = async () => {
             class="traveler-card global-card"
             :class="{ 'recien-guardado': mensajeExito }"
           >
-            
             <div class="card-section">
               <h3 class="section-title">Tus Intereses</h3>
               <div v-if="perfilOriginal.gustos?.length" class="tags-container">
@@ -175,21 +174,34 @@ const guardarCambios = async () => {
               <dl class="preference-list">
                 <div class="preference">
                   <dt>Presupuesto</dt>
-                  <dd :class="['preference-value', perfilOriginal.presupuesto && `preference-value--${perfilOriginal.presupuesto}`]">
-                    {{ perfilOriginal.presupuesto ? etiquetasPresupuesto[perfilOriginal.presupuesto] : 'Sin indicar' }}
+                  <dd
+                    :class="[
+                      'preference-value',
+                      perfilOriginal.presupuesto &&
+                        `preference-value--${perfilOriginal.presupuesto}`,
+                    ]"
+                  >
+                    {{
+                      perfilOriginal.presupuesto
+                        ? etiquetasPresupuesto[perfilOriginal.presupuesto]
+                        : 'Sin indicar'
+                    }}
                   </dd>
                 </div>
                 <div class="preference">
                   <dt>Nivel de movilidad</dt>
                   <dd class="preference-value">
-                    {{ perfilOriginal.nivelMovilidad ? etiquetasMovilidad[perfilOriginal.nivelMovilidad] : 'Sin indicar' }}
+                    {{
+                      perfilOriginal.nivelMovilidad
+                        ? etiquetasMovilidad[perfilOriginal.nivelMovilidad]
+                        : 'Sin indicar'
+                    }}
                   </dd>
                 </div>
               </dl>
             </div>
-
           </article>
-          
+
           <p v-else class="empty-preferences">
             Todavía no has añadido preferencias de viaje a tu cuenta.
           </p>
@@ -234,8 +246,10 @@ const guardarCambios = async () => {
 .page-heading h1,
 .profile-empty h1 {
   margin: 0;
-  font-size: var(--text-3xl);
-  letter-spacing: -0.03em;
+  font-size: clamp(3rem, 8vw, 5.25rem);
+  font-weight: 500;
+  line-height: 0.95;
+  letter-spacing: -0.04em;
 }
 
 .page-description {
@@ -280,9 +294,7 @@ const guardarCambios = async () => {
   padding: 1.5rem 1.75rem;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-xl);
-  background:
-    radial-gradient(ellipse at top right, rgb(14 116 144 / 8%), transparent 60%),
-    var(--color-surface);
+  background: var(--color-surface);
   box-shadow: var(--shadow-sm);
 }
 
@@ -297,8 +309,9 @@ const guardarCambios = async () => {
   box-shadow: 0 8px 18px -8px rgb(14 116 144 / 70%);
   color: var(--color-on-primary);
   font-family: var(--font-display);
-  font-size: 1.2rem;
-  font-weight: 700;
+  font-size: 1.35rem;
+  font-style: italic;
+  font-weight: 500;
 }
 
 .identity-copy {
@@ -345,11 +358,12 @@ const guardarCambios = async () => {
 }
 
 .count {
-  color: var(--color-primary);
+  color: var(--color-accent);
   font-family: var(--font-display);
-  font-size: 1.6rem;
-  font-weight: 700;
-  line-height: 1.1;
+  font-size: 2.4rem;
+  font-style: italic;
+  font-weight: 400;
+  line-height: 1;
 }
 
 /* ---------- Preferencias ---------- */
@@ -446,14 +460,21 @@ const guardarCambios = async () => {
   gap: 0.5rem;
 }
 
+/* Etiquetas informativas: esquinas suaves, sin borde ni cursor, no parecen botones */
 .gusto-tag {
-  padding: 0.45rem 0.95rem;
-  border: 1px solid rgb(14 116 144 / 18%);
-  border-radius: var(--radius-pill);
-  background: var(--color-primary-soft);
-  color: var(--color-primary-hover);
+  padding: 0.3rem 0.7rem;
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-muted);
+  color: var(--color-ink);
   font-size: var(--text-sm);
   font-weight: 600;
+  cursor: default;
+}
+
+.gusto-tag::before {
+  content: '#';
+  margin-right: 0.15rem;
+  color: var(--color-accent);
 }
 
 .empty-text {

@@ -8,7 +8,11 @@ import Footer from './components/Footer.vue'
   <div class="page-container">
     <Header />
     <main class="main-content">
-      <RouterView />
+      <RouterView v-slot="{ Component, route }">
+        <Transition name="page" mode="out-in">
+          <component :is="Component" :key="route.path" />
+        </Transition>
+      </RouterView>
     </main>
     <Footer />
   </div>
@@ -29,5 +33,10 @@ import Footer from './components/Footer.vue'
   justify-content: center;
   align-items: stretch;
   width: 100%;
+}
+
+/* Evita que contenido ancho de una vista desborde el contenedor flex */
+.main-content > * {
+  min-width: 0;
 }
 </style>

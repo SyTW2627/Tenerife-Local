@@ -34,11 +34,7 @@ let debounceTimer: ReturnType<typeof setTimeout> | null = null
 
 // Detecta si el usuario ha aplicado algún filtro
 const hayFiltrosActivos = computed(() => {
-  return (
-    textoBusqueda.value.trim() !== '' ||
-    usarMisGustos.value ||
-    ordenSeleccionado.value !== ''
-  )
+  return textoBusqueda.value.trim() !== '' || usarMisGustos.value || ordenSeleccionado.value !== ''
 })
 
 const buscar = () => {
@@ -102,15 +98,15 @@ onUnmounted(() => {
   <section class="lugares-page listado-page">
     <header class="page-heading">
       <div>
-        <p class="eyebrow">Descubre Tenerife</p>
+        <p class="eyebrow">
+          <span class="section-index" aria-hidden="true">Explora</span> Descubre Tenerife
+        </p>
         <h1>Lugares</h1>
         <p class="page-subtitle">Explora los rincones que hacen única a la isla.</p>
       </div>
 
       <div v-if="usuarioStore.usuario" class="heading-actions">
-        <RouterLink to="/lugares/nuevo" class="btn-proponer">
-          + Proponer lugar
-        </RouterLink>
+        <RouterLink to="/lugares/nuevo" class="btn-proponer"> + Proponer lugar </RouterLink>
 
         <RouterLink
           v-if="usuarioStore.usuario.rol === 'admin'"
@@ -168,11 +164,11 @@ onUnmounted(() => {
     <!-- INICIO DEL BUSCADOR -->
     <div class="buscador-container">
       <div class="search-box">
-        <input 
-          v-model="textoBusqueda" 
+        <input
+          v-model="textoBusqueda"
           @keyup.enter="buscar"
-          type="text" 
-          placeholder="Busca playas, parques, museos..." 
+          type="text"
+          placeholder="Busca playas, parques, museos..."
         />
         <button type="button" class="btn-buscar" @click="buscar">Buscar</button>
         <!-- Botón para alternar el panel de filtros -->
@@ -188,7 +184,6 @@ onUnmounted(() => {
 
       <!-- PANEL DESPLEGABLE -->
       <div v-if="mostrarFiltros" class="filtros-panel">
-        
         <div class="filtro-grupo">
           <label for="filtro-orden-lugares">Ordenar por:</label>
           <select id="filtro-orden-lugares" v-model="ordenSeleccionado" @change="buscar">
@@ -201,9 +196,12 @@ onUnmounted(() => {
         <!-- Opción de gustos (movida aquí dentro y condicionada a estar logueado) -->
         <label v-if="usuarioStore.usuario" class="toggle-gustos">
           <input type="checkbox" v-model="usarMisGustos" @change="buscar" />
-          <span class="vibe-text">✨ Filtrar según mis gustos ({{ usuarioStore.usuario.perfilViajero?.gustos?.length || 0 }})</span>
+          <span class="vibe-text"
+            >✨ Filtrar según mis gustos ({{
+              usuarioStore.usuario.perfilViajero?.gustos?.length || 0
+            }})</span
+          >
         </label>
-        
       </div>
     </div>
     <!-- FIN DEL BUSCADOR -->
@@ -215,17 +213,17 @@ onUnmounted(() => {
         {{ lugaresStore.lugares.length === 1 ? 'lugar encontrado' : 'lugares encontrados' }}
       </p>
 
-      <button
-        v-if="hayFiltrosActivos"
-        type="button"
-        class="btn-limpiar"
-        @click="limpiarFiltros"
-      >
+      <button v-if="hayFiltrosActivos" type="button" class="btn-limpiar" @click="limpiarFiltros">
         ✕ Limpiar filtros
       </button>
     </div>
 
-    <SkeletonLoader v-if="lugaresStore.cargando" variant="cards" :count="6" label="Cargando lugares..." />
+    <SkeletonLoader
+      v-if="lugaresStore.cargando"
+      variant="cards"
+      :count="6"
+      label="Cargando lugares..."
+    />
 
     <div v-else-if="lugaresStore.error" class="status-message error-message" role="alert">
       <p>No se pudieron cargar los lugares: {{ lugaresStore.error }}</p>
@@ -240,43 +238,59 @@ onUnmounted(() => {
     </div>
 
     <ul v-else class="places-grid">
-      <li v-for="lugar in lugaresStore.lugares" :key="lugar._id" class="place-card">
-        <div class="card-heading">
+      <li
+        v-for="(lugar, indice) in lugaresStore.lugares"
+        :key="lugar._id"
+        class="place-card"
+        :style="{ '--i': Math.min(indice, 8) }"
+      >
+        <div class="card-cover" :class="`cover-${lugar.etiquetaVisual}`" aria-hidden="true">
+          <img v-if="lugar.imagenes?.[0]" :src="lugar.imagenes[0]" alt="" loading="lazy" />
+          <span v-else class="contour" />
+          <span class="cover-index">{{ String(indice + 1).padStart(2, '0') }}</span>
+        </div>
+        <span class="place-tag card-tag" :class="`tag-${lugar.etiquetaVisual}`">
+          {{ lugar.etiquetaVisual === 'rojo' ? 'Imprescindible' : 'Joya local' }}
+        </span>
+
+        <div class="card-body">
+          <!-- Categorías como antetítulo -->
+          <div v-if="lugar.categorias && lugar.categorias.length" class="lugar-categorias">
+            <span v-for="cat in lugar.categorias.slice(0, 4)" :key="cat" class="cat-badge">{{
+              cat
+            }}</span>
+          </div>
+
           <h2>{{ lugar.nombre }}</h2>
-          <span class="place-tag" :class="`tag-${lugar.etiquetaVisual}`">
-            {{ lugar.etiquetaVisual === 'rojo' ? 'Imprescindible' : 'Joya local' }}
-          </span>
-        </div>
 
-        <!-- Mostramos las categorías del lugar de forma visual -->
-        <div v-if="lugar.categorias && lugar.categorias.length" class="lugar-categorias">
-          <span v-for="cat in lugar.categorias.slice(0, 4)" :key="cat" class="cat-badge">{{
-            cat
-          }}</span>
-        </div>
+          <p class="description">{{ lugar.descripcion }}</p>
 
-        <p class="description">{{ lugar.descripcion }}</p>
+          <dl v-if="lugar.datosLogisticos" class="logistics">
+            <div
+              v-if="lugar.datosLogisticos.horarioApertura || lugar.datosLogisticos.horarioCierre"
+            >
+              <dt>Horario</dt>
+              <dd>
+                {{ lugar.datosLogisticos.horarioApertura || '—' }} –
+                {{ lugar.datosLogisticos.horarioCierre || '—' }}
+              </dd>
+            </div>
+            <div v-if="lugar.datosLogisticos.tiempoEstimadoVisita">
+              <dt>Tiempo estimado</dt>
+              <dd>{{ lugar.datosLogisticos.tiempoEstimadoVisita }} min</dd>
+            </div>
+          </dl>
 
-        <dl v-if="lugar.datosLogisticos" class="logistics">
-          <div v-if="lugar.datosLogisticos.horarioApertura || lugar.datosLogisticos.horarioCierre">
-            <dt>Horario</dt>
-            <dd>
-              {{ lugar.datosLogisticos.horarioApertura || '—' }} –
-              {{ lugar.datosLogisticos.horarioCierre || '—' }}
-            </dd>
+          <!-- Resumen compacto: el componente completo de reseñas vive en el detalle -->
+          <div class="card-footer">
+            <ValoracionResumen
+              :promedio="lugar.promedioValoracion"
+              :total="lugar.cantidadResenas"
+            />
+            <RouterLink :to="`/lugares/${lugar._id}`" class="details-link">
+              Ver detalles <span aria-hidden="true">→</span>
+            </RouterLink>
           </div>
-          <div v-if="lugar.datosLogisticos.tiempoEstimadoVisita">
-            <dt>Tiempo estimado</dt>
-            <dd>{{ lugar.datosLogisticos.tiempoEstimadoVisita }} min</dd>
-          </div>
-        </dl>
-
-        <!-- Resumen compacto: el componente completo de reseñas vive en el detalle -->
-        <div class="card-footer">
-          <ValoracionResumen :promedio="lugar.promedioValoracion" :total="lugar.cantidadResenas" />
-          <RouterLink :to="`/lugares/${lugar._id}`" class="details-link">
-            Ver detalles <span aria-hidden="true">→</span>
-          </RouterLink>
         </div>
       </li>
     </ul>

@@ -11,16 +11,18 @@
   --font-sans:
     'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial,
     sans-serif;
-  --font-display: 'Outfit', 'Plus Jakarta Sans', system-ui, sans-serif;
+  /* Serif editorial con eje óptico: titulares con presencia */
+  --font-display: 'Fraunces', 'Iowan Old Style', Georgia, 'Times New Roman', serif;
+  --font-heading: var(--font-sans);
 
   --text-xs: 0.75rem;
   --text-sm: 0.875rem;
   --text-base: 1rem;
   --text-lg: 1.125rem;
   --text-xl: 1.375rem;
-  --text-2xl: clamp(1.6rem, 3vw, 2rem);
-  --text-3xl: clamp(2rem, 4.5vw, 2.75rem);
-  --text-hero: clamp(2.3rem, 6vw, 3.75rem);
+  --text-2xl: clamp(1.75rem, 3.2vw, 2.35rem);
+  --text-3xl: clamp(2.4rem, 5.5vw, 3.75rem);
+  --text-hero: clamp(2.75rem, 7.4vw, 5.75rem);
 
   /* Marca y acción primaria (azul atlántico) */
   --color-primary: #0e7490;
@@ -30,20 +32,23 @@
   --color-primary-soft-hover: #d3ebf1;
   --color-on-primary: #ffffff;
 
-  /* Acento cálido (atardecer volcánico), solo decorativo */
-  --color-accent: #f08a3c;
-  --color-accent-soft: #fff1e6;
+  /* Acento cálido (lava / atardecer), solo decorativo: numerales, puntos, subrayados */
+  --color-accent: #e2592b;
+  --color-accent-soft: #fbe9df;
+  --color-accent-light: #f6c7a4;
 
-  /* Neutros */
-  --color-ink: #10222c;
-  --color-text: #2a3c46;
-  --color-muted: #5b6b74;
-  --color-subtle: #84939b;
-  --color-bg: #f6f8f9;
+  /* Neutros cálidos: papel, arena y tinta volcánica */
+  --color-ink: #0f1e26;
+  --color-text: #2b3a42;
+  --color-muted: #59666d;
+  --color-subtle: #6b7672;
+  --color-bg: #f7f4ee;
   --color-surface: #ffffff;
-  --color-surface-muted: #f1f5f7;
-  --color-border: #e2e8ec;
-  --color-border-strong: #cbd5db;
+  --color-surface-muted: #f3efe8;
+  --color-border: #e8e2d8;
+  --color-border-strong: #d4ccbf;
+  --color-night: #0c1a21;
+  --color-night-soft: #15262f;
 
   /* Estados (solo mensajes y alertas) */
   --color-success: #1d7148;
@@ -78,15 +83,19 @@
   --radius-xl: 26px;
   --radius-pill: 999px;
 
-  --shadow-xs: 0 1px 2px rgb(16 34 44 / 6%);
-  --shadow-sm: 0 2px 8px rgb(16 34 44 / 6%);
-  --shadow-md: 0 10px 28px -8px rgb(16 34 44 / 14%);
-  --shadow-lg: 0 24px 48px -16px rgb(16 34 44 / 22%);
+  --shadow-xs: 0 1px 2px rgb(40 30 15 / 5%);
+  --shadow-sm: 0 1px 2px rgb(40 30 15 / 4%), 0 4px 12px -4px rgb(40 30 15 / 8%);
+  --shadow-md: 0 1px 2px rgb(40 30 15 / 4%), 0 14px 32px -12px rgb(28 36 40 / 18%);
+  --shadow-lg: 0 30px 60px -24px rgb(12 26 33 / 30%);
   --focus-ring: 0 0 0 3px rgb(14 116 144 / 28%);
 
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --transition-fast: 150ms var(--ease-out);
   --transition-base: 220ms var(--ease-out);
+  --transition-slow: 420ms var(--ease-out);
+
+  /* Motivo gráfico propio: curvas de nivel (se usa como máscara, coloreable) */
+  --pattern-contour: url('./curvas-nivel.svg');
 
   --page-max: 1140px;
   --page-gutter: clamp(1rem, 4vw, 1.75rem);
@@ -131,11 +140,27 @@ h2,
 h3,
 h4 {
   color: var(--color-ink);
-  font-family: var(--font-display);
+  font-family: var(--font-heading);
   font-weight: 700;
   line-height: 1.2;
   letter-spacing: -0.015em;
   text-wrap: balance;
+}
+
+/* Titulares de página y sección: serif editorial */
+h1,
+h2 {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-optical-sizing: auto;
+  letter-spacing: -0.022em;
+  line-height: 1.08;
+}
+
+h1 em,
+h2 em {
+  font-style: italic;
+  font-weight: 500;
 }
 
 p {

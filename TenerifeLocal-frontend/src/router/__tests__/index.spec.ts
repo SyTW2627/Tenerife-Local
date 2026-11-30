@@ -8,7 +8,7 @@ import UserProfile from '@/views/UserProfile.vue'
 import RutasView from '@/views/RutasView.vue'
 import CrearRutaView from '@/views/CrearRutaView.vue'
 import RutaDetalleView from '@/views/RutaDetalleView.vue'
-import { routes } from '../index'
+import appRouter, { routes } from '../index'
 
 describe('router', () => {
   const router = createRouter({
@@ -108,5 +108,12 @@ describe('router', () => {
 
     await router.push('/rutas/nueva')
     expect(router.currentRoute.value.name).toBe('Crear ruta')
+  })
+
+  it('starts each new view at the top and restores the position when going back', () => {
+    const scrollBehavior = appRouter.options.scrollBehavior!
+    const desde = router.currentRoute.value
+    expect(scrollBehavior(desde, desde, null)).toEqual({ top: 0 })
+    expect(scrollBehavior(desde, desde, { left: 0, top: 640 })).toEqual({ left: 0, top: 640 })
   })
 })

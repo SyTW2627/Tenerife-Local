@@ -19,8 +19,12 @@ describe('Header', () => {
       routes: [
         { path: '/', component: { template: '<div />' } },
         { path: '/lugares', component: { template: '<div />' } },
-        { path: '/eventos', component: {
-        template: '<div />' } },
+        {
+          path: '/eventos',
+          component: {
+            template: '<div />',
+          },
+        },
         { path: '/about', component: { template: '<div />' } },
         { path: '/rutas', component: { template: '<div />' } },
         { path: '/profile', component: { template: '<div />' } },
@@ -118,5 +122,19 @@ describe('Header', () => {
     await flushPromises()
 
     expect(router.currentRoute.value.path).toBe('/profile')
+  })
+
+  it('adds the scrolled state when the page moves under the sticky header', async () => {
+    expect(wrapper.get('header').classes()).not.toContain('is-scrolled')
+
+    Object.defineProperty(window, 'scrollY', { value: 120, configurable: true })
+    window.dispatchEvent(new Event('scroll'))
+    await nextTick()
+    expect(wrapper.get('header').classes()).toContain('is-scrolled')
+
+    Object.defineProperty(window, 'scrollY', { value: 0, configurable: true })
+    window.dispatchEvent(new Event('scroll'))
+    await nextTick()
+    expect(wrapper.get('header').classes()).not.toContain('is-scrolled')
   })
 })

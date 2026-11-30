@@ -56,7 +56,7 @@ async function logIn() {
       <div
         class="login-visual"
         :style="{
-          backgroundImage: `linear-gradient(180deg, rgb(20 43 34 / 8%), rgb(20 43 34 / 76%)), url('${landscape}')`,
+          backgroundImage: `linear-gradient(180deg, rgb(6 18 24 / 30%) 0%, rgb(6 18 24 / 0%) 30%, rgb(6 18 24 / 45%) 55%, rgb(6 18 24 / 90%) 100%), url('${landscape}')`,
         }"
         role="img"
         aria-label="Paisaje natural de Tenerife"
@@ -64,7 +64,7 @@ async function logIn() {
         <RouterLink to="/" class="visual-brand">TenerifeLocal</RouterLink>
         <div class="visual-copy">
           <p class="visual-eyebrow">La isla, a tu manera</p>
-          <p class="visual-title">Qué bueno tenerte de vuelta.</p>
+          <p class="visual-title">Qué bueno tenerte <em>de vuelta.</em></p>
           <p class="visual-description">Continúa descubriendo rincones auténticos de Tenerife.</p>
         </div>
       </div>
@@ -75,9 +75,7 @@ async function logIn() {
           <p class="eyebrow">Sesión iniciada</p>
           <h1 id="login-title">¡Hola, {{ usuarioStore.usuario.nombre }}!</h1>
           <p class="intro">Tu cuenta ya está disponible en tu perfil.</p>
-          <RouterLink to="/profile" class="submit-button places-link">
-            Ver mi perfil
-          </RouterLink>
+          <RouterLink to="/profile" class="submit-button places-link"> Ver mi perfil </RouterLink>
         </template>
 
         <template v-else>
@@ -141,9 +139,9 @@ async function logIn() {
   grid-template-columns: 0.9fr 1.1fr;
   overflow: hidden;
   border: 1px solid var(--color-border);
-  border-radius: 22px;
-  background: #fff;
-  box-shadow: 0 24px 70px rgb(34 62 49 / 10%);
+  border-radius: var(--radius-xl);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-lg);
 }
 
 .login-visual {
@@ -160,8 +158,9 @@ async function logIn() {
 .visual-brand {
   width: fit-content;
   color: #fff;
-  font-size: 1rem;
-  font-weight: 700;
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 600;
   text-decoration: none;
 }
 
@@ -181,15 +180,20 @@ async function logIn() {
 }
 
 .visual-eyebrow {
-  color: #a5e9f5;
+  color: var(--color-accent-light);
 }
 
 .visual-title {
   margin: 0;
-  font-size: clamp(2rem, 3.2vw, 2.7rem);
-  font-weight: 700;
-  letter-spacing: -0.045em;
-  line-height: 1.1;
+  font-family: var(--font-display);
+  font-size: clamp(2.2rem, 3.6vw, 3rem);
+  font-weight: 500;
+  letter-spacing: -0.03em;
+  line-height: 1.02;
+}
+
+.visual-title em {
+  color: var(--color-accent-light);
 }
 
 .visual-description {
@@ -209,9 +213,9 @@ async function logIn() {
 .login-content h1 {
   margin: 0;
   color: var(--color-ink);
-  font-size: clamp(2rem, 4vw, 2.5rem);
-  font-weight: 700;
-  letter-spacing: -0.04em;
+  font-size: clamp(2.4rem, 4.6vw, 3.1rem);
+  font-weight: 500;
+  letter-spacing: -0.035em;
 }
 
 .intro {

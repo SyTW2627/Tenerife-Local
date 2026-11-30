@@ -57,7 +57,12 @@ async function eliminar() {
   <section class="detail-page">
     <RouterLink :to="{ name: 'Mis rutas' }" class="back-link">← Volver a mis rutas</RouterLink>
 
-    <SkeletonLoader v-if="rutasStore.cargando" variant="timeline" :count="3" label="Cargando ruta..." />
+    <SkeletonLoader
+      v-if="rutasStore.cargando"
+      variant="timeline"
+      :count="3"
+      label="Cargando ruta..."
+    />
 
     <div v-else-if="rutasStore.error && !rutasStore.rutaActual" class="error" role="alert">
       {{ rutasStore.error }}
@@ -66,7 +71,9 @@ async function eliminar() {
     <article v-else-if="rutasStore.rutaActual">
       <header class="detail-heading">
         <div>
-          <p class="eyebrow">Tu itinerario</p>
+          <p class="eyebrow">
+            <span class="section-index" aria-hidden="true">Ruta</span> Tu itinerario
+          </p>
           <h1>{{ rutasStore.rutaActual.titulo }}</h1>
           <p class="detail-dates">
             {{ formatearFecha(rutasStore.rutaActual.fechaInicio) }}
@@ -115,7 +122,9 @@ async function eliminar() {
             class="stop"
             :class="`stop-${actividad.tipo}`"
           >
-            <span class="stop-marker" aria-hidden="true">{{ tipoParada(actividad.tipo).icono }}</span>
+            <span class="stop-marker" aria-hidden="true">{{
+              tipoParada(actividad.tipo).icono
+            }}</span>
             <div class="stop-card">
               <div class="stop-meta">
                 <time>{{ actividad.horaInicio }}–{{ actividad.horaFin }}</time>
@@ -163,27 +172,18 @@ async function eliminar() {
   justify-content: space-between;
   align-items: flex-start;
   gap: 1rem;
-  margin: 1.5rem 0 1.25rem;
-  padding: clamp(1.25rem, 4vw, 2rem);
-  border-radius: var(--radius-xl);
-  background:
-    radial-gradient(ellipse at top right, rgb(240 138 60 / 14%), transparent 55%),
-    linear-gradient(135deg, var(--color-primary-soft), var(--color-surface));
-  border: 1px solid rgb(14 116 144 / 15%);
-}
-
-.eyebrow {
-  margin: 0 0 0.5rem;
-  color: var(--color-primary);
-  font-size: var(--text-xs);
-  font-weight: 700;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  margin: 1.75rem 0 1.75rem;
+  padding-bottom: 1.75rem;
+  border-bottom: 1px solid var(--color-border);
 }
 
 .detail-heading h1 {
-  margin: 0 0 0.35rem;
-  font-size: var(--text-3xl);
+  max-width: 18ch;
+  margin: 0 0 0.6rem;
+  font-size: clamp(2.4rem, 6vw, 4rem);
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: -0.035em;
 }
 
 .detail-dates {
@@ -195,26 +195,37 @@ async function eliminar() {
   text-transform: uppercase;
 }
 
+/* Resumen como cifras editoriales (dato, no botón) */
 .route-stats {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem;
-  margin: 1rem 0 0;
+  gap: 0.5rem 2rem;
+  margin: 1.5rem 0 0;
   padding: 0;
   list-style: none;
 }
 
 .route-stats li {
-  padding: 0.35rem 0.85rem;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-pill);
-  background: var(--color-surface);
+  display: flex;
+  align-items: baseline;
+  gap: 0.45rem;
   color: var(--color-muted);
   font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.route-stats li + li {
+  padding-left: 2rem;
+  border-left: 1px solid var(--color-border);
 }
 
 .route-stats strong {
-  color: var(--color-ink);
+  color: var(--color-accent);
+  font-family: var(--font-display);
+  font-size: 2.4rem;
+  font-style: italic;
+  font-weight: 400;
+  line-height: 1;
 }
 
 .delete-button {
@@ -301,18 +312,18 @@ async function eliminar() {
   display: grid;
   flex: 0 0 auto;
   width: 2.4rem;
-  height: 2.4rem;
   place-items: center;
-  border-radius: var(--radius-md);
-  background: var(--color-primary);
-  color: var(--color-on-primary);
+  color: var(--color-accent);
   font-family: var(--font-display);
-  font-weight: 700;
+  font-size: 2.2rem;
+  font-style: italic;
+  font-weight: 400;
+  line-height: 1;
 }
 
 .day-heading h2 {
   margin: 0;
-  font-size: var(--text-lg);
+  font-size: 1.5rem;
 }
 
 .day-date {
@@ -378,9 +389,9 @@ async function eliminar() {
     transform var(--transition-base);
 }
 
+/* Las paradas no son enlaces: sin desplazamiento al pasar el ratón */
 .stop-card:hover {
-  box-shadow: var(--shadow-sm);
-  transform: translateX(2px);
+  border-color: var(--color-border-strong);
 }
 
 .stop-meta {
@@ -401,7 +412,10 @@ async function eliminar() {
 .stop-title {
   display: block;
   color: var(--color-ink);
-  font-size: var(--text-base);
+  font-family: var(--font-display);
+  font-size: 1.2rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
 }
 
 .stop-location,

@@ -118,13 +118,30 @@ onMounted(cargarPasarela)
 <template>
   <section class="pasarela" aria-labelledby="pasarela-titulo">
     <header class="pasarela-heading">
-      <p class="eyebrow">Recomendaciones de la comunidad</p>
-      <h2 id="pasarela-titulo">
-        {{ seleccionAleatoria ? 'Lugares para descubrir' : 'Los 3 lugares mejor valorados' }}
-      </h2>
-      <p v-if="seleccionAleatoria">
-        Aún no hay tres lugares con reseñas. Aquí tienes una selección aleatoria.
-      </p>
+      <div>
+        <p class="eyebrow">
+          <span class="section-index" aria-hidden="true">01</span> Recomendaciones de la comunidad
+        </p>
+        <h2 id="pasarela-titulo">
+          {{ seleccionAleatoria ? 'Lugares para descubrir' : 'Los 3 lugares mejor valorados' }}
+        </h2>
+        <p v-if="seleccionAleatoria" class="pasarela-subtitulo">
+          Aún no hay tres lugares con reseñas. Aquí tienes una selección aleatoria.
+        </p>
+      </div>
+
+      <div v-if="!cargando && !error && seleccionados.length > 1" class="controles">
+        <span class="contador" aria-hidden="true">
+          {{ String(indiceActual + 1).padStart(2, '0') }}
+          <span>/ {{ String(seleccionados.length).padStart(2, '0') }}</span>
+        </span>
+        <button class="control" type="button" aria-label="Lugar anterior" @click="cambiarLugar(-1)">
+          <span aria-hidden="true">←</span>
+        </button>
+        <button class="control" type="button" aria-label="Siguiente lugar" @click="cambiarLugar(1)">
+          <span aria-hidden="true">→</span>
+        </button>
+      </div>
     </header>
 
     <SkeletonLoader v-if="cargando" variant="carousel" label="Cargando lugares..." />
@@ -137,53 +154,54 @@ onMounted(cargarPasarela)
     <p v-else-if="seleccionados.length === 0" class="estado">Todavía no hay lugares disponibles.</p>
 
     <div v-else class="contenido-pasarela" aria-live="polite">
-      <button
-        v-if="seleccionados.length > 1"
-        class="control"
-        type="button"
-        aria-label="Lugar anterior"
-        @click="cambiarLugar(-1)"
-      >
-        ‹
-      </button>
-
-      <article v-if="lugarActual" class="lugar-card">
-        <p class="posicion">
-          {{
-            seleccionAleatoria
-              ? 'Selección aleatoria'
-              : `Lugar ${indiceActual + 1} de los mejor valorados`
-          }}
-        </p>
-        <h3>{{ lugarActual.lugar.nombre }}</h3>
-        <p class="descripcion">{{ lugarActual.lugar.descripcion }}</p>
-        <div v-if="lugarActual.resumen" class="valoracion">
-          <span
-            class="estrellas"
-            :aria-label="`${lugarActual.resumen.promedio.toFixed(1)} de 5 estrellas`"
+      <Transition name="cambio" mode="out-in">
+        <article v-if="lugarActual" :key="lugarActual.lugar._id" class="lugar-card pasarela-card">
+          <div
+            class="pasarela-cover"
+            :class="`cover-${lugarActual.lugar.etiquetaVisual}`"
+            aria-hidden="true"
           >
-            {{ estrellas(lugarActual.resumen.promedio) }}
-          </span>
-          <span>
-            {{ lugarActual.resumen.promedio.toFixed(1) }} / 5 · {{ lugarActual.resumen.total }}
-            {{ lugarActual.resumen.total === 1 ? 'reseña' : 'reseñas' }}
-          </span>
-        </div>
-        <p v-else class="sin-resenas">Aún no tiene reseñas.</p>
-        <RouterLink :to="`/lugares/${lugarActual.lugar._id}`" class="btn btn-primary ver-lugar">
-          Ver lugar <span aria-hidden="true">→</span>
-        </RouterLink>
-      </article>
+            <img
+              v-if="lugarActual.lugar.imagenes?.[0]"
+              :src="lugarActual.lugar.imagenes[0]"
+              alt=""
+            />
+            <span v-else class="contour" />
+            <span class="cover-numero">{{ String(indiceActual + 1).padStart(2, '0') }}</span>
+            <span class="cover-etiqueta">
+              {{ lugarActual.lugar.etiquetaVisual === 'rojo' ? 'Imprescindible' : 'Joya local' }}
+            </span>
+          </div>
 
-      <button
-        v-if="seleccionados.length > 1"
-        class="control"
-        type="button"
-        aria-label="Siguiente lugar"
-        @click="cambiarLugar(1)"
-      >
-        ›
-      </button>
+          <div class="pasarela-info">
+            <p class="posicion">
+              {{
+                seleccionAleatoria
+                  ? 'Selección aleatoria'
+                  : `Lugar ${indiceActual + 1} de los mejor valorados`
+              }}
+            </p>
+            <h3>{{ lugarActual.lugar.nombre }}</h3>
+            <p class="descripcion">{{ lugarActual.lugar.descripcion }}</p>
+            <div v-if="lugarActual.resumen" class="valoracion">
+              <span
+                class="estrellas"
+                :aria-label="`${lugarActual.resumen.promedio.toFixed(1)} de 5 estrellas`"
+              >
+                {{ estrellas(lugarActual.resumen.promedio) }}
+              </span>
+              <span>
+                {{ lugarActual.resumen.promedio.toFixed(1) }} / 5 · {{ lugarActual.resumen.total }}
+                {{ lugarActual.resumen.total === 1 ? 'reseña' : 'reseñas' }}
+              </span>
+            </div>
+            <p v-else class="sin-resenas">Aún no tiene reseñas.</p>
+            <RouterLink :to="`/lugares/${lugarActual.lugar._id}`" class="btn btn-primary ver-lugar">
+              Ver lugar <span aria-hidden="true">→</span>
+            </RouterLink>
+          </div>
+        </article>
+      </Transition>
 
       <nav v-if="seleccionados.length > 1" class="indicadores" aria-label="Lugares destacados">
         <button
@@ -199,74 +217,31 @@ onMounted(cargarPasarela)
   </section>
 </template>
 
+<style scoped src="@/assets/pasarela.css"></style>
 <style scoped>
-.pasarela {
-  width: 100%;
-  padding: clamp(1.5rem, 4vw, 2.5rem);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-xl);
-  background:
-    radial-gradient(ellipse at top left, rgb(14 116 144 / 8%), transparent 55%),
-    var(--color-surface);
-  box-shadow: var(--shadow-sm);
-  color: var(--color-text);
+.cover-rojo {
+  background: linear-gradient(140deg, #f4d3bd 0%, #e9a27c 100%);
+  color: rgb(122 40 12 / 32%);
 }
 
-.pasarela-heading {
-  margin-bottom: 1.5rem;
-  text-align: center;
+.cover-turquesa {
+  background: linear-gradient(140deg, #cfe9e6 0%, #7fbdb8 100%);
+  color: rgb(14 78 74 / 30%);
 }
 
-.eyebrow,
-.posicion {
-  margin: 0 0 0.5rem;
-  color: var(--color-primary);
-  font-size: var(--text-xs);
-  font-weight: 700;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-}
-
-.pasarela-heading h2 {
-  margin: 0;
-  font-size: var(--text-2xl);
-}
-
-.pasarela-heading > p:last-child {
-  margin: 0.5rem 0 0;
-  color: var(--color-muted);
-}
-
-.contenido-pasarela {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 1rem;
-  max-width: 780px;
-  margin: 0 auto;
-}
-
-.lugar-card {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  min-height: 210px;
-  padding: 1.75rem;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  background: var(--color-surface);
-  box-shadow: var(--shadow-md);
-  animation: fade-up 260ms var(--ease-out) both;
-}
-
-.lugar-card h3 {
-  margin: 0 0 0.5rem;
-  font-size: var(--text-xl);
+.pasarela-info h3 {
+  margin: 0 0 0.6rem;
+  font-family: var(--font-display);
+  font-size: clamp(1.6rem, 3vw, 2.2rem);
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
 }
 
 .descripcion {
   margin: 0;
   color: var(--color-muted);
+  font-size: var(--text-lg);
   line-height: 1.6;
   display: -webkit-box;
   -webkit-line-clamp: 3;
@@ -279,7 +254,7 @@ onMounted(cargarPasarela)
   flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem;
-  margin-top: 1rem;
+  margin-top: 1.1rem;
   color: var(--color-text);
   font-size: var(--text-sm);
   font-weight: 600;
@@ -291,125 +266,12 @@ onMounted(cargarPasarela)
 }
 
 .sin-resenas {
-  margin: 1rem 0 0;
+  margin: 1.1rem 0 0;
   color: var(--color-subtle);
   font-size: var(--text-sm);
 }
 
 .ver-lugar {
-  margin-top: 1.25rem;
-}
-
-.control {
-  display: grid;
-  width: 2.75rem;
-  height: 2.75rem;
-  place-items: center;
-  border: 1px solid var(--color-border);
-  border-radius: 50%;
-  background: var(--color-surface);
-  box-shadow: var(--shadow-sm);
-  color: var(--color-ink);
-  cursor: pointer;
-  font-size: 1.6rem;
-  line-height: 1;
-  transition:
-    background-color var(--transition-fast),
-    color var(--transition-fast),
-    transform var(--transition-fast);
-}
-
-.control:hover {
-  background: var(--color-primary);
-  border-color: var(--color-primary);
-  color: var(--color-on-primary);
-  transform: scale(1.05);
-}
-
-.indicadores {
-  grid-column: 1 / -1;
-  display: flex;
-  justify-content: center;
-  gap: 0.5rem;
-}
-
-.indicadores button {
-  width: 0.6rem;
-  height: 0.6rem;
-  padding: 0;
-  border: 0;
-  border-radius: var(--radius-pill);
-  background: var(--color-border-strong);
-  cursor: pointer;
-  transition:
-    width var(--transition-base),
-    background-color var(--transition-fast);
-}
-
-.indicadores button[aria-current='true'] {
-  width: 1.6rem;
-  background: var(--color-primary);
-}
-
-.estado {
-  padding: 1.25rem;
-  border: 1px dashed var(--color-border-strong);
-  border-radius: var(--radius-md);
-  color: var(--color-muted);
-  text-align: center;
-}
-
-.error {
-  border: 1px solid var(--color-error-border);
-  background: var(--color-error-bg);
-  color: var(--color-error);
-}
-
-.error button {
-  margin-top: 0.75rem;
-  padding: 0.6rem 1.1rem;
-  border: 0;
-  border-radius: var(--radius-pill);
-  background: var(--color-primary);
-  color: var(--color-on-primary);
-  font-weight: 700;
-  cursor: pointer;
-}
-
-@media (max-width: 520px) {
-  .pasarela {
-    padding: 1.25rem 0.75rem;
-  }
-
-  /* En móvil la tarjeta ocupa todo el ancho y los controles bajan junto a los indicadores */
-  .contenido-pasarela {
-    grid-template-columns: auto 1fr auto;
-    gap: 0.75rem 0.5rem;
-  }
-
-  .lugar-card {
-    grid-column: 1 / -1;
-    grid-row: 1;
-  }
-
-  .control,
-  .indicadores {
-    grid-row: 2;
-  }
-
-  .indicadores {
-    grid-column: 2;
-  }
-
-  .lugar-card {
-    min-height: 240px;
-    padding: 1.1rem;
-  }
-
-  .control {
-    width: 2.1rem;
-    height: 2.1rem;
-    font-size: 1.35rem;
-  }
+  margin-top: 1.5rem;
 }
 </style>
