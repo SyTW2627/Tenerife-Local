@@ -1,0 +1,47 @@
+name: Coveralls
+
+on:
+  push:
+    branches:
+      - frontend-dev
+      - dev
+      - main
+  pull_request:
+    branches:
+      - frontend-dev
+      - dev
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  coverage:
+    name: Frontend coverage
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: TenerifeLocal-frontend/package-lock.json
+
+      - name: Install dependencies
+        working-directory: TenerifeLocal-frontend
+        run: npm ci
+
+      - name: Run tests and generate LCOV
+        working-directory: TenerifeLocal-frontend
+        run: npm run coverage -- --coverage.reporter=lcov
+
+      - name: Upload coverage to Coveralls
+        uses: coverallsapp/github-action@v2
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          file: TenerifeLocal-frontend/coverage/lcov.info
+          format: lcov
+          base-path: TenerifeLocal-frontend
