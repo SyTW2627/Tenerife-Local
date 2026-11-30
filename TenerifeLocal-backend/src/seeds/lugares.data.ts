@@ -1,0 +1,387 @@
+export interface SeedLugar {
+  nombre: string;
+  descripcion: string;
+  etiquetaVisual: 'rojo' | 'turquesa';
+  categorias: string[];
+  direccion: string;
+  sitioWeb?: string;
+  imagenes?: string[];
+  datosLogisticos: {
+    horarioApertura: string;
+    horarioCierre: string;
+    tiempoEstimadoVisita: number;
+  };
+}
+
+export const LUGARES_SEED: SeedLugar[] = [
+  // ==========================================
+  // ANAGA Y ÁREA METROPOLITANA
+  // ==========================================
+  {
+    nombre: 'Parque Rural de Anaga',
+    descripcion: 'Reserva de la Biosfera con bosques de laurisilva milenarios, barrancos profundos y senderos entre niebla y océano.',
+    etiquetaVisual: 'turquesa',
+    categorias: ['Montaña', 'Monumentos y Naturaleza', 'Deportes', 'Relax'],
+    direccion: 'Cruz del Carmen, Carretera TF-12, San Cristóbal de La Laguna',
+    datosLogisticos: { horarioApertura: '08:00', horarioCierre: '18:30', tiempoEstimadoVisita: 210 }
+  },
+  {
+    nombre: 'Caserío de Taganana',
+    descripcion: 'Uno de los asentamientos más antiguos del macizo de Anaga, rodeado de viñedos en pendiente y vistas salvajes al Atlántico.',
+    etiquetaVisual: 'turquesa',
+    categorias: ['Cultura', 'Monumentos y Naturaleza', 'Gastronomía', 'Relax'],
+    direccion: 'Taganana, Santa Cruz de Tenerife',
+    datosLogisticos: { horarioApertura: '09:00', horarioCierre: '20:00', tiempoEstimadoVisita: 120 }
+  },
+  {
+    nombre: 'Bar-Restaurante Casa África (Taganana)',
+    descripcion: 'Clásico bar local frente a la playa de Roque de las Bodegas, famoso por su pescado fresco del día, pulpo guisado y papas con mojo.',
+    etiquetaVisual: 'turquesa',
+    categorias: ['Gastronomía', 'Playa', 'Relax'],
+    direccion: 'Ctra. Roque de las Bodegas, Taganana, Santa Cruz de Tenerife',
+    datosLogisticos: { horarioApertura: '12:00', horarioCierre: '20:00', tiempoEstimadoVisita: 90 }
+  },
+  {
+    nombre: 'Plaza del Cristo y Casco Histórico de La Laguna',
+    descripcion: 'Ciudad Patrimonio de la Humanidad con calles peatonales coloniales, patios canarios y el ambiente universitario y tradicional de Aguere.',
+    etiquetaVisual: 'rojo',
+    categorias: ['Cultura', 'Monumentos y Naturaleza', 'Gastronomía'],
+    direccion: 'Plaza del Cristo, San Cristóbal de La Laguna',
+    datosLogisticos: { horarioApertura: '09:00', horarioCierre: '22:00', tiempoEstimadoVisita: 150 }
+  },
+  {
+    nombre: 'Teatro Leal (La Laguna)',
+    descripcion: 'Teatro histórico modernista inaugurado en 1915, epicentro de la música en directo, danza, humor y artes escénicas en La Laguna.',
+    etiquetaVisual: 'turquesa',
+    categorias: ['Cultura', 'Ocio Temático'],
+    direccion: 'Calle Obispo Rey Redondo, 50, San Cristóbal de La Laguna',
+    sitioWeb: 'https://www.teatroleal.es',
+    datosLogisticos: { horarioApertura: '11:00', horarioCierre: '22:30', tiempoEstimadoVisita: 120 }
+  },
+  {
+    nombre: 'Ex-Convento de Santo Domingo (La Laguna)',
+    descripcion: 'Antiguo convento del siglo XVI reconvertido en espacio cultural de exposiciones, música de cámara y patrimonio histórico.',
+    etiquetaVisual: 'turquesa',
+    categorias: ['Cultura', 'Monumentos y Naturaleza'],
+    direccion: 'Calle Santo Domingo, 7, San Cristóbal de La Laguna',
+    datosLogisticos: { horarioApertura: '10:00', horarioCierre: '20:00', tiempoEstimadoVisita: 75 }
+  },
+  {
+    nombre: 'La Bowie (La Laguna)',
+    descripcion: 'Bar cultural y sala de ambiente alternativo en pleno centro lagunero, habitual de monólogos de comedia, conciertos acústicos y copas.',
+    etiquetaVisual: 'turquesa',
+    categorias: ['Ocio Temático', 'Cultura', 'Gastronomía'],
+    direccion: 'Calle Antonio González, 21, San Cristóbal de La Laguna',
+    datosLogisticos: { horarioApertura: '18:00', horarioCierre: '02:00', tiempoEstimadoVisita: 120 }
+  },
+  {
+    nombre: 'Tasca El Obispado (La Laguna)',
+    descripcion: 'Tasca con encanto en una casona histórica lagunera, especializada en tapas canarias elaboradas y vinos de las denominaciones de la isla.',
+    etiquetaVisual: 'turquesa',
+    categorias: ['Gastronomía', 'Cultura', 'Relax'],
+    direccion: 'Calle San Agustín, 20, San Cristóbal de La Laguna',
+    datosLogisticos: { horarioApertura: '13:00', horarioCierre: '23:00', tiempoEstimadoVisita: 90 }
+  },
+  {
+    nombre: 'Auditorio de Tenerife Adán Martín',
+    descripcion: 'Icono arquitectónico frente al Atlántico que acoge la temporada de ópera, musicales, sinfónica y grandes festivales internacionales.',
+    etiquetaVisual: 'rojo',
+    categorias: ['Cultura', 'Monumentos y Naturaleza'],
+    direccion: 'Avenida de la Constitución, 1, Santa Cruz de Tenerife',
+    sitioWeb: 'https://www.auditoriodetenerife.com',
+    datosLogisticos: { horarioApertura: '10:00', horarioCierre: '22:00', tiempoEstimadoVisita: 120 }
+  },
+  {
+    nombre: 'Plaza de España y Alameda (Santa Cruz)',
+    descripcion: 'Gran espacio abierto junto al mar y al puerto capitalino, punto de encuentro para conciertos al aire libre, ferias y fiestas populares.',
+    etiquetaVisual: 'rojo',
+    categorias: ['Cultura', 'Ocio Temático', 'Gastronomía'],
+    direccion: 'Plaza de España, Santa Cruz de Tenerife',
+    datosLogisticos: { horarioApertura: '08:00', horarioCierre: '23:30', tiempoEstimadoVisita: 90 }
+  },
+  {
+    nombre: 'Parque García Sanabria (Santa Cruz)',
+    descripcion: 'Pulmón verde y museo de esculturas al aire libre en el centro de Santa Cruz, rodeado de palmeras, fuentes y caminos sombreados.',
+    etiquetaVisual: 'turquesa',
+    categorias: ['Relax', 'Monumentos y Naturaleza', 'Cultura'],
+    direccion: 'Calle Méndez Núñez, Santa Cruz de Tenerife',
+    datosLogisticos: { horarioApertura: '07:00', horarioCierre: '22:00', tiempoEstimadoVisita: 75 }
+  },
+  {
+    nombre: 'Mercado de Nuestra Señora de África (La Recova)',
+    descripcion: 'Mercado tradicional de arquitectura neocolonial donde comprar fruta tropical, quesos artesanos y tapear en sus puestos y patios interiores.',
+    etiquetaVisual: 'turquesa',
+    categorias: ['Gastronomía', 'Cultura'],
+    direccion: 'Avenida de San Sebastián, 51, Santa Cruz de Tenerife',
+    datosLogisticos: { horarioApertura: '06:00', horarioCierre: '14:30', tiempoEstimadoVisita: 90 }
+  },
+  {
+    nombre: 'Estadio Heliodoro Rodríguez López',
+    descripcion: 'Histórico estadio del Club Deportivo Tenerife, referente del ambiente futbolístico y deportivo en el corazón de Santa Cruz.',
+    etiquetaVisual: 'rojo',
+    categorias: ['Deportes', 'Ocio Temático'],
+    direccion: 'Callejón del Combate, 1, Santa Cruz de Tenerife',
+    datosLogisticos: { horarioApertura: '10:00', horarioCierre: '22:30', tiempoEstimadoVisita: 120 }
+  },
+
+  // ==========================================
+  // NORTE (ACENTEJO, VALLE DE LA OROTAVA Y LA GUANCHA)
+  // ==========================================
+  {
+    nombre: 'Mercado del Agricultor de Tacoronte',
+    descripcion: 'Uno de los mercados agrícolas más auténticos del norte, con producto kilómetro cero, mieles, panes de leña, quesos y vinos de Tacoronte-Acentejo.',
+    etiquetaVisual: 'turquesa',
+    categorias: ['Gastronomía', 'Cultura', 'Relax'],
+    direccion: 'Carretera General del Norte, Km 18, Tacoronte',
+    datosLogisticos: { horarioApertura: '08:00', horarioCierre: '14:00', tiempoEstimadoVisita: 90 }
+  },
+  {
+    nombre: 'Bodegas Monje (El Sauzal)',
+    descripcion: 'Bodega familiar rodeada de viñedos volcánicos con terraza panorámica al Teide y al mar, ideal para catas, brunch y cocina de producto.',
+    etiquetaVisual: 'turquesa',
+    categorias: ['Gastronomía', 'Relax', 'Montaña'],
+    direccion: 'Camino Cruz de Leandro, 36, El Sauzal',
+    sitioWeb: 'https://bodegasmonje.com',
+    datosLogisticos: { horarioApertura: '10:00', horarioCierre: '18:00', tiempoEstimadoVisita: 120 }
+  },
+  {
+    nombre: 'Guachinche La Huerta de Ana y Eva (La Matanza)',
+    descripcion: 'Guachinche tradicional entre parras y huertas donde probar vino del país, garbanzas, queso asado y carne fiesta a precios populares.',
+    etiquetaVisual: 'turquesa',
+    categorias: ['Gastronomía', 'Cultura'],
+    direccion: 'Calle Obispo Pérez Cáceres, 25, La Matanza de Acentejo',
+    datosLogisticos: { horarioApertura: '13:00', horarioCierre: '22:30', tiempoEstimadoVisita: 100 }
+  },
+  {
+    nombre: 'Guachinche El Primero (Santa Úrsula)',
+    descripcion: 'Guachinche de referencia en el norte de Tenerife, famoso por su ambiente local, escaldón de gofio, ropa vieja y vino tinto de cosecha propia.',
+    etiquetaVisual: 'turquesa',
+    categorias: ['Gastronomía', 'Montaña'],
+    direccion: 'Calle Malpaís, 10, Santa Úrsula',
+    datosLogisticos: { horarioApertura: '13:00', horarioCierre: '22:00', tiempoEstimadoVisita: 95 }
+  },
+  {
+    nombre: 'Mirador de La Quinta y Medianías de Santa Úrsula',
+    descripcion: 'Balcón natural sobre la costa norte y puerta de entrada a los senderos rurales y barrancos de las medianías de Santa Úrsula.',
+    etiquetaVisual: 'turquesa',
+    categorias: ['Montaña', 'Deportes', 'Monumentos y Naturaleza', 'Relax'],
+    direccion: 'Urbanización La Quinta, Santa Úrsula',
+    datosLogisticos: { horarioApertura: '08:00', horarioCierre: '20:00', tiempoEstimadoVisita: 90 }
+  },
+  {
+    nombre: 'Casco Histórico y Jardines de La Orotava',
+    descripcion: 'Villa histórica de balcones de tea, casas señoriales, molinos de gofio y los jardines escalonados de la Hijuela del Botánico y Victoria.',
+    etiquetaVisual: 'rojo',
+    categorias: ['Cultura', 'Monumentos y Naturaleza', 'Gastronomía'],
+    direccion: 'Plaza del Ayuntamiento, La Orotava',
+    datosLogisticos: { horarioApertura: '09:00', horarioCierre: '20:30', tiempoEstimadoVisita: 150 }
+  },
+  {
+    nombre: 'Barrio de La Ranilla y Costa de Puerto de la Cruz',
+    descripcion: 'Antiguo barrio marinero lleno de arte urbano, tascas tradicionales, comercios independientes y paseos junto al muelle pesquero.',
+    etiquetaVisual: 'turquesa',
+    categorias: ['Cultura', 'Gastronomía', 'Playa', 'Ocio Temático'],
+    direccion: 'Calle Mequinez, Puerto de la Cruz',
+    datosLogisticos: { horarioApertura: '09:00', horarioCierre: '23:00', tiempoEstimadoVisita: 150 }
+  },
+  {
+    nombre: 'Charco del Viento y Costa de La Guancha',
+    descripcion: 'Cala natural formada por antiguas coladas volcánicas con aguas cristalinas y senderos entre pinares en las medianías de El Pinalete.',
+    etiquetaVisual: 'turquesa',
+    categorias: ['Playa', 'Deportes', 'Monumentos y Naturaleza', 'Relax'],
+    direccion: 'Barrio de Santa Catalina, La Guancha',
+    datosLogisticos: { horarioApertura: '08:00', horarioCierre: '19:30', tiempoEstimadoVisita: 120 }
+  },
+
+  // ==========================================
+  // ISLA BAJA Y OESTE
+  // ==========================================
+  {
+    nombre: 'Piscinas Naturales de El Caletón y Casco de Garachico',
+    descripcion: 'Piscinas de lava junto al castillo de San Miguel en una villa reconstruida tras la erupción de 1706, con plazas empedradas y heladerías artesanas.',
+    etiquetaVisual: 'rojo',
+    categorias: ['Playa', 'Cultura', 'Monumentos y Naturaleza', 'Relax'],
+    direccion: 'Avenida Tomé Cano, Garachico',
+    datosLogisticos: { horarioApertura: '08:30', horarioCierre: '20:00', tiempoEstimadoVisita: 150 }
+  },
+  {
+    nombre: 'Charco de La Araña y Casco de Los Silos',
+    descripcion: 'Rincón tranquilo de la Isla Baja que combina baños en piscina natural volcánica con rutas hacia el Monte del Agua y un casco tradicional sereno.',
+    etiquetaVisual: 'turquesa',
+    categorias: ['Playa', 'Deportes', 'Monumentos y Naturaleza', 'Relax'],
+    direccion: 'Calle La Caleta, Los Silos',
+    datosLogisticos: { horarioApertura: '08:00', horarioCierre: '19:30', tiempoEstimadoVisita: 120 }
+  },
+  {
+    nombre: 'Restaurante El Burgado y Costa de Buenavista del Norte',
+    descripcion: 'Restaurante marinero junto a los acantilados de Buenavista, perfecto tras recorrer el mercadillo local y los senderos costeros del noroeste.',
+    etiquetaVisual: 'turquesa',
+    categorias: ['Gastronomía', 'Playa', 'Relax'],
+    direccion: 'Carretera de la Costa, Buenavista del Norte',
+    datosLogisticos: { horarioApertura: '12:30', horarioCierre: '20:30', tiempoEstimadoVisita: 100 }
+  },
+  {
+    nombre: 'Punta de Teno',
+    descripcion: 'Extremo noroccidental de Tenerife con un faro rojiblanco icónico, aguas turquesas tranquilas y vistas imponentes a los acantilados de Los Gigantes.',
+    etiquetaVisual: 'turquesa',
+    categorias: ['Playa', 'Monumentos y Naturaleza', 'Relax'],
+    direccion: 'Carretera TF-445, Buenavista del Norte',
+    datosLogisticos: { horarioApertura: '09:00', horarioCierre: '19:00', tiempoEstimadoVisita: 120 }
+  },
+  {
+    nombre: 'Valle de Santiago del Teide y Sendero de los Almendros',
+    descripcion: 'Paisaje volcánico salpicado de almendros que florecen en invierno entre Arguayo, El Molledo y el volcán Chinyero.',
+    etiquetaVisual: 'turquesa',
+    categorias: ['Montaña', 'Deportes', 'Monumentos y Naturaleza'],
+    direccion: 'Plaza de Santiago del Teide, Santiago del Teide',
+    datosLogisticos: { horarioApertura: '08:00', horarioCierre: '18:30', tiempoEstimadoVisita: 180 }
+  },
+  {
+    nombre: 'Casco Histórico de Guía de Isora y Barranco de Erques',
+    descripcion: 'Pueblo de medianías con arquitectura tradicional canaria y acceso a impresionantes rutas de montaña hacia los pinares y barrancos del oeste.',
+    etiquetaVisual: 'turquesa',
+    categorias: ['Montaña', 'Deportes', 'Cultura'],
+    direccion: 'Plaza de Nuestra Señora de la Luz, Guía de Isora',
+    datosLogisticos: { horarioApertura: '08:30', horarioCierre: '19:30', tiempoEstimadoVisita: 120 }
+  },
+
+  // ==========================================
+  // CUMBRES Y CENTRO
+  // ==========================================
+  {
+    nombre: 'P.N. del Teide',
+    descripcion: 'El pico más alto de España y Patrimonio de la Humanidad, con paisajes lunares de lavas, Roques de García y uno de los mejores cielos del mundo.',
+    etiquetaVisual: 'rojo',
+    categorias: ['Montaña', 'Monumentos y Naturaleza', 'Deportes'],
+    direccion: 'Carretera TF-21, Las Cañadas del Teide',
+    datosLogisticos: { horarioApertura: '08:00', horarioCierre: '19:00', tiempoEstimadoVisita: 240 }
+  },
+  {
+    nombre: 'Vilaflor de Chasna y Paisaje Lunar',
+    descripcion: 'El municipio más alto de Tenerife, rodeado de pinos canarios centenarios, bodegas de altura y la singular formación volcánica del Paisaje Lunar.',
+    etiquetaVisual: 'turquesa',
+    categorias: ['Montaña', 'Deportes', 'Gastronomía', 'Relax'],
+    direccion: 'Plaza de San Pedro, Vilaflor de Chasna',
+    datosLogisticos: { horarioApertura: '08:30', horarioCierre: '19:00', tiempoEstimadoVisita: 180 }
+  },
+
+  // ==========================================
+  // ESTE Y SURESTE
+  // ==========================================
+  {
+    nombre: 'Basílica y Paseo Marítimo de Candelaria',
+    descripcion: 'Enclave histórico junto al mar con las estatuas de los nueve menceyes guanches, tradición cultural y terrazas frente a la costa este.',
+    etiquetaVisual: 'rojo',
+    categorias: ['Cultura', 'Monumentos y Naturaleza', 'Playa'],
+    direccion: 'Plaza de la Patrona de Canarias, Candelaria',
+    datosLogisticos: { horarioApertura: '08:00', horarioCierre: '21:00', tiempoEstimadoVisita: 120 }
+  },
+  {
+    nombre: 'Malpaís de Güímar y El Puertito',
+    descripcion: 'Reserva Natural Especial de paisaje volcánico costero junto a un tranquilo núcleo marinero perfecto para caminar junto al mar y comer pescado.',
+    etiquetaVisual: 'turquesa',
+    categorias: ['Playa', 'Deportes', 'Monumentos y Naturaleza', 'Relax'],
+    direccion: 'El Puertito de Güímar, Güímar',
+    datosLogisticos: { horarioApertura: '08:00', horarioCierre: '19:30', tiempoEstimadoVisita: 120 }
+  },
+  {
+    nombre: 'Sendero de Los Roques de Fasnia',
+    descripcion: 'Ruta poco transitada del sureste que une el casco rural de Fasnia con calas volcánicas y formaciones basálticas frente al Atlántico.',
+    etiquetaVisual: 'turquesa',
+    categorias: ['Montaña', 'Deportes', 'Relax', 'Monumentos y Naturaleza'],
+    direccion: 'Calle Los Roques, Fasnia',
+    datosLogisticos: { horarioApertura: '08:00', horarioCierre: '18:30', tiempoEstimadoVisita: 120 }
+  },
+  {
+    nombre: 'Pueblo Pesquero de Tajao y Costa de Arico',
+    descripcion: 'Pequeño enclave marinero célebre por sus restaurantes de pescado fresco al peso y cercano a los senderos costeros y escalada de Arico y Abades.',
+    etiquetaVisual: 'turquesa',
+    categorias: ['Gastronomía', 'Playa', 'Deportes'],
+    direccion: 'Calle Callao Hondo, San Miguel de Tajao, Arico',
+    datosLogisticos: { horarioApertura: '11:00', horarioCierre: '21:30', tiempoEstimadoVisita: 120 }
+  },
+  {
+    nombre: 'Tasca Tierras del Sur (Granadilla de Abona)',
+    descripcion: 'Tasca familiar muy querida por locales, centrada en quesos canarios, vinos de Abona y platos caseros elaborados con producto de la comarca.',
+    etiquetaVisual: 'turquesa',
+    categorias: ['Gastronomía', 'Cultura'],
+    direccion: 'Calle Arquitecto Marrero Regalado, 14, Granadilla de Abona',
+    datosLogisticos: { horarioApertura: '13:00', horarioCierre: '22:30', tiempoEstimadoVisita: 95 }
+  },
+  {
+    nombre: 'Playa de La Tejita y Montaña Roja (El Médano)',
+    descripcion: 'Extenso arenal virgen protegido bajo el cono volcánico de Montaña Roja, paraíso del windsurf, kitesurf y paseos al atardecer.',
+    etiquetaVisual: 'turquesa',
+    categorias: ['Playa', 'Deportes', 'Relax', 'Monumentos y Naturaleza'],
+    direccion: 'Carretera TF-643, El Médano, Granadilla de Abona',
+    datosLogisticos: { horarioApertura: '08:00', horarioCierre: '20:00', tiempoEstimadoVisita: 150 }
+  },
+
+  // ==========================================
+  // SUR (ARONA Y ADEJE)
+  // ==========================================
+  {
+    nombre: 'Casco Histórico de Arona',
+    descripcion: 'Pueblo de medianías del sur alejado del bullicio costero, declarado Bien de Interés Cultural con plazas tranquilas y tradiciones vivas.',
+    etiquetaVisual: 'turquesa',
+    categorias: ['Cultura', 'Monumentos y Naturaleza', 'Gastronomía'],
+    direccion: 'Plaza del Santísimo Cristo de la Salud, Arona',
+    datosLogisticos: { horarioApertura: '09:00', horarioCierre: '20:30', tiempoEstimadoVisita: 100 }
+  },
+  {
+    nombre: 'Casco y Paseo de Los Cristianos (Arona)',
+    descripcion: 'Núcleo pesquero y paseo marítimo de aguas tranquilas, con ambiente local en la Plaza La Pescadora, deportes de playa y vida cultural.',
+    etiquetaVisual: 'rojo',
+    categorias: ['Playa', 'Gastronomía', 'Ocio Temático', 'Deportes'],
+    direccion: 'Paseo Marítimo y Plaza La Pescadora, Los Cristianos, Arona',
+    datosLogisticos: { horarioApertura: '08:30', horarioCierre: '23:00', tiempoEstimadoVisita: 150 }
+  },
+  {
+    nombre: 'Restaurante El Cine (Los Cristianos)',
+    descripcion: 'Bar-restaurante sin pretensiones en un callejón de Los Cristianos, famoso entre locales por su pulpo a la gallega, sardinas y pescado fresco.',
+    etiquetaVisual: 'turquesa',
+    categorias: ['Gastronomía', 'Playa'],
+    direccion: 'Calle Juan Bariajo, 8, Los Cristianos, Arona',
+    datosLogisticos: { horarioApertura: '12:00', horarioCierre: '22:30', tiempoEstimadoVisita: 80 }
+  },
+  {
+    nombre: 'Puerto Pesquero de Las Galletas (Arona)',
+    descripcion: 'Pueblo costero auténtico con lonja de pescado fresco cada mañana, paseo junto al muelle y programación cultural en su centro cívico.',
+    etiquetaVisual: 'turquesa',
+    categorias: ['Playa', 'Gastronomía', 'Cultura', 'Relax'],
+    direccion: 'Paseo Marítimo Dionisio González, Las Galletas, Arona',
+    datosLogisticos: { horarioApertura: '08:30', horarioCierre: '21:30', tiempoEstimadoVisita: 120 }
+  },
+  {
+    nombre: 'Playa de Las Américas (La Izquierda)',
+    descripcion: 'Spot icónico de surf de fama internacional con olas volcánicas todo el año, paseo costero y competiciones europeas de surf.',
+    etiquetaVisual: 'rojo',
+    categorias: ['Playa', 'Deportes', 'Ocio Temático'],
+    direccion: 'Avenida Las Américas, Playa de Las Américas, Arona',
+    datosLogisticos: { horarioApertura: '08:00', horarioCierre: '22:00', tiempoEstimadoVisita: 150 }
+  },
+  {
+    nombre: 'Casco Histórico de Adeje y Barranco del Infierno',
+    descripcion: 'Casco antiguo con la Calle Grande, iglesia de Santa Úrsula y acceso a la reserva natural del Barranco del Infierno y el Bosque de Las Nieves.',
+    etiquetaVisual: 'turquesa',
+    categorias: ['Montaña', 'Deportes', 'Cultura', 'Monumentos y Naturaleza'],
+    direccion: 'Plaza de España, Adeje',
+    datosLogisticos: { horarioApertura: '08:30', horarioCierre: '19:30', tiempoEstimadoVisita: 180 }
+  },
+  {
+    nombre: 'Auditorio de Adeje',
+    descripcion: 'Espacio escénico moderno en el sur de la isla con una activa agenda de conciertos de música canaria, jazz, góspel y teatro familiar.',
+    etiquetaVisual: 'turquesa',
+    categorias: ['Cultura', 'Ocio Temático'],
+    direccion: 'Calle Universidad de La Laguna, 16, Adeje',
+    datosLogisticos: { horarioApertura: '10:00', horarioCierre: '22:00', tiempoEstimadoVisita: 120 }
+  },
+  {
+    nombre: 'La Caleta de Adeje',
+    descripcion: 'Antigua cala marinera de aguas limpias junto a la ermita de San Sebastián, apreciada por sus atardeceres, sendero costero y gastronomía marina.',
+    etiquetaVisual: 'turquesa',
+    categorias: ['Playa', 'Gastronomía', 'Cultura', 'Relax'],
+    direccion: 'Plaza de San Sebastián, La Caleta, Adeje',
+    datosLogisticos: { horarioApertura: '09:00', horarioCierre: '22:30', tiempoEstimadoVisita: 120 }
+  }
+];
