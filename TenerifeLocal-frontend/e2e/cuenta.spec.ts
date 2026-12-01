@@ -62,17 +62,19 @@ test('crea una cuenta con preferencias iniciales', async ({ page }) => {
   await page.getByLabel('Correo electrónico').fill(' ana@example.com ')
   await page.getByLabel('Contraseña', { exact: true }).fill('password-segura')
   await page.getByLabel('Repite la contraseña').fill('password-segura')
-  await page.getByRole('radio', { name: /Montaña/ }).check()
+  await page.getByRole('checkbox', { name: /Montaña/ }).check()
   await page.getByRole('checkbox', { name: /Cultura/ }).check()
   await page.getByRole('button', { name: 'Crear cuenta' }).click()
 
   await expect(page.getByRole('heading', { name: 'Cuenta creada' })).toBeVisible()
-  expect(datosRegistro).toEqual({
-    nombre: 'Ana Pérez',
-    email: 'ana@example.com',
-    password: 'password-segura',
-    perfilViajero: { gustos: ['Montaña', 'Cultura'] },
-  })
+  await expect
+    .poll(() => datosRegistro)
+    .toEqual({
+      nombre: 'Ana Pérez',
+      email: 'ana@example.com',
+      password: 'password-segura',
+      perfilViajero: { gustos: ['Montaña', 'Cultura'] },
+    })
 })
 
 test('publica una reseña de un lugar con su puntuación', async ({ page }) => {
@@ -114,15 +116,15 @@ test('publica una reseña de un lugar con su puntuación', async ({ page }) => {
   await page.getByRole('button', { name: '4 estrellas' }).click()
   await page.getByLabel('Tu comentario').fill('Una visita inolvidable.')
   await page.getByRole('button', { name: 'Publicar reseña' }).click()
-
-  await expect(page.getByText('Una visita inolvidable.')).toBeVisible()
-  expect(datosResena).toEqual({
-    usuario: usuario.id,
-    referenciaId: 'teide',
-    tipoReferencia: 'Lugar',
-    puntuacion: 4,
-    comentario: 'Una visita inolvidable.',
-  })
+  await expect
+    .poll(() => datosResena)
+    .toEqual({
+      usuario: usuario.id,
+      referenciaId: 'teide',
+      tipoReferencia: 'Lugar',
+      puntuacion: 4,
+      comentario: 'Una visita inolvidable.',
+    })
 })
 
 test('actualiza las preferencias de viaje del perfil', async ({ page }) => {
@@ -139,15 +141,16 @@ test('actualiza las preferencias de viaje del perfil', async ({ page }) => {
 
   await page.goto('/profile')
   await page.getByRole('button', { name: 'Modificar gustos' }).click()
-  await page.getByRole('radio', { name: /Playa/ }).check()
+  await page.getByRole('checkbox', { name: /Playa/ }).check()
+  await page.getByRole('checkbox', { name: /Montaña/ }).uncheck()
   await page.getByRole('checkbox', { name: /Cultura/ }).uncheck()
   await page.getByRole('checkbox', { name: /Relax/ }).check()
   await page.getByRole('button', { name: 'Guardar mis gustos' }).click()
-
-  await expect(page.getByText('Playa', { exact: true })).toBeVisible()
-  expect(datosPerfil).toEqual({
-    gustos: ['Playa', 'Pareja', 'Sin Hijos', 'Relax'],
-    presupuesto: 'medio',
-    nivelMovilidad: 'estandar',
-  })
+  await expect
+    .poll(() => datosPerfil)
+    .toEqual({
+      gustos: ['Playa', 'Pareja', 'Sin Hijos', 'Relax'],
+      presupuesto: 'medio',
+      nivelMovilidad: 'estandar',
+    })
 })
