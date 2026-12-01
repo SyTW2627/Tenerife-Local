@@ -84,6 +84,18 @@ describe('POST /api/rutas/generar', () => {
     expect((await generar({ fechaInicio: '2026-12-07', fechaFin: '2026-12-08', gustos: 'Playa' })).status).toBe(400);
   });
 
+  it('rechaza gustos si no se envían como array', async () => {
+    const res = await generar({
+      fechaInicio: '2026-12-07',
+      fechaFin: '2026-12-07',
+      gustos: { categoria: 'Playa' }
+    });
+
+    expect(res.status).toBe(400);
+    expect(res.body.message).toBe('El campo gustos debe ser un array de textos.');
+    expect(await Ruta.countDocuments()).toBe(0);
+  });
+
   it('genera y guarda la ruta (201) usando los gustos del perfil', async () => {
     const res = await generar({ fechaInicio: '2026-12-07', fechaFin: '2026-12-08', titulo: 'Puente de diciembre' });
 
@@ -115,6 +127,27 @@ describe('POST /api/rutas/generar', () => {
     expect(await Ruta.countDocuments({ usuario: usuarioId })).toBe(1);
   });
 
+  it('normaliza el título proporcionado y usa títulos predeterminados para títulos vacíos', async () => {
+    const tituloNormalizado = await generar({
+      fechaInicio: '2026-12-07',
+      fechaFin: '2026-12-07',
+      titulo: '  Escapada  '
+    });
+    const tituloUnDia = await generar({
+      fechaInicio: '2026-12-07',
+      fechaFin: '2026-12-07',
+      titulo: '   '
+    });
+    const tituloVariosDias = await generar({
+      fechaInicio: '2026-12-07',
+      fechaFin: '2026-12-08'
+    });
+
+    expect(tituloNormalizado.body.titulo).toBe('Escapada');
+    expect(tituloUnDia.body.titulo).toBe('Ruta por Tenerife (2026-12-07)');
+    expect(tituloVariosDias.body.titulo).toBe('Ruta por Tenerife (2026-12-07 → 2026-12-08)');
+  });
+
   it('no modifica los gustos guardados del usuario al sobreescribirlos en el body', async () => {
     const res = await generar({ fechaInicio: '2026-12-07', fechaFin: '2026-12-07', gustos: ['Gastronomía'] });
     expect(res.status).toBe(201);
@@ -144,6 +177,13 @@ describe('GET /api/rutas y GET /api/rutas/:id', () => {
     expect((await request(app).get('/api/rutas')).status).toBe(401);
   });
 
+  it('devuelve una lista vacía si el usuario todavía no tiene rutas', async () => {
+    const res = await request(app).get('/api/rutas').set(auth(token));
+
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual([]);
+  });
+
   it('lista solo las rutas del usuario, más recientes primero', async () => {
     await generar({ fechaInicio: '2026-12-07', fechaFin: '2026-12-07', titulo: 'Primera' });
     await generar({ fechaInicio: '2026-12-10', fechaFin: '2026-12-11', titulo: 'Segunda' });
@@ -171,6 +211,14 @@ describe('GET /api/rutas y GET /api/rutas/:id', () => {
 describe('DELETE /api/rutas/:id', () => {
   it('devuelve 401 sin token', async () => {
     expect((await request(app).delete(`/api/rutas/${new mongoose.Types.ObjectId()}`)).status).toBe(401);
+  });
+
+  it('devuelve 400 si el identificador que se quiere borrar no es válido', async () => {
+    const res = await request(app).delete('/api/rutas/no-es-un-id').set(auth(token));
+
+    expect(res.status).toBe(400);
+    expect(res.body.message).toBe('El identificador de la ruta no es válido');
+    expect(await Ruta.countDocuments()).toBe(0);
   });
 
   it('no permite borrar rutas de otro usuario (403)', async () => {
