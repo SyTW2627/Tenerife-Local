@@ -16,7 +16,7 @@ permissions:
   contents: read
 
 jobs:
-  coverage:
+  frontend-coverage:
     name: Frontend coverage
     runs-on: ubuntu-latest
     steps:
@@ -45,3 +45,51 @@ jobs:
           file: TenerifeLocal-frontend/coverage/lcov.info
           format: lcov
           base-path: TenerifeLocal-frontend
+          flag-name: frontend
+          parallel: true
+
+  backend-coverage:
+    name: Backend coverage
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: TenerifeLocal-backend/package-lock.json
+
+      - name: Install dependencies
+        working-directory: TenerifeLocal-backend
+        run: npm ci
+
+      - name: Run tests and generate LCOV
+        working-directory: TenerifeLocal-backend
+        run: npm run coverage -- --coverage.reporter=lcov
+
+      - name: Upload coverage to Coveralls
+        uses: coverallsapp/github-action@v2
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          file: TenerifeLocal-backend/coverage/lcov.info
+          format: lcov
+          base-path: TenerifeLocal-backend
+          flag-name: backend
+          parallel: true
+
+  finish-coverage:
+    name: Finish Coveralls report
+    needs:
+      - frontend-coverage
+      - backend-coverage
+    runs-on: ubuntu-latest
+    steps:
+      - name: Notify Coveralls that all coverage reports are uploaded
+        uses: coverallsapp/github-action@v2
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          parallel-finished: true
+
