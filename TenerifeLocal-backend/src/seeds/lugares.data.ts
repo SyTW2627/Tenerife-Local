@@ -5,7 +5,7 @@ export interface SeedLugar {
   categorias: string[];
   direccion: string;
   sitioWeb?: string;
-  imagenes?: string[];
+  imagenes: string[];
   datosLogisticos: {
     horarioApertura: string;
     horarioCierre: string;
@@ -23,6 +23,11 @@ export const LUGARES_SEED: SeedLugar[] = [
     etiquetaVisual: 'turquesa',
     categorias: ['Montaña', 'Monumentos y Naturaleza', 'Deportes', 'Relax'],
     direccion: 'Cruz del Carmen, Carretera TF-12, San Cristóbal de La Laguna',
+    imagenes: [
+      '/img/lugares/parque-rural-anaga-1.jpg',
+      '/img/lugares/parque-rural-anaga-2.jpg',
+      '/img/lugares/parque-rural-anaga-3.jpg'
+    ],
     datosLogisticos: { horarioApertura: '08:00', horarioCierre: '18:30', tiempoEstimadoVisita: 210 }
   },
   {
@@ -31,6 +36,10 @@ export const LUGARES_SEED: SeedLugar[] = [
     etiquetaVisual: 'turquesa',
     categorias: ['Cultura', 'Monumentos y Naturaleza', 'Gastronomía', 'Relax'],
     direccion: 'Taganana, Santa Cruz de Tenerife',
+    imagenes: [
+      '/img/lugares/caserio-taganana-1.jpg',
+      '/img/lugares/caserio-taganana-2.jpg'
+    ],
     datosLogisticos: { horarioApertura: '09:00', horarioCierre: '20:00', tiempoEstimadoVisita: 120 }
   },
   {
@@ -39,6 +48,10 @@ export const LUGARES_SEED: SeedLugar[] = [
     etiquetaVisual: 'turquesa',
     categorias: ['Gastronomía', 'Playa', 'Relax'],
     direccion: 'Ctra. Roque de las Bodegas, Taganana, Santa Cruz de Tenerife',
+    imagenes: [
+      '/img/lugares/bar-casa-africa-1.jpg',
+      '/img/lugares/bar-casa-africa-2.jpg'
+    ],
     datosLogisticos: { horarioApertura: '12:00', horarioCierre: '20:00', tiempoEstimadoVisita: 90 }
   },
   {
@@ -47,6 +60,10 @@ export const LUGARES_SEED: SeedLugar[] = [
     etiquetaVisual: 'rojo',
     categorias: ['Cultura', 'Monumentos y Naturaleza', 'Gastronomía'],
     direccion: 'Plaza del Cristo, San Cristóbal de La Laguna',
+    imagenes: [
+      '/img/lugares/plaza-cristo-casco-laguna-1.jpg',
+      '/img/lugares/plaza-cristo-casco-laguna-2.jpg'
+    ],
     datosLogisticos: { horarioApertura: '09:00', horarioCierre: '22:00', tiempoEstimadoVisita: 150 }
   },
   {
@@ -56,6 +73,11 @@ export const LUGARES_SEED: SeedLugar[] = [
     categorias: ['Cultura', 'Ocio Temático'],
     direccion: 'Calle Obispo Rey Redondo, 50, San Cristóbal de La Laguna',
     sitioWeb: 'https://www.teatroleal.es',
+    imagenes: [
+      '/img/lugares/teatro-leal-laguna-1.jpg',
+      '/img/lugares/teatro-leal-laguna-2.jpg',
+      '/img/lugares/teatro-leal-laguna-3.jpg'
+    ],
     datosLogisticos: { horarioApertura: '11:00', horarioCierre: '22:30', tiempoEstimadoVisita: 120 }
   },
   {
@@ -64,6 +86,10 @@ export const LUGARES_SEED: SeedLugar[] = [
     etiquetaVisual: 'turquesa',
     categorias: ['Cultura', 'Monumentos y Naturaleza'],
     direccion: 'Calle Santo Domingo, 7, San Cristóbal de La Laguna',
+    imagenes: [
+      '/img/lugares/ex-convento-santo-domingo-1.jpg',
+      '/img/lugares/ex-convento-santo-domingo-2.jpg'
+    ],
     datosLogisticos: { horarioApertura: '10:00', horarioCierre: '20:00', tiempoEstimadoVisita: 75 }
   },
   {
@@ -72,6 +98,10 @@ export const LUGARES_SEED: SeedLugar[] = [
     etiquetaVisual: 'turquesa',
     categorias: ['Ocio Temático', 'Cultura', 'Gastronomía'],
     direccion: 'Calle Antonio González, 21, San Cristóbal de La Laguna',
+    imagenes: [
+      '/img/lugares/la-bowie-laguna-1.jpg',
+      '/img/lugares/la-bowie-laguna-2.jpg'
+    ],
     datosLogisticos: { horarioApertura: '18:00', horarioCierre: '02:00', tiempoEstimadoVisita: 120 }
   },
   {
@@ -80,6 +110,10 @@ export const LUGARES_SEED: SeedLugar[] = [
     etiquetaVisual: 'turquesa',
     categorias: ['Gastronomía', 'Cultura', 'Relax'],
     direccion: 'Calle San Agustín, 20, San Cristóbal de La Laguna',
+    imagenes: [
+      '/img/lugares/restaurante-el-obispado-laguna-1.jpg',
+      '/img/lugares/restaurante-el-obispado-laguna-2.jpg'
+    ],
     datosLogisticos: { horarioApertura: '13:00', horarioCierre: '23:00', tiempoEstimadoVisita: 90 }
   },
   {
@@ -89,6 +123,11 @@ export const LUGARES_SEED: SeedLugar[] = [
     categorias: ['Cultura', 'Monumentos y Naturaleza'],
     direccion: 'Avenida de la Constitución, 1, Santa Cruz de Tenerife',
     sitioWeb: 'https://www.auditoriodetenerife.com',
+    imagenes: [
+      '/img/lugares/auditorio-tenerife-1.jpg',
+      '/img/lugares/auditorio-tenerife-2.jpg',
+      '/img/lugares/auditorio-tenerife-3.jpg'
+    ],
     datosLogisticos: { horarioApertura: '10:00', horarioCierre: '22:00', tiempoEstimadoVisita: 120 }
   },
   {
@@ -97,6 +136,10 @@ export const LUGARES_SEED: SeedLugar[] = [
     etiquetaVisual: 'rojo',
     categorias: ['Cultura', 'Ocio Temático', 'Gastronomía'],
     direccion: 'Plaza de España, Santa Cruz de Tenerife',
+    imagenes: [
+      '/img/lugares/plaza-españa-1.jpg',
+      '/img/lugares/plaza-españa-2.jpg'
+    ],
     datosLogisticos: { horarioApertura: '08:00', horarioCierre: '23:30', tiempoEstimadoVisita: 90 }
   },
   {
@@ -105,6 +148,11 @@ export const LUGARES_SEED: SeedLugar[] = [
     etiquetaVisual: 'turquesa',
     categorias: ['Relax', 'Monumentos y Naturaleza', 'Cultura'],
     direccion: 'Calle Méndez Núñez, Santa Cruz de Tenerife',
+    imagenes: [
+      '/img/lugares/parque-garcia-sanabria-1.jpg',
+      '/img/lugares/parque-garcia-sanabria-2.jpg',
+      '/img/lugares/parque-garcia-sanabria-3.jpg'
+    ],
     datosLogisticos: { horarioApertura: '07:00', horarioCierre: '22:00', tiempoEstimadoVisita: 75 }
   },
   {
@@ -113,6 +161,10 @@ export const LUGARES_SEED: SeedLugar[] = [
     etiquetaVisual: 'turquesa',
     categorias: ['Gastronomía', 'Cultura'],
     direccion: 'Avenida de San Sebastián, 51, Santa Cruz de Tenerife',
+    imagenes: [
+      '/img/lugares/mercado-nuestra-señora-africa-1.jpg',
+      '/img/lugares/mercado-nuestra-señora-africa-2.jpg'
+    ],
     datosLogisticos: { horarioApertura: '06:00', horarioCierre: '14:30', tiempoEstimadoVisita: 90 }
   },
   {
@@ -121,6 +173,10 @@ export const LUGARES_SEED: SeedLugar[] = [
     etiquetaVisual: 'rojo',
     categorias: ['Deportes', 'Ocio Temático'],
     direccion: 'Callejón del Combate, 1, Santa Cruz de Tenerife',
+    imagenes: [
+      '/img/lugares/estadio-heliodoro-1.jpg',
+      '/img/lugares/estadio-heliodoro-2.jpg'
+    ],
     datosLogisticos: { horarioApertura: '10:00', horarioCierre: '22:30', tiempoEstimadoVisita: 120 }
   },
 
@@ -133,6 +189,10 @@ export const LUGARES_SEED: SeedLugar[] = [
     etiquetaVisual: 'turquesa',
     categorias: ['Gastronomía', 'Cultura', 'Relax'],
     direccion: 'Carretera General del Norte, Km 18, Tacoronte',
+    imagenes: [
+      '/img/lugares/mercado-agricultor-tacoronte-1.jpg',
+      '/img/lugares/mercado-agricultor-tacoronte-2.jpg'
+    ],
     datosLogisticos: { horarioApertura: '08:00', horarioCierre: '14:00', tiempoEstimadoVisita: 90 }
   },
   {
@@ -142,6 +202,10 @@ export const LUGARES_SEED: SeedLugar[] = [
     categorias: ['Gastronomía', 'Relax', 'Montaña'],
     direccion: 'Camino Cruz de Leandro, 36, El Sauzal',
     sitioWeb: 'https://bodegasmonje.com',
+    imagenes: [
+      '/img/lugares/bodegas-monje-sauzal-1.jpg',
+      '/img/lugares/bodegas-monje-sauzal-2.jpg'
+    ],
     datosLogisticos: { horarioApertura: '10:00', horarioCierre: '18:00', tiempoEstimadoVisita: 120 }
   },
   {
@@ -150,6 +214,10 @@ export const LUGARES_SEED: SeedLugar[] = [
     etiquetaVisual: 'turquesa',
     categorias: ['Gastronomía', 'Cultura'],
     direccion: 'Calle Obispo Pérez Cáceres, 25, La Matanza de Acentejo',
+    imagenes: [
+      '/img/lugares/guachinche-la-huerta-matanza-1.jpg',
+      '/img/lugares/guachinche-la-huerta-matanza-2.jpg'
+    ],
     datosLogisticos: { horarioApertura: '13:00', horarioCierre: '22:30', tiempoEstimadoVisita: 100 }
   },
   {
@@ -158,6 +226,10 @@ export const LUGARES_SEED: SeedLugar[] = [
     etiquetaVisual: 'turquesa',
     categorias: ['Gastronomía', 'Montaña'],
     direccion: 'Calle Malpaís, 10, Santa Úrsula',
+    imagenes: [
+      '/img/lugares/guachinche-el-primero-1.jpg',
+      '/img/lugares/guachinche-el-primero-2.jpg'
+    ],
     datosLogisticos: { horarioApertura: '13:00', horarioCierre: '22:00', tiempoEstimadoVisita: 95 }
   },
   {
@@ -166,6 +238,9 @@ export const LUGARES_SEED: SeedLugar[] = [
     etiquetaVisual: 'turquesa',
     categorias: ['Montaña', 'Deportes', 'Monumentos y Naturaleza', 'Relax'],
     direccion: 'Urbanización La Quinta, Santa Úrsula',
+    imagenes: [
+      '/img/lugares/mirador-la-quinta-santa-ursula-1.jpg'
+    ],
     datosLogisticos: { horarioApertura: '08:00', horarioCierre: '20:00', tiempoEstimadoVisita: 90 }
   },
   {
@@ -174,6 +249,11 @@ export const LUGARES_SEED: SeedLugar[] = [
     etiquetaVisual: 'rojo',
     categorias: ['Cultura', 'Monumentos y Naturaleza', 'Gastronomía'],
     direccion: 'Plaza del Ayuntamiento, La Orotava',
+    imagenes: [
+      '/img/lugares/casco-jardines-la-orotava-1.jpg',
+      '/img/lugares/casco-jardines-la-orotava-2.jpg',
+      '/img/lugares/casco-jardines-la-orotava-3.jpg'
+    ],
     datosLogisticos: { horarioApertura: '09:00', horarioCierre: '20:30', tiempoEstimadoVisita: 150 }
   },
   {
@@ -182,6 +262,10 @@ export const LUGARES_SEED: SeedLugar[] = [
     etiquetaVisual: 'turquesa',
     categorias: ['Cultura', 'Gastronomía', 'Playa', 'Ocio Temático'],
     direccion: 'Calle Mequinez, Puerto de la Cruz',
+    imagenes: [
+      '/img/lugares/barrio-la-ranilla-puerto-de-la-cruz-1.jpg',
+      '/img/lugares/barrio-la-ranilla-puerto-de-la-cruz-2.jpg'
+    ],
     datosLogisticos: { horarioApertura: '09:00', horarioCierre: '23:00', tiempoEstimadoVisita: 150 }
   },
   {
@@ -190,6 +274,10 @@ export const LUGARES_SEED: SeedLugar[] = [
     etiquetaVisual: 'turquesa',
     categorias: ['Playa', 'Deportes', 'Monumentos y Naturaleza', 'Relax'],
     direccion: 'Barrio de Santa Catalina, La Guancha',
+    imagenes: [
+      '/img/lugares/charco-del-viento-costa-guancha-1.jpg',
+      '/img/lugares/charco-del-viento-costa-guancha-2.jpg'
+    ],
     datosLogisticos: { horarioApertura: '08:00', horarioCierre: '19:30', tiempoEstimadoVisita: 120 }
   },
 
@@ -202,6 +290,10 @@ export const LUGARES_SEED: SeedLugar[] = [
     etiquetaVisual: 'rojo',
     categorias: ['Playa', 'Cultura', 'Monumentos y Naturaleza', 'Relax'],
     direccion: 'Avenida Tomé Cano, Garachico',
+    imagenes: [
+      '/img/lugares/piscinas-el-caleton-garachico-1.jpg',
+      '/img/lugares/piscinas-el-caleton-garachico-2.jpg'
+    ],
     datosLogisticos: { horarioApertura: '08:30', horarioCierre: '20:00', tiempoEstimadoVisita: 150 }
   },
   {
@@ -210,6 +302,10 @@ export const LUGARES_SEED: SeedLugar[] = [
     etiquetaVisual: 'turquesa',
     categorias: ['Playa', 'Deportes', 'Monumentos y Naturaleza', 'Relax'],
     direccion: 'Calle La Caleta, Los Silos',
+    imagenes: [
+      '/img/lugares/charco-la-arana-silos-1.jpg',
+      '/img/lugares/charco-la-arana-silos-2.jpg'
+    ],
     datosLogisticos: { horarioApertura: '08:00', horarioCierre: '19:30', tiempoEstimadoVisita: 120 }
   },
   {
@@ -218,6 +314,10 @@ export const LUGARES_SEED: SeedLugar[] = [
     etiquetaVisual: 'turquesa',
     categorias: ['Gastronomía', 'Playa', 'Relax'],
     direccion: 'Carretera de la Costa, Buenavista del Norte',
+    imagenes: [
+      '/img/lugares/restaurante-el-burgador-buenavista-1.jpg',
+      '/img/lugares/restaurante-el-burgador-buenavista-2.jpg'
+    ],
     datosLogisticos: { horarioApertura: '12:30', horarioCierre: '20:30', tiempoEstimadoVisita: 100 }
   },
   {
@@ -226,6 +326,10 @@ export const LUGARES_SEED: SeedLugar[] = [
     etiquetaVisual: 'turquesa',
     categorias: ['Playa', 'Monumentos y Naturaleza', 'Relax'],
     direccion: 'Carretera TF-445, Buenavista del Norte',
+    imagenes: [
+      '/img/lugares/punta-teno-1.jpg',
+      '/img/lugares/punta-teno-2.jpg'
+    ],
     datosLogisticos: { horarioApertura: '09:00', horarioCierre: '19:00', tiempoEstimadoVisita: 120 }
   },
   {
@@ -234,6 +338,10 @@ export const LUGARES_SEED: SeedLugar[] = [
     etiquetaVisual: 'turquesa',
     categorias: ['Montaña', 'Deportes', 'Monumentos y Naturaleza'],
     direccion: 'Plaza de Santiago del Teide, Santiago del Teide',
+    imagenes: [
+      '/img/lugares/sendero-almendros-santiago-del-teide-1.jpg',
+      '/img/lugares/sendero-almendros-santiago-del-teide-2.jpg'
+    ],
     datosLogisticos: { horarioApertura: '08:00', horarioCierre: '18:30', tiempoEstimadoVisita: 180 }
   },
   {
@@ -242,6 +350,10 @@ export const LUGARES_SEED: SeedLugar[] = [
     etiquetaVisual: 'turquesa',
     categorias: ['Montaña', 'Deportes', 'Cultura'],
     direccion: 'Plaza de Nuestra Señora de la Luz, Guía de Isora',
+    imagenes: [
+      '/img/lugares/barranco-erques-centro-guia-isora-1.jpg',
+      '/img/lugares/barranco-erques-centro-guia-isora-2.jpg'
+    ],
     datosLogisticos: { horarioApertura: '08:30', horarioCierre: '19:30', tiempoEstimadoVisita: 120 }
   },
 
@@ -254,6 +366,11 @@ export const LUGARES_SEED: SeedLugar[] = [
     etiquetaVisual: 'rojo',
     categorias: ['Montaña', 'Monumentos y Naturaleza', 'Deportes'],
     direccion: 'Carretera TF-21, Las Cañadas del Teide',
+    imagenes: [
+      '/img/lugares/p-n-teide-1.jpeg',
+      '/img/lugares/p-n-teide-2.jpg',
+      '/img/lugares/p-n-teide-3.jpg'
+    ],
     datosLogisticos: { horarioApertura: '08:00', horarioCierre: '19:00', tiempoEstimadoVisita: 240 }
   },
   {
@@ -262,6 +379,10 @@ export const LUGARES_SEED: SeedLugar[] = [
     etiquetaVisual: 'turquesa',
     categorias: ['Montaña', 'Deportes', 'Gastronomía', 'Relax'],
     direccion: 'Plaza de San Pedro, Vilaflor de Chasna',
+    imagenes: [
+      '/img/lugares/vilaflor-paisaje-lunar-1.jpg',
+      '/img/lugares/vilaflor-paisaje-lunar-2.jpg'
+    ],
     datosLogisticos: { horarioApertura: '08:30', horarioCierre: '19:00', tiempoEstimadoVisita: 180 }
   },
 
@@ -274,6 +395,10 @@ export const LUGARES_SEED: SeedLugar[] = [
     etiquetaVisual: 'rojo',
     categorias: ['Cultura', 'Monumentos y Naturaleza', 'Playa'],
     direccion: 'Plaza de la Patrona de Canarias, Candelaria',
+    imagenes: [
+      '/img/lugares/basilica-paseo-candelaria-1.jpg',
+      '/img/lugares/basilica-paseo-candelaria-2.jpg'
+    ],
     datosLogisticos: { horarioApertura: '08:00', horarioCierre: '21:00', tiempoEstimadoVisita: 120 }
   },
   {
@@ -282,6 +407,10 @@ export const LUGARES_SEED: SeedLugar[] = [
     etiquetaVisual: 'turquesa',
     categorias: ['Playa', 'Deportes', 'Monumentos y Naturaleza', 'Relax'],
     direccion: 'El Puertito de Güímar, Güímar',
+    imagenes: [
+      '/img/lugares/malpais-puertito-guimar-1.jpg',
+      '/img/lugares/malpais-puertito-guimar-2.jpg'
+    ],
     datosLogisticos: { horarioApertura: '08:00', horarioCierre: '19:30', tiempoEstimadoVisita: 120 }
   },
   {
@@ -290,6 +419,10 @@ export const LUGARES_SEED: SeedLugar[] = [
     etiquetaVisual: 'turquesa',
     categorias: ['Montaña', 'Deportes', 'Relax', 'Monumentos y Naturaleza'],
     direccion: 'Calle Los Roques, Fasnia',
+    imagenes: [
+      '/img/lugares/sendero-roques-fasnia-1.jpg',
+      '/img/lugares/sendero-roques-fasnia-2.jpg'
+    ],
     datosLogisticos: { horarioApertura: '08:00', horarioCierre: '18:30', tiempoEstimadoVisita: 120 }
   },
   {
@@ -298,6 +431,10 @@ export const LUGARES_SEED: SeedLugar[] = [
     etiquetaVisual: 'turquesa',
     categorias: ['Gastronomía', 'Playa', 'Deportes'],
     direccion: 'Calle Callao Hondo, San Miguel de Tajao, Arico',
+    imagenes: [
+      '/img/lugares/tajao-costa-arico-1.jpg',
+      '/img/lugares/tajao-costa-arico-2.jpg'
+    ],
     datosLogisticos: { horarioApertura: '11:00', horarioCierre: '21:30', tiempoEstimadoVisita: 120 }
   },
   {
@@ -306,6 +443,10 @@ export const LUGARES_SEED: SeedLugar[] = [
     etiquetaVisual: 'turquesa',
     categorias: ['Gastronomía', 'Cultura'],
     direccion: 'Calle Arquitecto Marrero Regalado, 14, Granadilla de Abona',
+    imagenes: [
+      '/img/lugares/tasca-tierras-del-sur-granadilla-1.jpg',
+      '/img/lugares/tasca-tierras-del-sur-granadilla-2.jpg'
+    ],
     datosLogisticos: { horarioApertura: '13:00', horarioCierre: '22:30', tiempoEstimadoVisita: 95 }
   },
   {
@@ -314,6 +455,10 @@ export const LUGARES_SEED: SeedLugar[] = [
     etiquetaVisual: 'turquesa',
     categorias: ['Playa', 'Deportes', 'Relax', 'Monumentos y Naturaleza'],
     direccion: 'Carretera TF-643, El Médano, Granadilla de Abona',
+    imagenes: [
+      '/img/lugares/playa-tejita-montaña-medano-1.jpg',
+      '/img/lugares/playa-tejita-montaña-medano-2.jpg'
+    ],
     datosLogisticos: { horarioApertura: '08:00', horarioCierre: '20:00', tiempoEstimadoVisita: 150 }
   },
 
@@ -326,6 +471,10 @@ export const LUGARES_SEED: SeedLugar[] = [
     etiquetaVisual: 'turquesa',
     categorias: ['Cultura', 'Monumentos y Naturaleza', 'Gastronomía'],
     direccion: 'Plaza del Santísimo Cristo de la Salud, Arona',
+    imagenes: [
+      '/img/lugares/casco-historico-arona-1.JPG',
+      '/img/lugares/casco-historico-arona-2.jpg'
+    ],
     datosLogisticos: { horarioApertura: '09:00', horarioCierre: '20:30', tiempoEstimadoVisita: 100 }
   },
   {
@@ -334,6 +483,10 @@ export const LUGARES_SEED: SeedLugar[] = [
     etiquetaVisual: 'rojo',
     categorias: ['Playa', 'Gastronomía', 'Ocio Temático', 'Deportes'],
     direccion: 'Paseo Marítimo y Plaza La Pescadora, Los Cristianos, Arona',
+    imagenes: [
+      '/img/lugares/casco-paseo-los-cristianos-1.jpg',
+      '/img/lugares/casco-paseo-los-cristianos-2.jpg'
+    ],
     datosLogisticos: { horarioApertura: '08:30', horarioCierre: '23:00', tiempoEstimadoVisita: 150 }
   },
   {
@@ -342,6 +495,10 @@ export const LUGARES_SEED: SeedLugar[] = [
     etiquetaVisual: 'turquesa',
     categorias: ['Gastronomía', 'Playa'],
     direccion: 'Calle Juan Bariajo, 8, Los Cristianos, Arona',
+    imagenes: [
+      '/img/lugares/restaurante-el-cine-los-cristianos-1.jpg',
+      '/img/lugares/restaurante-el-cine-los-cristianos-2.jpg'
+    ],
     datosLogisticos: { horarioApertura: '12:00', horarioCierre: '22:30', tiempoEstimadoVisita: 80 }
   },
   {
@@ -350,6 +507,10 @@ export const LUGARES_SEED: SeedLugar[] = [
     etiquetaVisual: 'turquesa',
     categorias: ['Playa', 'Gastronomía', 'Cultura', 'Relax'],
     direccion: 'Paseo Marítimo Dionisio González, Las Galletas, Arona',
+    imagenes: [
+      '/img/lugares/puerto-las-galletas-1.jpg',
+      '/img/lugares/puerto-las-galletas-2.jpg'
+    ],
     datosLogisticos: { horarioApertura: '08:30', horarioCierre: '21:30', tiempoEstimadoVisita: 120 }
   },
   {
@@ -358,6 +519,10 @@ export const LUGARES_SEED: SeedLugar[] = [
     etiquetaVisual: 'rojo',
     categorias: ['Playa', 'Deportes', 'Ocio Temático'],
     direccion: 'Avenida Las Américas, Playa de Las Américas, Arona',
+    imagenes: [
+      '/img/lugares/playa-las-americas-1.jpg',
+      '/img/lugares/playa-las-americas-2.jpg'
+    ],
     datosLogisticos: { horarioApertura: '08:00', horarioCierre: '22:00', tiempoEstimadoVisita: 150 }
   },
   {
@@ -366,6 +531,10 @@ export const LUGARES_SEED: SeedLugar[] = [
     etiquetaVisual: 'turquesa',
     categorias: ['Montaña', 'Deportes', 'Cultura', 'Monumentos y Naturaleza'],
     direccion: 'Plaza de España, Adeje',
+    imagenes: [
+      '/img/lugares/casco-barranco-del-infierno-adeje-1.jpg',
+      '/img/lugares/casco-barranco-del-infierno-adeje-2.jpg'
+    ],
     datosLogisticos: { horarioApertura: '08:30', horarioCierre: '19:30', tiempoEstimadoVisita: 180 }
   },
   {
@@ -374,6 +543,10 @@ export const LUGARES_SEED: SeedLugar[] = [
     etiquetaVisual: 'turquesa',
     categorias: ['Cultura', 'Ocio Temático'],
     direccion: 'Calle Universidad de La Laguna, 16, Adeje',
+    imagenes: [
+      '/img/lugares/auditorio-adeje-1.jpg',
+      '/img/lugares/auditorio-adeje-2.jpg'
+    ],
     datosLogisticos: { horarioApertura: '10:00', horarioCierre: '22:00', tiempoEstimadoVisita: 120 }
   },
   {
@@ -382,6 +555,10 @@ export const LUGARES_SEED: SeedLugar[] = [
     etiquetaVisual: 'turquesa',
     categorias: ['Playa', 'Gastronomía', 'Cultura', 'Relax'],
     direccion: 'Plaza de San Sebastián, La Caleta, Adeje',
+    imagenes: [
+      '/img/lugares/la-caleta-adeje-1.jpg',
+      '/img/lugares/la-caleta-adeje-2.jpg'
+    ],
     datosLogisticos: { horarioApertura: '09:00', horarioCierre: '22:30', tiempoEstimadoVisita: 120 }
   }
 ];
