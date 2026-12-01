@@ -33,7 +33,7 @@ eventoRouter.get('/', async (req, res) => {
             { $match: matchInicial },
             {
                 $lookup: {
-                    from: 'lugares',
+                    from: 'lugars',
                     localField: 'lugarReferencia',
                     foreignField: '_id',
                     as: 'lugar_data'
@@ -135,7 +135,7 @@ eventoRouter.get('/recomendados', verificarToken, async (req: AuthRequest, res) 
             },
             {
                 $lookup: {
-                    from: 'lugares',
+                    from: 'lugars',
                     localField: 'lugarReferencia',
                     foreignField: '_id',
                     as: 'lugar_data'
@@ -231,7 +231,7 @@ eventoRouter.get('/:id/similares', async (req, res) => {
             },
             {
                 $lookup: {
-                    from: 'lugares',
+                    from: 'lugars',
                     localField: 'lugarReferencia',
                     foreignField: '_id',
                     as: 'lugar_data'
