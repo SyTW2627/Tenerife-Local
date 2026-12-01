@@ -33,7 +33,21 @@ const error = ref<string | null>(null)
 const indiceImagen = ref(0)
 const reintentos = ref(0)
 const similares = ref<LugarSimilar[]>([])
-const eventosRelacionados = ref<EventoRelacionado[]>([])  
+const eventosRelacionados = ref<EventoRelacionado[]>([])
+const imagenesFallidas = ref<Record<string, boolean>>({})
+
+const imagenes = computed(
+  () =>
+    lugar.value?.imagenes?.filter((imagen) => imagen.trim() && !imagenesFallidas.value[imagen]) ??
+    [],
+)
+
+function marcarImagenFallida(url: string) {
+  imagenesFallidas.value = { ...imagenesFallidas.value, [url]: true }
+  if (indiceImagen.value >= imagenes.value.length) {
+    indiceImagen.value = 0
+  }
+}
 
 function formatearFechaEvento(fecha: string) {
   const f = new Date(fecha)
@@ -54,6 +68,7 @@ watch(
     eventosRelacionados.value = []
     error.value = null
     indiceImagen.value = 0
+    imagenesFallidas.value = {}
 
     if (!id) {
       error.value = 'No se indicó qué lugar quieres consultar.'
@@ -87,7 +102,6 @@ watch(
   { immediate: true },
 )
 
-const imagenes = computed(() => lugar.value?.imagenes?.filter((imagen) => imagen.trim()) ?? [])
 const claveResenas = computed(() => `Lugar:${lugarId.value}`)
 const resenas = computed(() => resenasStore.porReferencia[claveResenas.value] ?? [])
 const promedio = computed(() => {
@@ -147,6 +161,7 @@ const urlSitioWeb = computed(() => {
             :src="imagenes[indiceImagen]"
             :alt="`${lugar.nombre}, imagen ${indiceImagen + 1}`"
             class="hero-image"
+            @error="marcarImagenFallida(imagenes[indiceImagen]!)"
           />
           <span class="image-count">{{ indiceImagen + 1 }} / {{ imagenes.length }}</span>
         </div>
@@ -166,7 +181,12 @@ const urlSitioWeb = computed(() => {
             :aria-pressed="indice === indiceImagen"
             @click="indiceImagen = indice"
           >
-            <img :src="imagen" :alt="`Vista previa ${indice + 1} de ${lugar.nombre}`" />
+            <img
+              :src="imagen"
+              :alt="`Vista previa ${indice + 1} de ${lugar.nombre}`"
+              loading="lazy"
+              @error="marcarImagenFallida(imagen)"
+            />
           </button>
         </div>
       </section>
@@ -253,6 +273,7 @@ const urlSitioWeb = computed(() => {
           </p>
         </aside>
       </div>
+
       <!-- PRÓXIMOS EVENTOS EN ESTE LUGAR -->
       <section v-if="eventosRelacionados.length" class="related-section">
         <h2>Próximos eventos en {{ lugar.nombre }}</h2>
@@ -406,7 +427,7 @@ h1 {
 .hero-image {
   width: 100%;
   max-height: 500px;
-  aspect-ratio: 16 / 7;
+  aspect-ratio: 16 / 9;
   object-fit: cover;
 }
 
@@ -632,6 +653,7 @@ h1 {
     min-height: 240px;
   }
 }
+
 .related-section {
   margin-top: 2.5rem;
   padding-top: 2rem;

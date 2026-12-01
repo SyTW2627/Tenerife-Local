@@ -12,6 +12,7 @@ interface LugarRecomendado {
   descripcion: string
   etiquetaVisual: 'rojo' | 'turquesa'
   categorias: string[]
+  imagenes?: string[]
   afinidad: number
   promedioValoracion: number
 }
@@ -27,6 +28,17 @@ const ordenSeleccionado = ref('')
 
 const recomendados = ref<LugarRecomendado[]>([])
 const cargandoRecomendados = ref(false)
+
+const imagenesFallidas = ref<Record<string, boolean>>({})
+
+function imagenPrincipal(imagenes?: string[]) {
+  if (!imagenes?.length) return null
+  return imagenes.find((url) => url.trim() && !imagenesFallidas.value[url]) ?? null
+}
+
+function marcarImagenFallida(url: string) {
+  imagenesFallidas.value = { ...imagenesFallidas.value, [url]: true }
+}
 
 // Temporizador para el debounce
 let debounceTimer: ReturnType<typeof setTimeout> | null = null
@@ -142,6 +154,18 @@ onUnmounted(() => {
 
       <ul class="recomendados-grid">
         <li v-for="rec in recomendados" :key="rec._id" class="rec-card">
+          <RouterLink
+            v-if="imagenPrincipal(rec.imagenes)"
+            :to="`/lugares/${rec._id}`"
+            class="card-media rec-media"
+          >
+            <img
+              :src="imagenPrincipal(rec.imagenes)!"
+              :alt="rec.nombre"
+              loading="lazy"
+              @error="marcarImagenFallida(imagenPrincipal(rec.imagenes)!)"
+            />
+          </RouterLink>
           <div class="rec-top">
             <span class="afinidad-badge">{{ rec.afinidad }}% compatible</span>
             <span v-if="rec.promedioValoracion > 0" class="rec-rating">
@@ -235,8 +259,24 @@ onUnmounted(() => {
 
     <ul v-else class="places-grid">
       <li v-for="lugar in lugaresStore.lugares" :key="lugar._id" class="place-card">
+        <RouterLink
+          v-if="imagenPrincipal(lugar.imagenes)"
+          :to="`/lugares/${lugar._id}`"
+          class="card-media"
+        >
+          <img
+            :src="imagenPrincipal(lugar.imagenes)!"
+            :alt="lugar.nombre"
+            loading="lazy"
+            @error="marcarImagenFallida(imagenPrincipal(lugar.imagenes)!)"
+          />
+        </RouterLink>
         <div class="card-heading">
-          <h2>{{ lugar.nombre }}</h2>
+          <h2>
+            <RouterLink :to="`/lugares/${lugar._id}`" class="place-title-link">
+              {{ lugar.nombre }}
+            </RouterLink>
+          </h2>
           <span class="place-tag" :class="`tag-${lugar.etiquetaVisual}`">
             {{ lugar.etiquetaVisual === 'rojo' ? 'Imprescindible' : 'Joyas locales' }}
           </span>
@@ -671,6 +711,41 @@ onUnmounted(() => {
   margin-top: auto;
   margin-bottom: 0;
   font-size: 0.88rem;
+}
+
+.card-media {
+  display: block;
+  margin: -1.5rem -1.5rem 1.15rem;
+  overflow: hidden;
+  border-radius: 0.75rem 0.75rem 0 0;
+  aspect-ratio: 16 / 9;
+  background: linear-gradient(130deg, #dceee9, #b9d8d1);
+}
+
+.rec-media {
+  margin: -1.15rem -1.15rem 0.9rem;
+}
+
+.card-media img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.35s ease;
+}
+
+.card-media:hover img {
+  transform: scale(1.04);
+}
+
+.place-title-link {
+  color: inherit;
+  text-decoration: none;
+}
+
+.place-title-link:hover {
+  color: #025497;
+  text-decoration: underline;
 }
 
 </style>
