@@ -1,53 +1,105 @@
-/* color palette from <https://github.com/vuejs/theme> */
+/*
+ * TenerifeLocal · Tokens de diseño y estilos base
+ *
+ * Regla de uso del color:
+ *  - --color-primary* : TODAS las acciones primarias (botones, enlaces destacados, foco).
+ *  - --color-success / --color-error / --color-warning : solo mensajes, alertas y estados.
+ *  - --color-tag-* : etiquetas de marca (imprescindible / joya local / tipo de parada).
+ */
 :root {
-  --vt-c-white: #ffffff;
-  --vt-c-white-soft: #f8f8f8;
-  --vt-c-white-mute: #f2f2f2;
+  /* Tipografía */
+  --font-sans:
+    'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial,
+    sans-serif;
+  /* Serif editorial con eje óptico: titulares con presencia */
+  --font-display: 'Fraunces', 'Iowan Old Style', Georgia, 'Times New Roman', serif;
+  --font-heading: var(--font-sans);
 
-  --vt-c-black: #181818;
-  --vt-c-black-soft: #222222;
-  --vt-c-black-mute: #282828;
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.375rem;
+  --text-2xl: clamp(1.75rem, 3.2vw, 2.35rem);
+  --text-3xl: clamp(2.4rem, 5.5vw, 3.75rem);
+  --text-hero: clamp(2.75rem, 7.4vw, 5.75rem);
 
-  --vt-c-indigo: #2c3e50;
+  /* Marca y acción primaria (azul atlántico) */
+  --color-primary: #0e7490;
+  --color-primary-hover: #155e75;
+  --color-primary-active: #164e63;
+  --color-primary-soft: #e6f4f7;
+  --color-primary-soft-hover: #d3ebf1;
+  --color-on-primary: #ffffff;
 
-  --vt-c-divider-light-1: rgba(60, 60, 60, 0.29);
-  --vt-c-divider-light-2: rgba(60, 60, 60, 0.12);
-  --vt-c-divider-dark-1: rgba(84, 84, 84, 0.65);
-  --vt-c-divider-dark-2: rgba(84, 84, 84, 0.48);
+  /* Acento cálido (lava / atardecer), solo decorativo: numerales, puntos, subrayados */
+  --color-accent: #e2592b;
+  --color-accent-soft: #fbe9df;
+  --color-accent-light: #f6c7a4;
 
-  --vt-c-text-light-1: var(--vt-c-indigo);
-  --vt-c-text-light-2: rgba(60, 60, 60, 0.66);
-  --vt-c-text-dark-1: var(--vt-c-white);
-  --vt-c-text-dark-2: rgba(235, 235, 235, 0.64);
-}
+  /* Neutros cálidos: papel, arena y tinta volcánica */
+  --color-ink: #0f1e26;
+  --color-text: #2b3a42;
+  --color-muted: #59666d;
+  --color-subtle: #6b7672;
+  --color-bg: #f7f4ee;
+  --color-surface: #ffffff;
+  --color-surface-muted: #f3efe8;
+  --color-border: #e8e2d8;
+  --color-border-strong: #d4ccbf;
+  --color-night: #0c1a21;
+  --color-night-soft: #15262f;
 
-/* semantic color variables for this project */
-:root {
-  --color-background: var(--vt-c-white);
-  --color-background-soft: var(--vt-c-white-soft);
-  --color-background-mute: var(--vt-c-white-mute);
+  /* Estados (solo mensajes y alertas) */
+  --color-success: #1d7148;
+  --color-success-bg: #e9f6ef;
+  --color-success-border: #bfe3cf;
+  --color-error: #b42318;
+  --color-error-bg: #fef1f0;
+  --color-error-border: #f6c9c4;
+  --color-warning: #9a5b06;
+  --color-warning-bg: #fff6e5;
+  --color-warning-border: #f3d9a4;
 
-  --color-border: var(--vt-c-divider-light-2);
-  --color-border-hover: var(--vt-c-divider-light-1);
+  /* Etiquetas de marca */
+  --color-star: #e9a023;
+  --color-tag-must-bg: #fdecea;
+  --color-tag-must: #a3321f;
+  --color-tag-gem-bg: #e3f6f2;
+  --color-tag-gem: #136b62;
+  --color-tag-neutral-bg: #eef2f4;
+  --color-tag-neutral: #4a5a63;
+  --color-stop-lugar: #0e7490;
+  --color-stop-lugar-bg: #e6f4f7;
+  --color-stop-comida: #b45309;
+  --color-stop-comida-bg: #fff3e3;
+  --color-stop-evento: #7c3aed;
+  --color-stop-evento-bg: #f2ecfe;
 
-  --color-heading: var(--vt-c-text-light-1);
-  --color-text: var(--vt-c-text-light-1);
+  /* Forma, sombras y movimiento */
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 18px;
+  --radius-xl: 26px;
+  --radius-pill: 999px;
 
-  --section-gap: 160px;
-}
+  --shadow-xs: 0 1px 2px rgb(40 30 15 / 5%);
+  --shadow-sm: 0 1px 2px rgb(40 30 15 / 4%), 0 4px 12px -4px rgb(40 30 15 / 8%);
+  --shadow-md: 0 1px 2px rgb(40 30 15 / 4%), 0 14px 32px -12px rgb(28 36 40 / 18%);
+  --shadow-lg: 0 30px 60px -24px rgb(12 26 33 / 30%);
+  --focus-ring: 0 0 0 3px rgb(14 116 144 / 28%);
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --color-background: var(--vt-c-black);
-    --color-background-soft: var(--vt-c-black-soft);
-    --color-background-mute: var(--vt-c-black-mute);
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --transition-fast: 150ms var(--ease-out);
+  --transition-base: 220ms var(--ease-out);
+  --transition-slow: 420ms var(--ease-out);
 
-    --color-border: var(--vt-c-divider-dark-2);
-    --color-border-hover: var(--vt-c-divider-dark-1);
+  /* Motivo gráfico propio: curvas de nivel (se usa como máscara, coloreable) */
+  --pattern-contour: url('./curvas-nivel.svg');
 
-    --color-heading: var(--vt-c-text-dark-1);
-    --color-text: var(--vt-c-text-dark-2);
-  }
+  --page-max: 1140px;
+  --page-gutter: clamp(1rem, 4vw, 1.75rem);
+  --header-height: 72px;
 }
 
 *,
@@ -55,7 +107,6 @@
 *::after {
   box-sizing: border-box;
   margin: 0;
-  font-weight: normal;
 }
 
 html,
@@ -67,4 +118,91 @@ body {
 
 html {
   overflow-y: scroll;
+  scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  min-height: 100vh;
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-family: var(--font-sans);
+  font-size: var(--text-base);
+  font-weight: 400;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  color: var(--color-ink);
+  font-family: var(--font-heading);
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+
+/* Titulares de página y sección: serif editorial */
+h1,
+h2 {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-optical-sizing: auto;
+  letter-spacing: -0.022em;
+  line-height: 1.08;
+}
+
+h1 em,
+h2 em {
+  font-style: italic;
+  font-weight: 500;
+}
+
+p {
+  text-wrap: pretty;
+}
+
+strong,
+b {
+  font-weight: 700;
+}
+
+img {
+  max-width: 100%;
+  display: block;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+  border-radius: var(--radius-sm);
+}
+
+::selection {
+  background: var(--color-primary-soft-hover);
+  color: var(--color-ink);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

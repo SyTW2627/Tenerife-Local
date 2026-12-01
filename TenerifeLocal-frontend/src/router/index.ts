@@ -100,14 +100,14 @@ export const routes: RouteRecordRaw[] = [
     component: EventoView,
     meta: { breadcrumb: 'Detalle del evento' },
   },
-  
+
   {
     path: '/admin/eventos',
     name: 'Admin Eventos',
     component: AdminEventosView,
     meta: { breadcrumb: 'Moderación de eventos', requiresAuth: true, requiresAdmin: true },
   },
-  
+
   {
     path: '/profile',
     name: 'User Profile',
@@ -131,6 +131,10 @@ export const routes: RouteRecordRaw[] = [
 const router = createRouter({
   history: createWebHistory(),
   routes,
+  // Al cambiar de vista se empieza arriba; al volver atrás se recupera la posición
+  scrollBehavior(_to, _from, savedPosition) {
+    return savedPosition ?? { top: 0 }
+  },
 })
 
 // Guardia de navegación para rutas protegidas

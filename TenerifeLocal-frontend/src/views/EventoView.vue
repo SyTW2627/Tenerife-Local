@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import Resenas from '@/components/Resenas.vue'
+import SkeletonLoader from '@/components/SkeletonLoader.vue'
 import { useResenasStore } from '@/stores/resenas'
 import api from '@/api'
 
@@ -145,7 +146,7 @@ const promedio = computed(() => {
       <span>{{ evento?.titulo || 'Detalle' }}</span>
     </nav>
 
-    <p v-if="cargando" class="status-card" role="status">Cargando información del evento...</p>
+    <SkeletonLoader v-if="cargando" variant="detail" label="Cargando información del evento..." />
 
     <div v-else-if="error" class="status-card error-card" role="alert">
       <p>{{ error }}</p>
@@ -306,7 +307,7 @@ const promedio = computed(() => {
 
 .breadcrumbs a,
 .info-item a {
-  color: #025497;
+  color: var(--color-primary);
   font-weight: 650;
   text-decoration: none;
 }
@@ -326,7 +327,7 @@ const promedio = computed(() => {
 
 .eyebrow {
   margin-bottom: 0.4rem;
-  color: #087b78;
+  color: var(--color-primary);
   font-size: 0.8rem;
   font-weight: 750;
   letter-spacing: 0.1em;
@@ -380,12 +381,12 @@ h1 {
 
 .estado-proximo {
   background: #e6f0fb;
-  color: #025497;
+  color: var(--color-primary);
 }
 
 .estado-activo {
-  background: #e6f4eb;
-  color: #1f5c41;
+  background: var(--color-success-bg);
+  color: var(--color-success);
 }
 
 .estado-pasado {
@@ -523,14 +524,14 @@ h1 {
   padding: 0.6rem 0.9rem;
   border: 0;
   border-radius: 0.45rem;
-  background: #025497;
+  background: var(--color-primary);
   color: white;
   font: inherit;
   cursor: pointer;
 }
 
 .error-card a {
-  color: #025497;
+  color: var(--color-primary);
 }
 
 .related-section {
@@ -604,7 +605,7 @@ h1 {
 .similar-link {
   margin-top: auto;
   padding-top: 0.65rem;
-  color: #025497;
+  color: var(--color-primary);
   font-size: 0.9rem;
   font-weight: 700;
   text-decoration: none;

@@ -1,21 +1,259 @@
 @import './base.css';
 
-#app {
-  margin: 0;
-  padding: 0;
-  font-weight: normal;
-}
-
-a,
-.green {
+/* ---------- Enlaces ---------- */
+a {
+  color: var(--color-primary);
   text-decoration: none;
-  color: rgb(0, 0, 0);
-  transition: 0.4s;
-  padding: 3px;
+  transition: color var(--transition-fast);
 }
 
 @media (hover: hover) {
   a:hover {
-    background-color: hsla(160, 100%, 37%, 0.2);
+    color: var(--color-primary-hover);
+  }
+}
+
+/* ---------- Botones compartidos ----------
+ * .btn + modificador. Las vistas pueden seguir usando sus clases propias
+ * pero deben tomar los colores de los tokens.
+ */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  padding: 0.7rem 1.25rem;
+  border: 1px solid transparent;
+  border-radius: var(--radius-pill);
+  font-family: var(--font-sans);
+  font-size: var(--text-sm);
+  font-weight: 700;
+  line-height: 1.2;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color var(--transition-fast),
+    border-color var(--transition-fast),
+    color var(--transition-fast),
+    box-shadow var(--transition-fast),
+    transform var(--transition-fast);
+}
+
+.btn:active:not(:disabled) {
+  transform: translateY(1px) scale(0.985);
+}
+
+/* Microinteracción: la flecha final de un botón/enlace avanza al pasar el ratón */
+.btn > [aria-hidden='true']:last-child,
+.link-arrow > [aria-hidden='true']:last-child {
+  display: inline-block;
+  transition: transform var(--transition-base);
+}
+
+.btn:hover > [aria-hidden='true']:last-child,
+.link-arrow:hover > [aria-hidden='true']:last-child {
+  transform: translateX(4px);
+}
+
+.btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.btn-primary {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 18%),
+    0 8px 18px -8px rgb(14 116 144 / 60%);
+}
+
+.btn-primary:hover:not(:disabled) {
+  background: var(--color-primary-hover);
+  color: var(--color-on-primary);
+  transform: translateY(-1px);
+}
+
+.btn-secondary {
+  background: var(--color-surface);
+  border-color: var(--color-border-strong);
+  color: var(--color-ink);
+}
+
+.btn-secondary:hover:not(:disabled) {
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+}
+
+.btn-soft {
+  background: var(--color-primary-soft);
+  color: var(--color-primary-hover);
+}
+
+.btn-soft:hover:not(:disabled) {
+  background: var(--color-primary-soft-hover);
+  color: var(--color-primary-active);
+}
+
+.btn-light {
+  background: #ffffff;
+  color: var(--color-ink);
+  box-shadow: var(--shadow-md);
+}
+
+.btn-light:hover:not(:disabled) {
+  background: var(--color-primary-soft);
+  color: var(--color-primary-active);
+  transform: translateY(-1px);
+}
+
+.btn-glass {
+  background: rgb(255 255 255 / 14%);
+  border-color: rgb(255 255 255 / 55%);
+  color: #ffffff;
+  backdrop-filter: blur(6px);
+}
+
+.btn-glass:hover:not(:disabled) {
+  background: rgb(255 255 255 / 24%);
+  color: #ffffff;
+  transform: translateY(-1px);
+}
+
+/* ---------- Skeleton loaders ---------- */
+.skeleton {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--radius-sm);
+  background: #ebe5db;
+}
+
+.skeleton::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 65%), transparent);
+  animation: skeleton-shimmer 1.4s ease-in-out infinite;
+}
+
+@keyframes skeleton-shimmer {
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+/* ---------- Lenguaje editorial compartido ---------- */
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  margin: 0 0 0.75rem;
+  color: var(--color-primary);
+  font-family: var(--font-sans);
+  font-size: var(--text-xs);
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+/* Numeral de sección: "01 —" en serif itálica con acento lava */
+.section-index {
+  color: var(--color-accent);
+  font-family: var(--font-display);
+  font-size: 0.95rem;
+  font-style: italic;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.section-index::after {
+  content: '';
+  display: inline-block;
+  width: 1.5rem;
+  height: 1px;
+  margin-left: 0.55rem;
+  vertical-align: middle;
+  background: currentColor;
+  opacity: 0.6;
+}
+
+/* Capa decorativa con curvas de nivel; el color se controla con `color` */
+.contour {
+  position: absolute;
+  pointer-events: none;
+  background-color: currentColor;
+  -webkit-mask: var(--pattern-contour) center / cover no-repeat;
+  mask: var(--pattern-contour) center / cover no-repeat;
+}
+
+/* ---------- Movimiento ---------- */
+/* Revelado al hacer scroll: solo CSS (scroll-driven), mejora progresiva */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .reveal {
+      animation: reveal-up linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 40%;
+    }
+  }
+}
+
+@keyframes reveal-up {
+  from {
+    opacity: 0;
+    transform: translateY(28px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Transición entre vistas (RouterView en App.vue) */
+.page-enter-active {
+  transition:
+    opacity 260ms var(--ease-out),
+    transform 260ms var(--ease-out);
+}
+
+.page-leave-active {
+  transition: opacity 120ms ease-in;
+}
+
+.page-enter-from {
+  opacity: 0;
+  transform: translateY(10px);
+}
+
+.page-leave-to {
+  opacity: 0;
+}
+
+/* ---------- Utilidades ---------- */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
   }
 }

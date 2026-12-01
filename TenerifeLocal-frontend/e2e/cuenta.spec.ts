@@ -141,6 +141,7 @@ test('actualiza las preferencias de viaje del perfil', async ({ page }) => {
 
   await page.goto('/profile')
   await page.getByRole('button', { name: 'Modificar gustos' }).click()
+  // Playa/Montaña es ahora de selección múltiple: sustituimos Montaña por Playa
   await page.getByRole('checkbox', { name: /Playa/ }).check()
   await page.getByRole('checkbox', { name: /Montaña/ }).uncheck()
   await page.getByRole('checkbox', { name: /Cultura/ }).uncheck()

@@ -8,7 +8,11 @@ import Footer from './components/Footer.vue'
   <div class="page-container">
     <Header />
     <main class="main-content">
-      <RouterView />
+      <RouterView v-slot="{ Component, route }">
+        <Transition name="page" mode="out-in">
+          <component :is="Component" :key="route.path" />
+        </Transition>
+      </RouterView>
     </main>
     <Footer />
   </div>
@@ -16,17 +20,23 @@ import Footer from './components/Footer.vue'
 
 <style scoped>
 .page-container {
-  min-height: 100vh;
-  width: 100%;
-  flex-direction: column;
   display: flex;
-  background-color: #ffffff;
+  flex-direction: column;
+  width: 100%;
+  min-height: 100vh;
+  background: var(--color-bg);
 }
 
 .main-content {
-  flex: 1;
   display: flex;
+  flex: 1;
   justify-content: center;
   align-items: stretch;
+  width: 100%;
+}
+
+/* Evita que contenido ancho de una vista desborde el contenedor flex */
+.main-content > * {
+  min-width: 0;
 }
 </style>

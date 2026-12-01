@@ -1,212 +1,102 @@
-.pasarela-eventos {
-  width: 100%;
-  margin-top: 2rem;
-  padding: 2rem;
-  border: 1px solid #e3e8eb;
-  border-radius: 1rem;
+/* PASARELA DE EVENTOS: detalles propios sobre la base de pasarela.css (cargado con scoped) */
+
+/* Portada tipo calendario: tinta atlántica con curvas de nivel */
+.pasarela-eventos__calendario {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 0.15rem;
+  padding: 1.5rem 1.75rem;
   background:
-    radial-gradient(ellipse at top right, rgb(2 84 151 / 9%), transparent 48%),
-    #f4f7f9;
-  color: #2c3e50;
+    radial-gradient(ellipse at 85% 10%, rgb(226 89 43 / 35%), transparent 55%),
+    linear-gradient(160deg, var(--color-primary) 0%, var(--color-night) 100%);
+  color: rgb(255 255 255 / 9%);
 }
 
-.pasarela-eventos__heading {
-  margin-bottom: 1.25rem;
-  text-align: center;
+.calendario-semana,
+.calendario-dia,
+.calendario-mes {
+  position: relative;
+  color: #ffffff;
 }
 
-.pasarela-eventos__eyebrow,
-.pasarela-eventos__posicion {
-  margin: 0 0 0.5rem;
-  color: #025497;
-  font-size: 0.8rem;
+.calendario-semana {
+  color: var(--color-accent-light);
+  font-size: var(--text-xs);
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.calendario-dia {
+  font-family: var(--font-display);
+  font-size: clamp(5rem, 11vw, 8rem);
+  font-weight: 400;
+  line-height: 0.9;
+  letter-spacing: -0.05em;
+  font-variant-numeric: lining-nums;
+}
+
+.calendario-mes {
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  font-style: italic;
+  color: rgb(255 255 255 / 85%);
+}
+
+.pasarela-info h3 {
+  margin: 0.6rem 0 1rem;
+  font-family: var(--font-display);
+  font-size: clamp(1.6rem, 3vw, 2.2rem);
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+
+.pasarela-eventos__tipo {
+  padding: 0.28rem 0.7rem;
+  border-radius: var(--radius-pill);
+  background: var(--color-tag-gem-bg);
+  color: var(--color-tag-gem);
+  font-size: var(--text-xs);
+  font-weight: 700;
+  text-transform: capitalize;
+}
+
+.pasarela-eventos__datos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 2rem;
+  margin: 0 0 1.5rem;
+}
+
+.pasarela-eventos__datos dt {
+  color: var(--color-subtle);
+  font-size: var(--text-xs);
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
 
-.pasarela-eventos__heading h2 {
-  margin: 0;
-  color: #1a1a1a;
-  font-size: 1.7rem;
+.pasarela-eventos__datos dd {
+  margin: 0.15rem 0 0;
+  color: var(--color-ink);
+  font-weight: 600;
 }
 
-.pasarela-eventos__heading > p:last-child {
-  margin: 0.5rem 0 0;
-  color: #52616b;
-}
-
-.pasarela-eventos__contenido {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 1rem;
-  max-width: 760px;
-  margin: 0 auto;
-}
-
-.pasarela-eventos__tarjeta {
-  overflow: hidden;
-  border: 1px solid #dce5eb;
-  border-radius: 0.85rem;
-  background: white;
-  box-shadow: 0 8px 24px rgb(20 50 70 / 8%);
-}
-
-.pasarela-eventos__fecha {
-  padding: 0.85rem 1.5rem;
-  background: #025497;
-  color: white;
-  font-size: 0.9rem;
-  font-weight: 700;
-}
-
-.pasarela-eventos__posicion {
-  margin: 1.25rem 1.5rem 0;
-  font-size: 0.72rem;
-}
-
-.pasarela-eventos__detalle {
+.pasarela-eventos__acciones {
   display: flex;
   flex-wrap: wrap;
-  align-items: end;
-  justify-content: space-between;
-  gap: 1.25rem;
-  padding: 0.25rem 1.5rem 1.5rem;
-}
-
-.pasarela-eventos__tipo {
-  display: inline-block;
-  margin-top: 0.25rem;
-  padding: 0.3rem 0.65rem;
-  border-radius: 999px;
-  background: #e1f5f2;
-  color: #176f67;
-  font-size: 0.75rem;
-  font-weight: 600;
-  text-transform: capitalize;
-}
-
-.pasarela-eventos__detalle h3 {
-  margin: 0.6rem 0 0.35rem;
-  color: #1a1a1a;
-  font-size: 1.5rem;
-}
-
-.pasarela-eventos__lugar {
-  margin: 0;
-  color: #52616b;
+  align-items: center;
+  gap: 0.75rem 1.5rem;
 }
 
 .pasarela-eventos__enlace {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  color: #025497;
+  color: var(--color-ink);
+  font-size: var(--text-sm);
   font-weight: 700;
-  text-decoration: none;
 }
 
 .pasarela-eventos__enlace:hover {
-  text-decoration: underline;
-}
-
-.pasarela-eventos__control {
-  width: 2.5rem;
-  height: 2.5rem;
-  border: 0;
-  border-radius: 50%;
-  background: #025497;
-  color: white;
-  cursor: pointer;
-  font-size: 1.75rem;
-  line-height: 1;
-}
-
-.pasarela-eventos__control:hover,
-.pasarela-eventos__error button:hover {
-  background: #013f73;
-}
-
-.pasarela-eventos__indicadores {
-  grid-column: 1 / -1;
-  display: flex;
-  justify-content: center;
-  gap: 0.5rem;
-}
-
-.pasarela-eventos__indicadores button {
-  width: 0.65rem;
-  height: 0.65rem;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background: #b7c3ca;
-  cursor: pointer;
-}
-
-.pasarela-eventos__indicadores button[aria-current='true'] {
-  background: #025497;
-}
-
-.pasarela-eventos__estado {
-  padding: 1rem;
-  border-radius: 0.75rem;
-  background: white;
-  text-align: center;
-}
-
-.pasarela-eventos__estado a {
-  margin-left: 0.35rem;
-  color: #025497;
-  font-weight: 700;
-}
-
-.pasarela-eventos__error {
-  color: #8b1e1e;
-}
-
-.pasarela-eventos__error button {
-  padding: 0.6rem 1rem;
-  border: 0;
-  border-radius: 0.4rem;
-  background: #025497;
-  color: white;
-  cursor: pointer;
-}
-
-.pasarela-eventos button:focus-visible,
-.pasarela-eventos a:focus-visible {
-  outline: 3px solid #f2a900;
-  outline-offset: 3px;
-}
-
-@media (max-width: 520px) {
-  .pasarela-eventos {
-    padding: 1.25rem 0.75rem;
-  }
-
-  .pasarela-eventos__contenido {
-    gap: 0.5rem;
-  }
-
-  .pasarela-eventos__fecha {
-    padding: 0.75rem 1rem;
-  }
-
-  .pasarela-eventos__posicion,
-  .pasarela-eventos__detalle {
-    margin-right: 1rem;
-    margin-left: 1rem;
-  }
-
-  .pasarela-eventos__detalle {
-    padding: 0.25rem 0 1.25rem;
-  }
-
-  .pasarela-eventos__control {
-    width: 2rem;
-    height: 2rem;
-    font-size: 1.5rem;
-  }
+  color: var(--color-primary);
 }

@@ -16,6 +16,9 @@ export interface Lugar {
     horarioCierre?: string
     tiempoEstimadoVisita?: number
   }
+  /** Calculados por el backend en GET /lugares */
+  cantidadResenas?: number
+  promedioValoracion?: number
 }
 
 function esLugar(value: unknown): value is Lugar {

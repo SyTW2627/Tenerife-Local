@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import Resenas from '@/components/Resenas.vue'
+import SkeletonLoader from '@/components/SkeletonLoader.vue'
 import { useLugaresStore } from '@/stores/lugares'
 import { useResenasStore } from '@/stores/resenas'
 import api from '@/api'
@@ -135,7 +136,7 @@ const urlSitioWeb = computed(() => {
       <span>{{ lugar?.nombre || 'Detalle' }}</span>
     </nav>
 
-    <p v-if="cargando" class="status-card" role="status">Cargando información del lugar...</p>
+    <SkeletonLoader v-if="cargando" variant="detail" label="Cargando información del lugar..." />
 
     <div v-else-if="error" class="status-card error-card" role="alert">
       <p>{{ error }}</p>
@@ -151,7 +152,7 @@ const urlSitioWeb = computed(() => {
           <p class="place-description">{{ lugar.descripcion }}</p>
         </div>
         <span class="place-tag" :class="`tag-${lugar.etiquetaVisual}`">
-          {{ lugar.etiquetaVisual === 'rojo' ? 'Imprescindible' : 'Joyas locales' }}
+          {{ lugar.etiquetaVisual === 'rojo' ? 'Imprescindible' : 'Joya local' }}
         </span>
       </header>
 
@@ -301,7 +302,7 @@ const urlSitioWeb = computed(() => {
           <li v-for="sim in similares" :key="sim._id" class="similar-card">
             <div class="similar-top">
               <span class="place-tag-sm" :class="`tag-${sim.etiquetaVisual}`">
-                {{ sim.etiquetaVisual === 'rojo' ? 'Imprescindible' : 'Joyas locales' }}
+                {{ sim.etiquetaVisual === 'rojo' ? 'Imprescindible' : 'Joya local' }}
               </span>
               <span v-if="sim.promedioValoracion > 0" class="similar-rating">
                 ★ {{ sim.promedioValoracion.toFixed(1) }}
@@ -340,7 +341,7 @@ const urlSitioWeb = computed(() => {
 
 .breadcrumbs a,
 .info-item a {
-  color: #025497;
+  color: var(--color-primary);
   font-weight: 650;
   text-decoration: none;
 }
@@ -360,7 +361,7 @@ const urlSitioWeb = computed(() => {
 
 .eyebrow {
   margin-bottom: 0.4rem;
-  color: #087b78;
+  color: var(--color-primary);
   font-size: 0.8rem;
   font-weight: 750;
   letter-spacing: 0.1em;
@@ -477,7 +478,7 @@ h1 {
 }
 
 .thumbnail-button.selected {
-  border-color: #087b78;
+  border-color: var(--color-primary);
 }
 
 .thumbnail-button img {
@@ -559,7 +560,7 @@ h1 {
 .info-icon {
   width: 1.5rem;
   flex: 0 0 auto;
-  color: #087b78;
+  color: var(--color-primary);
   font-size: 1.25rem;
   text-align: center;
 }
@@ -608,14 +609,14 @@ h1 {
   padding: 0.6rem 0.9rem;
   border: 0;
   border-radius: 0.45rem;
-  background: #025497;
+  background: var(--color-primary);
   color: white;
   font: inherit;
   cursor: pointer;
 }
 
 .error-card a {
-  color: #025497;
+  color: var(--color-primary);
 }
 
 @media (max-width: 760px) {
@@ -729,7 +730,7 @@ h1 {
 
 .similar-link {
   margin-top: auto;
-  color: #025497;
+  color: var(--color-primary);
   font-size: 0.9rem;
   font-weight: 700;
   text-decoration: none;

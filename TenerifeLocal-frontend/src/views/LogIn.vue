@@ -56,15 +56,15 @@ async function logIn() {
       <div
         class="login-visual"
         :style="{
-          backgroundImage: `linear-gradient(180deg, rgb(20 43 34 / 8%), rgb(20 43 34 / 76%)), url('${landscape}')`,
+          backgroundImage: `linear-gradient(180deg, rgb(6 18 24 / 30%) 0%, rgb(6 18 24 / 0%) 30%, rgb(6 18 24 / 45%) 55%, rgb(6 18 24 / 90%) 100%), url('${landscape}')`,
         }"
         role="img"
         aria-label="Paisaje natural de Tenerife"
       >
-        <RouterLink to="/" class="visual-brand">Tenerife local</RouterLink>
+        <RouterLink to="/" class="visual-brand">TenerifeLocal</RouterLink>
         <div class="visual-copy">
           <p class="visual-eyebrow">La isla, a tu manera</p>
-          <p class="visual-title">Qué bueno tenerte de vuelta.</p>
+          <p class="visual-title">Qué bueno tenerte <em>de vuelta.</em></p>
           <p class="visual-description">Continúa descubriendo rincones auténticos de Tenerife.</p>
         </div>
       </div>
@@ -75,9 +75,7 @@ async function logIn() {
           <p class="eyebrow">Sesión iniciada</p>
           <h1 id="login-title">¡Hola, {{ usuarioStore.usuario.nombre }}!</h1>
           <p class="intro">Tu cuenta ya está disponible en tu perfil.</p>
-          <RouterLink to="/profile" class="submit-button places-link">
-            Ver mi perfil
-          </RouterLink>
+          <RouterLink to="/profile" class="submit-button places-link"> Ver mi perfil </RouterLink>
         </template>
 
         <template v-else>
@@ -130,8 +128,8 @@ async function logIn() {
   width: 100%;
   place-items: center;
   padding: 3rem 1.5rem;
-  background: #f5f8f5;
-  color: #23332d;
+  background: var(--color-bg);
+  color: var(--color-ink);
 }
 
 .login-card {
@@ -140,10 +138,10 @@ async function logIn() {
   min-height: 560px;
   grid-template-columns: 0.9fr 1.1fr;
   overflow: hidden;
-  border: 1px solid #e6ece8;
-  border-radius: 22px;
-  background: #fff;
-  box-shadow: 0 24px 70px rgb(34 62 49 / 10%);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-lg);
 }
 
 .login-visual {
@@ -160,8 +158,9 @@ async function logIn() {
 .visual-brand {
   width: fit-content;
   color: #fff;
-  font-size: 1rem;
-  font-weight: 700;
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 600;
   text-decoration: none;
 }
 
@@ -173,7 +172,7 @@ async function logIn() {
 .visual-eyebrow,
 .eyebrow {
   margin: 0 0 0.6rem;
-  color: #5aa585;
+  color: var(--color-primary);
   font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: 0.12em;
@@ -181,15 +180,20 @@ async function logIn() {
 }
 
 .visual-eyebrow {
-  color: #c6ead5;
+  color: var(--color-accent-light);
 }
 
 .visual-title {
   margin: 0;
-  font-size: clamp(2rem, 3.2vw, 2.7rem);
-  font-weight: 700;
-  letter-spacing: -0.045em;
-  line-height: 1.1;
+  font-family: var(--font-display);
+  font-size: clamp(2.2rem, 3.6vw, 3rem);
+  font-weight: 500;
+  letter-spacing: -0.03em;
+  line-height: 1.02;
+}
+
+.visual-title em {
+  color: var(--color-accent-light);
 }
 
 .visual-description {
@@ -208,15 +212,15 @@ async function logIn() {
 
 .login-content h1 {
   margin: 0;
-  color: #1d2b26;
-  font-size: clamp(2rem, 4vw, 2.5rem);
-  font-weight: 700;
-  letter-spacing: -0.04em;
+  color: var(--color-ink);
+  font-size: clamp(2.4rem, 4.6vw, 3.1rem);
+  font-weight: 500;
+  letter-spacing: -0.035em;
 }
 
 .intro {
   margin: 0.65rem 0 1.8rem;
-  color: #6b7971;
+  color: var(--color-muted);
   font-size: 0.92rem;
   line-height: 1.55;
 }
@@ -228,7 +232,7 @@ async function logIn() {
 
 .login-form label {
   margin-top: 0.35rem;
-  color: #33453b;
+  color: var(--color-text);
   font-size: 0.82rem;
   font-weight: 600;
 }
@@ -237,11 +241,11 @@ async function logIn() {
   width: 100%;
   min-height: 46px;
   padding: 0.7rem 0.8rem;
-  border: 1px solid #dce5df;
+  border: 1px solid var(--color-border);
   border-radius: 9px;
   outline: none;
   background: #fff;
-  color: #23332d;
+  color: var(--color-ink);
   font: inherit;
   font-size: 0.88rem;
   transition:
@@ -250,17 +254,17 @@ async function logIn() {
 }
 
 .login-form input::placeholder {
-  color: #a0aaa4;
+  color: var(--color-subtle);
 }
 
 .login-form input:focus {
-  border-color: #4a9b79;
-  box-shadow: 0 0 0 3px rgb(74 155 121 / 13%);
+  border-color: var(--color-primary);
+  box-shadow: var(--focus-ring);
 }
 
 .form-error {
   margin: 0.35rem 0 0;
-  color: #b43e3e;
+  color: var(--color-error);
   font-size: 0.84rem;
 }
 
@@ -274,7 +278,7 @@ async function logIn() {
   padding: 0.75rem 1rem;
   border: 0;
   border-radius: 9px;
-  background: #287452;
+  background: var(--color-primary);
   color: #fff;
   cursor: pointer;
   font: inherit;
@@ -286,7 +290,7 @@ async function logIn() {
 }
 
 .submit-button:hover:not(:disabled) {
-  background: #205e43;
+  background: var(--color-primary-hover);
 }
 
 .submit-button:disabled {
@@ -296,13 +300,13 @@ async function logIn() {
 
 .signup-prompt {
   margin: 1.35rem 0 0;
-  color: #718078;
+  color: var(--color-muted);
   font-size: 0.82rem;
   text-align: center;
 }
 
 .signup-prompt a {
-  color: #287452;
+  color: var(--color-primary);
   font-weight: 700;
 }
 
@@ -313,8 +317,8 @@ async function logIn() {
   place-items: center;
   margin-bottom: 1.4rem;
   border-radius: 50%;
-  background: #e6f4eb;
-  color: #287452;
+  background: var(--color-success-bg);
+  color: var(--color-success);
   font-size: 1.4rem;
   font-weight: 700;
 }

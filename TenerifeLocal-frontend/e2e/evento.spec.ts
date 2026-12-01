@@ -37,7 +37,20 @@ test('busca un evento y publica una reseña', async ({ page }) => {
 
   let busquedaRealizada: string | null = null
   await page.route('**/api/eventos**', async (route) => {
-    const texto = new URL(route.request().url()).searchParams.get('texto')?.trim() ?? ''
+    const url = new URL(route.request().url())
+    // Detalle del evento y sus similares (la reseña se publica desde la ficha del evento)
+    const detalle = url.pathname.match(/\/api\/eventos\/([^/]+)(\/similares)?$/)
+    if (detalle && detalle[1] !== 'recomendados') {
+      const evento = eventos.find((e) => e._id === detalle[1])
+      await route.fulfill({
+        status: evento ? 200 : 404,
+        contentType: 'application/json',
+        body: JSON.stringify(detalle[2] ? [] : (evento ?? { message: 'No encontrado' })),
+      })
+      return
+    }
+
+    const texto = url.searchParams.get('texto')?.trim() ?? ''
     if (texto) busquedaRealizada = texto
 
     const resultados = texto
@@ -77,6 +90,12 @@ test('busca un evento y publica una reseña', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Festival de Jazz de Tenerife' })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Feria de Gastronomía Canaria' })).toHaveCount(0)
   expect(busquedaRealizada).toBe('Jazz')
+
+  // El listado ya no incluye el formulario de reseñas: se publica desde el detalle
+  await expect(page.getByLabel('Tu comentario')).toHaveCount(0)
+  await page.getByRole('link', { name: 'Ver detalles del evento' }).click()
+  await expect(page).toHaveURL(/\/eventos\/evento-jazz$/)
+  await expect(page.getByRole('heading', { name: 'Festival de Jazz de Tenerife' })).toBeVisible()
 
   await page.getByRole('button', { name: '4 estrellas' }).click()
   await page.getByLabel('Tu comentario').fill('Una noche de música increíble.')

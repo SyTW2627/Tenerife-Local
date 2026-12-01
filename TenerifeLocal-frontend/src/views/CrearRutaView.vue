@@ -26,9 +26,12 @@ async function generar() {
 
 <template>
   <section class="create-page">
-    <RouterLink :to="{ name: 'Mis rutas' }">← Volver a mis rutas</RouterLink>
+    <RouterLink :to="{ name: 'Mis rutas' }" class="back-link">← Volver a mis rutas</RouterLink>
+    <p class="eyebrow">Planifica tu viaje</p>
     <h1>Generar una ruta</h1>
-    <p>El itinerario se personalizará con tus preferencias y se guardará en tu cuenta.</p>
+    <p class="intro">
+      El itinerario se personalizará con tus preferencias y se guardará en tu cuenta.
+    </p>
 
     <form class="route-form" @submit.prevent="generar">
       <label>
@@ -48,7 +51,7 @@ async function generar() {
 
       <p v-if="rutasStore.error" class="error" role="alert">{{ rutasStore.error }}</p>
 
-      <button type="submit" :disabled="rutasStore.cargando">
+      <button type="submit" class="btn btn-primary" :disabled="rutasStore.cargando">
         {{ rutasStore.cargando ? 'Generando...' : 'Generar y guardar ruta' }}
       </button>
     </form>
@@ -60,46 +63,97 @@ async function generar() {
   width: 100%;
   max-width: 680px;
   margin: 0 auto;
-  padding: 3rem 1.5rem;
-  color: #2c3e50;
+  padding: 2.5rem var(--page-gutter) 3rem;
+  color: var(--color-text);
+}
+
+.back-link {
+  display: inline-flex;
+  margin-bottom: 1.5rem;
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.back-link:hover {
+  color: var(--color-primary);
+}
+
+.eyebrow {
+  margin: 0 0 0.5rem;
+  color: var(--color-primary);
+  font-size: var(--text-xs);
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+h1 {
+  margin: 0 0 0.4rem;
+  font-size: var(--text-3xl);
+}
+
+.intro {
+  margin: 0;
+  color: var(--color-muted);
 }
 
 .route-form {
   display: grid;
-  gap: 1rem;
-  margin-top: 2rem;
+  gap: 1.1rem;
+  margin-top: 1.75rem;
+  padding: clamp(1.25rem, 4vw, 2rem);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-sm);
 }
 
 .route-form label {
   display: grid;
   gap: 0.4rem;
-  font-weight: 600;
+  color: var(--color-ink);
+  font-size: var(--text-sm);
+  font-weight: 700;
 }
 
 .route-form input {
-  padding: 0.7rem;
-  border: 1px solid #bcc8ce;
-  border-radius: 0.4rem;
-  font: inherit;
+  min-height: 46px;
+  padding: 0.65rem 0.9rem;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font-size: var(--text-base);
+  font-weight: 500;
+  transition:
+    border-color var(--transition-fast),
+    box-shadow var(--transition-fast);
+}
+
+.route-form input:focus {
+  border-color: var(--color-primary);
+  outline: none;
+  box-shadow: var(--focus-ring);
 }
 
 .route-form button {
   justify-self: start;
-  padding: 0.75rem 1.1rem;
-  border: 0;
-  border-radius: 0.4rem;
-  background: #025497;
-  color: white;
-  font-weight: 700;
-  cursor: pointer;
+  min-height: 48px;
+  padding: 0.75rem 1.5rem;
+  font-size: var(--text-base);
 }
 
 .route-form button:disabled {
-  opacity: 0.65;
   cursor: wait;
 }
 
 .error {
-  color: #8b1e1e;
+  margin: 0;
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--color-error-border);
+  border-radius: var(--radius-md);
+  background: var(--color-error-bg);
+  color: var(--color-error);
 }
 </style>

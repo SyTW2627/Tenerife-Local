@@ -102,7 +102,12 @@ describe('LugaresView', () => {
   it('shows both "+ Proponer lugar" and "Revisar pendientes" for an admin user', async () => {
     vi.mocked(api.get).mockResolvedValue({ data: [] } as unknown as AxiosResponse<Lugar[]>)
     const usuarioStore = useUsuarioStore()
-    usuarioStore.usuario = { _id: '2', nombre: 'Admin', email: 'admin@test.com', rol: 'admin' } as any
+    usuarioStore.usuario = {
+      _id: '2',
+      nombre: 'Admin',
+      email: 'admin@test.com',
+      rol: 'admin',
+    } as any
 
     const wrapper = mount(LugaresView, {
       global: {
@@ -184,5 +189,93 @@ describe('LugaresView', () => {
     // Al escribir en el buscador, la sección de recomendados debe ocultarse
     await wrapper.find('.search-box input').setValue('Teide')
     expect(wrapper.find('.recomendados-section').exists()).toBe(false)
+  })
+
+  it('shows a compact rating summary instead of the full review form in each card', async () => {
+    const lugares: Lugar[] = [
+      {
+        _id: 'teide',
+        nombre: 'P.N. del Teide',
+        categorias: [],
+        descripcion: 'El pico más alto de España.',
+        etiquetaVisual: 'rojo',
+        cantidadResenas: 2,
+        promedioValoracion: 4.5,
+      },
+      {
+        _id: 'anaga',
+        nombre: 'Anaga',
+        categorias: [],
+        descripcion: 'Laurisilva.',
+        etiquetaVisual: 'turquesa',
+        cantidadResenas: 0,
+        promedioValoracion: 0,
+      },
+    ]
+    vi.mocked(api.get).mockResolvedValue({ data: lugares } as AxiosResponse<Lugar[]>)
+
+    const wrapper = mount(LugaresView, {
+      global: { stubs: { RouterLink: routerLinkStub } },
+    })
+    await flushPromises()
+
+    const cards = wrapper.findAll('.place-card')
+    expect(cards).toHaveLength(2)
+    expect(wrapper.find('.place-card form').exists()).toBe(false)
+    expect(wrapper.find('.place-card textarea').exists()).toBe(false)
+    expect(api.get).not.toHaveBeenCalledWith(expect.stringContaining('/resenas/'))
+    expect(cards[0]!.get('.valoracion-resumen').text()).toContain('4.5')
+    expect(cards[0]!.get('.valoracion-resumen').text()).toContain('2 reseñas')
+    expect(cards[1]!.get('.valoracion-resumen').text()).toContain('Sin reseñas todavía')
+  })
+
+  it('shows an accessible skeleton loader while places are loading', async () => {
+    vi.mocked(api.get).mockReturnValue(new Promise(() => {}))
+
+    const wrapper = mount(LugaresView, {
+      global: { stubs: { RouterLink: routerLinkStub } },
+    })
+    await wrapper.vm.$nextTick()
+
+    const loader = wrapper.get('.skeleton-loader')
+    expect(loader.attributes('role')).toBe('status')
+    expect(loader.text()).toContain('Cargando lugares...')
+    expect(loader.findAll('.skeleton').length).toBeGreaterThan(0)
+  })
+
+  it('gives each card an editorial cover: the place photo when there is one, otherwise a duotone by type', async () => {
+    const lugares: Lugar[] = [
+      {
+        _id: 'teide',
+        nombre: 'Teide',
+        categorias: ['Montaña'],
+        descripcion: 'Volcán.',
+        etiquetaVisual: 'rojo',
+      },
+      {
+        _id: 'garachico',
+        nombre: 'Garachico',
+        categorias: [],
+        descripcion: 'Piscinas naturales.',
+        etiquetaVisual: 'turquesa',
+        imagenes: ['/fotos/garachico.jpg'],
+      },
+    ]
+    vi.mocked(api.get).mockResolvedValue({ data: lugares } as AxiosResponse<Lugar[]>)
+
+    const wrapper = mount(LugaresView, {
+      global: { stubs: { RouterLink: routerLinkStub } },
+    })
+    await flushPromises()
+
+    const [teide, garachico] = wrapper.findAll('.place-card')
+    expect(teide!.get('.card-cover').classes()).toContain('cover-rojo')
+    expect(teide!.get('.card-cover').attributes('aria-hidden')).toBe('true')
+    expect(teide!.find('.card-cover img').exists()).toBe(false)
+    expect(teide!.get('.cover-index').text()).toBe('01')
+    expect(teide!.get('.place-tag').text()).toBe('Imprescindible')
+    expect(teide!.get('h2').text()).toBe('Teide')
+    expect(garachico!.get('.card-cover img').attributes('src')).toBe('/fotos/garachico.jpg')
+    expect(garachico!.get('.place-tag').text()).toBe('Joya local')
   })
 })

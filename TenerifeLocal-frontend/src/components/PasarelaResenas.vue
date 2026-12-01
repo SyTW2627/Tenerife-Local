@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
+import { RouterLink } from 'vue-router'
 import api from '@/api'
+import SkeletonLoader from '@/components/SkeletonLoader.vue'
 import { useLugaresStore, type Lugar } from '@/stores/lugares'
 
 interface ResumenLugar {
@@ -116,16 +118,33 @@ onMounted(cargarPasarela)
 <template>
   <section class="pasarela" aria-labelledby="pasarela-titulo">
     <header class="pasarela-heading">
-      <p class="eyebrow">Recomendaciones de la comunidad</p>
-      <h2 id="pasarela-titulo">
-        {{ seleccionAleatoria ? 'Lugares para descubrir' : 'Los 3 lugares mejor valorados' }}
-      </h2>
-      <p v-if="seleccionAleatoria">
-        Aún no hay tres lugares con reseñas. Aquí tienes una selección aleatoria.
-      </p>
+      <div>
+        <p class="eyebrow">
+          <span class="section-index" aria-hidden="true">01</span> Recomendaciones de la comunidad
+        </p>
+        <h2 id="pasarela-titulo">
+          {{ seleccionAleatoria ? 'Lugares para descubrir' : 'Los 3 lugares mejor valorados' }}
+        </h2>
+        <p v-if="seleccionAleatoria" class="pasarela-subtitulo">
+          Aún no hay tres lugares con reseñas. Aquí tienes una selección aleatoria.
+        </p>
+      </div>
+
+      <div v-if="!cargando && !error && seleccionados.length > 1" class="controles">
+        <span class="contador" aria-hidden="true">
+          {{ String(indiceActual + 1).padStart(2, '0') }}
+          <span>/ {{ String(seleccionados.length).padStart(2, '0') }}</span>
+        </span>
+        <button class="control" type="button" aria-label="Lugar anterior" @click="cambiarLugar(-1)">
+          <span aria-hidden="true">←</span>
+        </button>
+        <button class="control" type="button" aria-label="Siguiente lugar" @click="cambiarLugar(1)">
+          <span aria-hidden="true">→</span>
+        </button>
+      </div>
     </header>
 
-    <p v-if="cargando" class="estado" role="status">Cargando lugares...</p>
+    <SkeletonLoader v-if="cargando" variant="carousel" label="Cargando lugares..." />
 
     <div v-else-if="error" class="estado error" role="alert">
       <p>No se pudo cargar la pasarela: {{ error }}</p>
@@ -135,50 +154,54 @@ onMounted(cargarPasarela)
     <p v-else-if="seleccionados.length === 0" class="estado">Todavía no hay lugares disponibles.</p>
 
     <div v-else class="contenido-pasarela" aria-live="polite">
-      <button
-        v-if="seleccionados.length > 1"
-        class="control"
-        type="button"
-        aria-label="Lugar anterior"
-        @click="cambiarLugar(-1)"
-      >
-        ‹
-      </button>
-
-      <article v-if="lugarActual" class="lugar-card">
-        <p class="posicion">
-          {{
-            seleccionAleatoria
-              ? 'Selección aleatoria'
-              : `Lugar ${indiceActual + 1} de los mejor valorados`
-          }}
-        </p>
-        <h3>{{ lugarActual.lugar.nombre }}</h3>
-        <p class="descripcion">{{ lugarActual.lugar.descripcion }}</p>
-        <div v-if="lugarActual.resumen" class="valoracion">
-          <span
-            class="estrellas"
-            :aria-label="`${lugarActual.resumen.promedio.toFixed(1)} de 5 estrellas`"
+      <Transition name="cambio" mode="out-in">
+        <article v-if="lugarActual" :key="lugarActual.lugar._id" class="lugar-card pasarela-card">
+          <div
+            class="pasarela-cover"
+            :class="`cover-${lugarActual.lugar.etiquetaVisual}`"
+            aria-hidden="true"
           >
-            {{ estrellas(lugarActual.resumen.promedio) }}
-          </span>
-          <span>
-            {{ lugarActual.resumen.promedio.toFixed(1) }} / 5 · {{ lugarActual.resumen.total }}
-            {{ lugarActual.resumen.total === 1 ? 'reseña' : 'reseñas' }}
-          </span>
-        </div>
-        <p v-else class="sin-resenas">Aún no tiene reseñas.</p>
-      </article>
+            <img
+              v-if="lugarActual.lugar.imagenes?.[0]"
+              :src="lugarActual.lugar.imagenes[0]"
+              alt=""
+            />
+            <span v-else class="contour" />
+            <span class="cover-numero">{{ String(indiceActual + 1).padStart(2, '0') }}</span>
+            <span class="cover-etiqueta">
+              {{ lugarActual.lugar.etiquetaVisual === 'rojo' ? 'Imprescindible' : 'Joya local' }}
+            </span>
+          </div>
 
-      <button
-        v-if="seleccionados.length > 1"
-        class="control"
-        type="button"
-        aria-label="Siguiente lugar"
-        @click="cambiarLugar(1)"
-      >
-        ›
-      </button>
+          <div class="pasarela-info">
+            <p class="posicion">
+              {{
+                seleccionAleatoria
+                  ? 'Selección aleatoria'
+                  : `Lugar ${indiceActual + 1} de los mejor valorados`
+              }}
+            </p>
+            <h3>{{ lugarActual.lugar.nombre }}</h3>
+            <p class="descripcion">{{ lugarActual.lugar.descripcion }}</p>
+            <div v-if="lugarActual.resumen" class="valoracion">
+              <span
+                class="estrellas"
+                :aria-label="`${lugarActual.resumen.promedio.toFixed(1)} de 5 estrellas`"
+              >
+                {{ estrellas(lugarActual.resumen.promedio) }}
+              </span>
+              <span>
+                {{ lugarActual.resumen.promedio.toFixed(1) }} / 5 · {{ lugarActual.resumen.total }}
+                {{ lugarActual.resumen.total === 1 ? 'reseña' : 'reseñas' }}
+              </span>
+            </div>
+            <p v-else class="sin-resenas">Aún no tiene reseñas.</p>
+            <RouterLink :to="`/lugares/${lugarActual.lugar._id}`" class="btn btn-primary ver-lugar">
+              Ver lugar <span aria-hidden="true">→</span>
+            </RouterLink>
+          </div>
+        </article>
+      </Transition>
 
       <nav v-if="seleccionados.length > 1" class="indicadores" aria-label="Lugares destacados">
         <button
@@ -194,68 +217,36 @@ onMounted(cargarPasarela)
   </section>
 </template>
 
+<style scoped src="@/assets/pasarela.css"></style>
 <style scoped>
-.pasarela {
-  width: 100%;
-  padding: 2rem;
-  border-radius: 1rem;
-  background: #f4f7f9;
-  color: #2c3e50;
+.cover-rojo {
+  background: linear-gradient(140deg, #f4d3bd 0%, #e9a27c 100%);
+  color: rgb(122 40 12 / 32%);
 }
 
-.pasarela-heading {
-  margin-bottom: 1.25rem;
-  text-align: center;
+.cover-turquesa {
+  background: linear-gradient(140deg, #cfe9e6 0%, #7fbdb8 100%);
+  color: rgb(14 78 74 / 30%);
 }
 
-.eyebrow,
-.posicion {
-  margin: 0 0 0.5rem;
-  color: #025497;
-  font-size: 0.8rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-
-.pasarela-heading h2 {
-  margin: 0;
-  color: #1a1a1a;
-  font-size: 1.7rem;
-}
-
-.pasarela-heading > p:last-child {
-  margin: 0.5rem 0 0;
-}
-
-.contenido-pasarela {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 1rem;
-  max-width: 760px;
-  margin: 0 auto;
-}
-
-.lugar-card {
-  min-height: 190px;
-  padding: 1.5rem;
-  border: 1px solid #e3e8eb;
-  border-radius: 0.75rem;
-  background: white;
-  box-shadow: 0 4px 16px rgb(20 50 70 / 6%);
-}
-
-.lugar-card h3 {
-  margin: 0 0 0.5rem;
-  color: #1a1a1a;
-  font-size: 1.4rem;
+.pasarela-info h3 {
+  margin: 0 0 0.6rem;
+  font-family: var(--font-display);
+  font-size: clamp(1.6rem, 3vw, 2.2rem);
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
 }
 
 .descripcion {
   margin: 0;
-  color: #555;
+  color: var(--color-muted);
+  font-size: var(--text-lg);
   line-height: 1.6;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 
 .valoracion {
@@ -263,93 +254,24 @@ onMounted(cargarPasarela)
   flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem;
-  margin-top: 1rem;
-  font-size: 0.9rem;
+  margin-top: 1.1rem;
+  color: var(--color-text);
+  font-size: var(--text-sm);
+  font-weight: 600;
 }
 
 .estrellas {
-  color: #b66b00;
+  color: var(--color-star);
   letter-spacing: 0.08em;
 }
 
 .sin-resenas {
-  margin: 1rem 0 0;
-  color: #687780;
-  font-style: italic;
+  margin: 1.1rem 0 0;
+  color: var(--color-subtle);
+  font-size: var(--text-sm);
 }
 
-.control {
-  width: 2.5rem;
-  height: 2.5rem;
-  border: 0;
-  border-radius: 50%;
-  background: #025497;
-  color: white;
-  cursor: pointer;
-  font-size: 1.75rem;
-  line-height: 1;
-}
-
-.indicadores {
-  grid-column: 1 / -1;
-  display: flex;
-  justify-content: center;
-  gap: 0.5rem;
-}
-
-.indicadores button {
-  width: 0.65rem;
-  height: 0.65rem;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background: #b7c3ca;
-  cursor: pointer;
-}
-
-.indicadores button[aria-current='true'] {
-  background: #025497;
-}
-
-.estado {
-  padding: 1rem;
-  border-radius: 0.75rem;
-  background: white;
-  text-align: center;
-}
-
-.error {
-  color: #8b1e1e;
-}
-
-.error button {
-  padding: 0.6rem 1rem;
-  border: 0;
-  border-radius: 0.4rem;
-  background: #025497;
-  color: white;
-  cursor: pointer;
-}
-
-@media (max-width: 520px) {
-  .pasarela {
-    padding: 1.25rem 0.75rem;
-  }
-
-  .contenido-pasarela {
-    grid-template-columns: auto minmax(0, 1fr) auto;
-    gap: 0.5rem;
-  }
-
-  .lugar-card {
-    min-height: 220px;
-    padding: 1rem;
-  }
-
-  .control {
-    width: 2rem;
-    height: 2rem;
-    font-size: 1.5rem;
-  }
+.ver-lugar {
+  margin-top: 1.5rem;
 }
 </style>

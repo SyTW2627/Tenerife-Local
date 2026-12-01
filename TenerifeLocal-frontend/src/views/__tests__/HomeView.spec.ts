@@ -23,4 +23,20 @@ describe('HomeView', () => {
       'Generamos una ruta inteligente combinando los imprescindibles con las verdaderas joyas locales.',
     )
   })
+
+  it('offers direct hero actions to generate a route and explore places', () => {
+    const wrapper = mount(HomeView, {
+      global: {
+        plugins: [createPinia()],
+        stubs: { RouterLink: { props: ['to'], template: '<a :href="to"><slot /></a>' } },
+      },
+    })
+
+    const acciones = wrapper.get('.hero-actions').findAll('a')
+    expect(acciones.map((a) => a.text().replace('→', '').trim())).toEqual([
+      'Generar mi ruta',
+      'Explorar lugares',
+    ])
+    expect(acciones.map((a) => a.attributes('href'))).toEqual(['/rutas/nueva', '/lugares'])
+  })
 })
