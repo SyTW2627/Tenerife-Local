@@ -86,7 +86,8 @@
 .btn-filtros:hover,
 .btn-filtros[aria-expanded='true'] {
   border-color: var(--color-primary);
-  color: var(--color-primary);
+  background: var(--color-primary-soft);
+  color: var(--color-primary-hover);
 }
 
 .icono-flecha {
@@ -134,7 +135,7 @@
 .filtro-grupo select {
   min-height: 40px;
   padding: 0.4rem 2.25rem 0.4rem 0.9rem;
-  border: 1px solid var(--color-border);
+  border: 1.5px solid var(--color-border-strong);
   border-radius: var(--radius-pill);
   background:
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='none' stroke='%235b6b74' stroke-width='2' viewBox='0 0 24 24'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")

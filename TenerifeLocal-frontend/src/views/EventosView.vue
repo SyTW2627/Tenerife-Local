@@ -58,8 +58,8 @@ function partesFecha(fecha: string) {
   return { dia: formato({ day: '2-digit' }), mes: formato({ month: 'short', year: 'numeric' }) }
 }
 
-function nombreLugar(lugar: string | { _id: string; nombre: string } | null | undefined) {
-  return typeof lugar === 'object' && lugar !== null ? lugar.nombre : 'Lugar por confirmar'
+function nombreLugar(lugar: string | { _id: string; nombre: string } | null | undefined): string | null {
+  return typeof lugar === 'object' && lugar !== null ? lugar.nombre : null
 }
 
 onMounted(() => eventosStore.obtenerEventos())
@@ -126,6 +126,11 @@ watch(() => usuarioStore.usuario, cargarRecomendados, { immediate: true })
         </RouterLink>
       </div>
     </header>
+    <!-- Banner decorativo de sección -->
+    <div class="page-banner" aria-hidden="true">
+      <span class="banner-contour" />
+      <span class="banner-label">📅 Agenda cultural de Tenerife</span>
+    </div>
     <!-- SECCIÓN EVENTOS RECOMENDADOS PARA TI -->
     <section
       v-if="usuarioStore.usuario && !hayFiltrosActivos && recomendados.length > 0"
@@ -154,7 +159,7 @@ watch(() => usuarioStore.usuario, cargarRecomendados, { immediate: true })
               – {{ formatearFecha(rec.fechaFin) }}
             </template>
           </p>
-          <p class="rec-meta">📍 {{ nombreLugar(rec.lugarReferencia) }}</p>
+          <p class="rec-meta">📍 {{ nombreLugar(rec.lugarReferencia) ?? '—' }}</p>
 
           <div class="rec-footer">
             <span v-if="rec.promedioValoracion" class="rec-rating">
@@ -276,7 +281,7 @@ watch(() => usuarioStore.usuario, cargarRecomendados, { immediate: true })
             </div>
             <div>
               <dt>Lugar</dt>
-              <dd>{{ nombreLugar(evento.lugarReferencia) }}</dd>
+              <dd>{{ nombreLugar(evento.lugarReferencia) ?? '—' }}</dd>
             </div>
           </dl>
           <!-- Resumen compacto: el componente completo de reseñas vive en el detalle -->
@@ -372,5 +377,38 @@ watch(() => usuarioStore.usuario, cargarRecomendados, { immediate: true })
 .place-card.evento-pasado .card-body h2,
 .place-card.evento-pasado .logistics dd {
   color: var(--color-muted);
+}
+
+/* Banner decorativo */
+.page-banner {
+  position: relative;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  margin-bottom: 1.5rem;
+  padding: 1.1rem 1.5rem;
+  border-radius: var(--radius-xl);
+  background:
+    radial-gradient(ellipse at 10% 50%, rgb(226 89 43 / 20%), transparent 55%),
+    linear-gradient(110deg, var(--color-night), var(--color-primary-hover) 120%);
+  color: rgb(255 255 255 / 85%);
+  isolation: isolate;
+}
+
+.banner-contour {
+  position: absolute;
+  inset: -30% -5% -30% 50%;
+  z-index: -1;
+  background-color: rgb(255 255 255 / 6%);
+  -webkit-mask: var(--pattern-contour) center / cover no-repeat;
+  mask: var(--pattern-contour) center / cover no-repeat;
+}
+
+.banner-label {
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  font-style: italic;
+  font-weight: 500;
+  letter-spacing: 0.01em;
 }
 </style>
