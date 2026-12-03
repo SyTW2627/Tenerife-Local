@@ -3,6 +3,7 @@ import mongoose from 'mongoose';
 import { Evento } from '../models/evento.model';
 import { Usuario } from '../models/usuario.model';
 import { verificarToken, soloAdmin, type AuthRequest } from '../middlewares/auth.middleware';
+import { filtrarCategoriasValidas } from '../constants/taxonomia';
 
 export const eventoRouter = Router();
 
@@ -121,7 +122,7 @@ eventoRouter.get('/pendientes', verificarToken, soloAdmin, async (_req: AuthRequ
 eventoRouter.get('/recomendados', verificarToken, async (req: AuthRequest, res) => {
     try {
         const usuario = await Usuario.findById(req.usuario?.id);
-        const gustosUsuario: string[] = usuario?.perfilViajero?.gustos || [];
+        const gustosUsuario = filtrarCategoriasValidas(usuario?.perfilViajero?.gustos);
 
         const pipeline: any[] = [
             {

@@ -1,4 +1,5 @@
 import mongoose, { Schema, Document } from 'mongoose';
+import { CATEGORIAS_TAXONOMIA, type CategoriaTaxonomia } from '../constants/taxonomia';
 
 export type EstadoLugar = 'pendiente' | 'aprobado' | 'rechazado';
 
@@ -6,7 +7,7 @@ export interface ILugar extends Document {
   nombre: string;
   descripcion: string;
   etiquetaVisual: 'rojo' | 'turquesa';
-  categorias: string[]; // <-- Nuevo campo para el match
+  categorias: CategoriaTaxonomia[];
   direccion?: string;
   imagenes?: string[];
   sitioWeb?: string;
@@ -23,7 +24,10 @@ const lugarSchema = new Schema({
   nombre: { type: String, required: true },
   descripcion: { type: String, required: true },
   etiquetaVisual: { type: String, enum: ['rojo', 'turquesa'], required: true, index: true },
-  categorias: { type: [String], default: [] },
+  categorias: {
+    type: [{ type: String, enum: CATEGORIAS_TAXONOMIA }],
+    default: []
+  },
   direccion: { type: String },
   imagenes: { type: [String], default: [] },
   sitioWeb: { type: String },
@@ -42,9 +46,9 @@ const lugarSchema = new Schema({
     type: Schema.Types.ObjectId,
     ref: 'Usuario'
   }
-}, { 
+}, {
   timestamps: true,
-  strict: false 
+  strict: false
 });
 
 export const Lugar = mongoose.model<ILugar>('Lugar', lugarSchema);
