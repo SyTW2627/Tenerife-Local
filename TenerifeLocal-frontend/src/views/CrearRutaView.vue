@@ -68,8 +68,11 @@ async function generar() {
 }
 
 .back-link {
-  display: inline-flex;
-  margin-bottom: 1.5rem;
+  display: flex;
+  width: fit-content;
+  margin-bottom: 2.25rem;
+  padding-bottom: 1.25rem;
+  border-bottom: 1px solid var(--color-border);
   color: var(--color-muted);
   font-size: var(--text-sm);
   font-weight: 600;

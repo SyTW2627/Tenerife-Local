@@ -336,4 +336,130 @@ describe('EventosView', () => {
     expect(wrapper.find('.btn-limpiar').exists()).toBe(false)
     expect(api.get).toHaveBeenLastCalledWith('/eventos', { params: {} })
   })
+
+  it('resolves a string lugar ID via /lugares/:id when lugarReferencia is not populated', async () => {
+    // Simulates aggregate pipeline returning the raw ObjectId string instead of populated object
+    const eventos: Evento[] = [
+      {
+        _id: 'fiesta-local',
+        titulo: 'Fiesta local',
+        tipo: 'festividad',
+        fechaInicio: '2026-08-15T00:00:00.000Z',
+        fechaFin: '2026-08-16T00:00:00.000Z',
+        lugarReferencia: 'plaza-id-string',
+      },
+    ]
+
+    vi.mocked(api.get).mockImplementation(async (url) => {
+      if (url === '/eventos') return { data: eventos } as unknown as AxiosResponse
+      if (url === '/lugares/plaza-id-string') return { data: { nombre: 'Plaza del Adelantado' } } as unknown as AxiosResponse
+      return { data: [] } as unknown as AxiosResponse
+    })
+
+    const wrapper = mount(EventosView, {
+      global: { stubs: { RouterLink: routerLinkStub } },
+    })
+    await flushPromises()
+
+    expect(api.get).toHaveBeenCalledWith('/lugares/plaza-id-string')
+    expect(wrapper.get('.place-card').text()).toContain('Plaza del Adelantado')
+  })
+
+  it('resolves lugar name via GET /eventos/:id when aggregate returns lugarReferencia:null', async () => {
+    // Simulates the MongoDB aggregate $lookup failing (string ID stored, not ObjectId)
+    // → aggregate overwrites lugarReferencia with null; we fall back to the detail endpoint
+    const eventos: Evento[] = [
+      {
+        _id: 'feria-voluntariado',
+        titulo: 'III Feria Insular de Voluntariado',
+        tipo: 'evento local',
+        fechaInicio: '2026-10-10T00:00:00.000Z',
+        fechaFin: '2026-10-10T00:00:00.000Z',
+        lugarReferencia: null,
+      },
+    ]
+
+    vi.mocked(api.get).mockImplementation(async (url) => {
+      if (url === '/eventos') return { data: eventos } as unknown as AxiosResponse
+      if (url === '/eventos/feria-voluntariado')
+        return {
+          data: { lugarReferencia: { _id: 'parque-id', nombre: 'Parque García Sanabria (Santa Cruz)' } },
+        } as unknown as AxiosResponse
+      return { data: [] } as unknown as AxiosResponse
+    })
+
+    const wrapper = mount(EventosView, {
+      global: { stubs: { RouterLink: routerLinkStub } },
+    })
+    await flushPromises()
+
+    expect(api.get).toHaveBeenCalledWith('/eventos/feria-voluntariado')
+    expect(wrapper.get('.place-card').text()).toContain('Parque García Sanabria (Santa Cruz)')
+  })
+
+  it('resolves lugar name for recommended event via GET /eventos/:id when lugarReferencia is null', async () => {
+    // Same aggregate failure but in the recommendations endpoint
+    const recomendadosMock = [
+      {
+        _id: 'carnaval-rec',
+        titulo: 'Carnaval de Santa Cruz',
+        tipo: 'festividad',
+        fechaInicio: '2027-02-10T00:00:00.000Z',
+        fechaFin: '2027-02-25T00:00:00.000Z',
+        lugarReferencia: null,
+        afinidad: 72,
+      },
+    ]
+
+    vi.mocked(api.get).mockImplementation(async (url) => {
+      if (url === '/eventos/recomendados') return { data: recomendadosMock } as unknown as AxiosResponse
+      if (url === '/eventos/carnaval-rec')
+        return {
+          data: { lugarReferencia: { _id: 'recinto-id', nombre: 'Recinto Ferial del Sur' } },
+        } as unknown as AxiosResponse
+      return { data: [] } as unknown as AxiosResponse
+    })
+
+    const usuarioStore = useUsuarioStore()
+    usuarioStore.usuario = { _id: '1', nombre: 'Ana', email: 'ana@test.com', rol: 'user' } as any
+
+    const wrapper = mount(EventosView, {
+      global: { stubs: { RouterLink: routerLinkStub } },
+    })
+    await flushPromises()
+
+    expect(api.get).toHaveBeenCalledWith('/eventos/carnaval-rec')
+    expect(wrapper.get('.rec-card').text()).toContain('Recinto Ferial del Sur')
+  })
+
+  it('resolves a string lugar ID in recommended events when lugarReferencia is not populated', async () => {
+    const recomendadosMock = [
+      {
+        _id: 'carnaval',
+        titulo: 'Carnaval de Santa Cruz',
+        tipo: 'festividad',
+        fechaInicio: '2027-02-10T00:00:00.000Z',
+        fechaFin: '2027-02-25T00:00:00.000Z',
+        lugarReferencia: 'recinto-id-string',
+        afinidad: 72,
+      },
+    ]
+
+    vi.mocked(api.get).mockImplementation(async (url) => {
+      if (url === '/eventos/recomendados') return { data: recomendadosMock } as unknown as AxiosResponse
+      if (url === '/lugares/recinto-id-string') return { data: { nombre: 'Recinto Ferial' } } as unknown as AxiosResponse
+      return { data: [] } as unknown as AxiosResponse
+    })
+
+    const usuarioStore = useUsuarioStore()
+    usuarioStore.usuario = { _id: '1', nombre: 'Ana', email: 'ana@test.com', rol: 'user' } as any
+
+    const wrapper = mount(EventosView, {
+      global: { stubs: { RouterLink: routerLinkStub } },
+    })
+    await flushPromises()
+
+    expect(api.get).toHaveBeenCalledWith('/lugares/recinto-id-string')
+    expect(wrapper.get('.rec-card').text()).toContain('Recinto Ferial')
+  })
 })

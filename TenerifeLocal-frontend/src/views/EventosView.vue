@@ -5,10 +5,19 @@ import SkeletonLoader from '@/components/SkeletonLoader.vue'
 import ValoracionResumen from '@/components/ValoracionResumen.vue'
 import { RouterLink } from 'vue-router'
 import { useUsuarioStore } from '@/stores/usuario'
+import { useLugaresStore } from '@/stores/lugares'
 import api from '@/api'
 
 const usuarioStore = useUsuarioStore()
 const eventosStore = useEventosStore()
+const lugaresStore = useLugaresStore()
+
+// Caché local: ID de lugar → nombre, para IDs que llegan sin poblar como string
+const lugarNombresCache = ref(new Map<string, string>())
+
+// Caché reactiva: eventId → nombre del lugar resuelto desde GET /eventos/:id
+// Se activa cuando el aggregate devuelve lugarReferencia:null (tipo mismatch ObjectId/string)
+const lugarPorEventoReactivo = ref<Record<string, string>>({})
 
 // Variables reactivas de búsqueda y filtros
 const textoBusqueda = ref('')
@@ -58,11 +67,76 @@ function partesFecha(fecha: string) {
   return { dia: formato({ day: '2-digit' }), mes: formato({ month: 'short', year: 'numeric' }) }
 }
 
-function nombreLugar(lugar: string | { _id: string; nombre: string } | null | undefined) {
-  return typeof lugar === 'object' && lugar !== null ? lugar.nombre : 'Lugar por confirmar'
+function nombreLugar(lugar: string | { _id: string; nombre: string } | null | undefined): string | null {
+  if (typeof lugar === 'object' && lugar !== null) return lugar.nombre
+  if (typeof lugar === 'string' && lugar) {
+    // El aggregate devolvió el ID sin poblar: buscar en store y en caché
+    const desdeStore = lugaresStore.lugares.find((l) => l._id === lugar)
+    if (desdeStore) return desdeStore.nombre
+    return lugarNombresCache.value.get(lugar) ?? null
+  }
+  return null
+}
+
+// Resuelve en paralelo los IDs de lugar que aún no están en store ni caché
+async function resolverIdsLugar(ids: string[]) {
+  const pendientes = [...new Set(ids)].filter(
+    (id) => !lugaresStore.lugares.some((l) => l._id === id) && !lugarNombresCache.value.has(id),
+  )
+  if (pendientes.length === 0) return
+  await Promise.all(
+    pendientes.map(async (id) => {
+      try {
+        const res = await api.get<{ nombre: string }>(`/lugares/${id}`)
+        if (res.data?.nombre) lugarNombresCache.value.set(id, res.data.nombre)
+      } catch {
+        // Si el lugar no existe o hay error, dejamos el id sin resolver (mostrará '—')
+      }
+    }),
+  )
+}
+
+// Para eventos donde el aggregate devuelve lugarReferencia:null, consulta GET /eventos/:id
+// (misma fuente que EventoView.vue) y almacena el nombre en caché reactiva.
+async function completarLugaresAusentes(eventIds: string[]) {
+  const pendientes = [...new Set(eventIds)].filter((id) => !(id in lugarPorEventoReactivo.value))
+  if (pendientes.length === 0) return
+  await Promise.all(
+    pendientes.map(async (id) => {
+      try {
+        const res = await api.get<{
+          lugarReferencia?: { _id: string; nombre: string } | string | null
+        }>(`/eventos/${id}`)
+        const ref = res.data?.lugarReferencia
+        if (typeof ref === 'object' && ref !== null && ref.nombre) {
+          lugarPorEventoReactivo.value = { ...lugarPorEventoReactivo.value, [id]: ref.nombre }
+        }
+      } catch {
+        // lugar no encontrado o error de red — se mantiene '—'
+      }
+    }),
+  )
 }
 
 onMounted(() => eventosStore.obtenerEventos())
+
+// Cuando el listado cambia, resolvemos lugares pendientes
+watch(
+  () => eventosStore.eventos,
+  (eventos) => {
+    // Caso A: lugarReferencia llega como string (ID ObjectId no poblado)
+    const idsString = eventos
+      .map((e) => e.lugarReferencia)
+      .filter((l): l is string => typeof l === 'string' && Boolean(l))
+    if (idsString.length > 0) resolverIdsLugar(idsString)
+
+    // Caso B: lugarReferencia llega null (lookup del aggregate falló)
+    // → completar con el detalle del evento (mismo endpoint que EventoView)
+    const idsNulos = eventos.filter((e) => !e.lugarReferencia).map((e) => e._id)
+    if (idsNulos.length > 0) completarLugaresAusentes(idsNulos)
+  },
+  { deep: false },
+)
 
 interface EventoRecomendado {
   _id: string
@@ -70,7 +144,7 @@ interface EventoRecomendado {
   tipo?: string
   fechaInicio: string
   fechaFin: string
-  lugarReferencia?: { _id: string; nombre: string } | null
+  lugarReferencia?: { _id: string; nombre: string } | string | null
   afinidad: number
   promedioValoracion?: number
 }
@@ -93,6 +167,14 @@ async function cargarRecomendados() {
   try {
     const res = await api.get<EventoRecomendado[]>('/eventos/recomendados')
     recomendados.value = Array.isArray(res.data) ? res.data : []
+    // Resolver IDs string en recomendados (misma lógica que el listado principal)
+    const idsString = recomendados.value
+      .map((r) => r.lugarReferencia)
+      .filter((l): l is string => typeof l === 'string' && Boolean(l))
+    if (idsString.length > 0) resolverIdsLugar(idsString)
+    // Recomendados con lugarReferencia:null → completar desde detalle
+    const idsNulos = recomendados.value.filter((r) => !r.lugarReferencia).map((r) => r._id)
+    if (idsNulos.length > 0) completarLugaresAusentes(idsNulos)
   } catch {
     recomendados.value = []
   }
@@ -126,6 +208,11 @@ watch(() => usuarioStore.usuario, cargarRecomendados, { immediate: true })
         </RouterLink>
       </div>
     </header>
+    <!-- Banner decorativo de sección -->
+    <div class="page-banner" aria-hidden="true">
+      <span class="banner-contour" />
+      <span class="banner-label">📅 Agenda cultural de Tenerife</span>
+    </div>
     <!-- SECCIÓN EVENTOS RECOMENDADOS PARA TI -->
     <section
       v-if="usuarioStore.usuario && !hayFiltrosActivos && recomendados.length > 0"
@@ -154,7 +241,7 @@ watch(() => usuarioStore.usuario, cargarRecomendados, { immediate: true })
               – {{ formatearFecha(rec.fechaFin) }}
             </template>
           </p>
-          <p class="rec-meta">📍 {{ nombreLugar(rec.lugarReferencia) }}</p>
+          <p class="rec-meta">📍 {{ nombreLugar(rec.lugarReferencia) ?? lugarPorEventoReactivo[rec._id] ?? '—' }}</p>
 
           <div class="rec-footer">
             <span v-if="rec.promedioValoracion" class="rec-rating">
@@ -278,7 +365,7 @@ watch(() => usuarioStore.usuario, cargarRecomendados, { immediate: true })
             </div>
             <div>
               <dt>Lugar</dt>
-              <dd>{{ nombreLugar(evento.lugarReferencia) }}</dd>
+              <dd>{{ nombreLugar(evento.lugarReferencia) ?? lugarPorEventoReactivo[evento._id] ?? '—' }}</dd>
             </div>
           </dl>
           <!-- Resumen compacto: el componente completo de reseñas vive en el detalle -->
@@ -374,5 +461,38 @@ watch(() => usuarioStore.usuario, cargarRecomendados, { immediate: true })
 .place-card.evento-pasado .card-body h2,
 .place-card.evento-pasado .logistics dd {
   color: var(--color-muted);
+}
+
+/* Banner decorativo */
+.page-banner {
+  position: relative;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  margin-bottom: 1.5rem;
+  padding: 1.1rem 1.5rem;
+  border-radius: var(--radius-xl);
+  background:
+    radial-gradient(ellipse at 10% 50%, rgb(226 89 43 / 20%), transparent 55%),
+    linear-gradient(110deg, var(--color-night), var(--color-primary-hover) 120%);
+  color: rgb(255 255 255 / 85%);
+  isolation: isolate;
+}
+
+.banner-contour {
+  position: absolute;
+  inset: -30% -5% -30% 50%;
+  z-index: -1;
+  background-color: rgb(255 255 255 / 6%);
+  -webkit-mask: var(--pattern-contour) center / cover no-repeat;
+  mask: var(--pattern-contour) center / cover no-repeat;
+}
+
+.banner-label {
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  font-style: italic;
+  font-weight: 500;
+  letter-spacing: 0.01em;
 }
 </style>

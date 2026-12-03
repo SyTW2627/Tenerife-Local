@@ -129,6 +129,11 @@ onUnmounted(() => {
         </RouterLink>
       </div>
     </header>
+    <!-- Banner decorativo de sección -->
+    <div class="page-banner" aria-hidden="true">
+      <span class="banner-contour" />
+      <span class="banner-label">🗺 Rincones únicos de la isla</span>
+    </div>
     <!-- RECOMENDADOS PARA TI -->
     <section
       v-if="usuarioStore.usuario && !hayFiltrosActivos && recomendados.length > 0"
@@ -323,3 +328,38 @@ onUnmounted(() => {
 
 <style scoped src="../assets/buscador.css"></style>
 <style scoped src="../assets/listado.css"></style>
+
+<style scoped>
+/* Banner decorativo */
+.page-banner {
+  position: relative;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  margin-bottom: 1.5rem;
+  padding: 1.1rem 1.5rem;
+  border-radius: var(--radius-xl);
+  background:
+    radial-gradient(ellipse at 10% 50%, rgb(226 89 43 / 20%), transparent 55%),
+    linear-gradient(110deg, var(--color-night), var(--color-primary-hover) 120%);
+  color: rgb(255 255 255 / 85%);
+  isolation: isolate;
+}
+
+.banner-contour {
+  position: absolute;
+  inset: -30% -5% -30% 50%;
+  z-index: -1;
+  background-color: rgb(255 255 255 / 6%);
+  -webkit-mask: var(--pattern-contour) center / cover no-repeat;
+  mask: var(--pattern-contour) center / cover no-repeat;
+}
+
+.banner-label {
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  font-style: italic;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+}
+</style>

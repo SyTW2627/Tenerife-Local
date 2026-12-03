@@ -5,7 +5,14 @@
       <span class="review-count">{{ resenas.length }}</span>
     </header>
 
-    <form class="resena-form" @submit.prevent="enviarResena">
+    <div v-if="!usuarioStore.usuario" class="login-prompt" role="note">
+      <span class="login-icon" aria-hidden="true">💬</span>
+      <p>
+        <RouterLink to="/login">Inicia sesión</RouterLink> para publicar una reseña.
+      </p>
+    </div>
+
+    <form v-if="usuarioStore.usuario" class="resena-form" @submit.prevent="enviarResena">
       <fieldset class="rating-field">
         <legend class="field-label">Tu valoración</legend>
         <div class="rating-picker" role="group" aria-label="Puntuación">
@@ -60,8 +67,9 @@
 
 <script setup lang="ts">
 import { computed, ref, useId, watch } from 'vue'
+import { RouterLink } from 'vue-router'
 import { useResenasStore } from '@/stores/resenas'
-import { useUsuarioStore } from '@/stores/usuario' // 1. Importamos el store de usuario
+import { useUsuarioStore } from '@/stores/usuario'
 
 const props = defineProps<{
   referenciaId: string
@@ -302,5 +310,30 @@ async function enviarResena() {
   .submit-button {
     width: 100%;
   }
+}
+
+.login-prompt {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  margin-bottom: 1.25rem;
+  padding: 1rem 1.1rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-muted);
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+}
+
+.login-icon {
+  font-size: 1.3rem;
+  flex-shrink: 0;
+}
+
+.login-prompt a {
+  color: var(--color-primary);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }
 </style>

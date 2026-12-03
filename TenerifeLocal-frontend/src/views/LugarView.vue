@@ -37,12 +37,6 @@ const similares = ref<LugarSimilar[]>([])
 const eventosRelacionados = ref<EventoRelacionado[]>([])
 const imagenesFallidas = ref<Record<string, boolean>>({})
 
-const imagenes = computed(
-  () =>
-    lugar.value?.imagenes?.filter((imagen) => imagen.trim() && !imagenesFallidas.value[imagen]) ??
-    [],
-)
-
 function marcarImagenFallida(url: string) {
   imagenesFallidas.value = { ...imagenesFallidas.value, [url]: true }
   if (indiceImagen.value >= imagenes.value.length) {
@@ -103,6 +97,14 @@ watch(
   { immediate: true },
 )
 
+const imagenes = computed(() => lugar.value?.imagenes?.filter((imagen) => imagen.trim()) ?? [])
+const imagenPrincipalRota = ref(false)
+watch(indiceImagen, () => { imagenPrincipalRota.value = false })
+
+function ocultarMiniatura(e: Event) {
+  const btn = (e.target as HTMLElement).closest('.thumbnail-button') as HTMLElement | null
+  if (btn) btn.style.display = 'none'
+}
 const claveResenas = computed(() => `Lugar:${lugarId.value}`)
 const resenas = computed(() => resenasStore.porReferencia[claveResenas.value] ?? [])
 const promedio = computed(() => {
@@ -159,11 +161,15 @@ const urlSitioWeb = computed(() => {
       <section class="gallery" aria-label="Galería de imágenes del lugar">
         <div v-if="imagenes.length" class="gallery-main">
           <img
+            v-if="!imagenPrincipalRota"
             :src="imagenes[indiceImagen]"
             :alt="`${lugar.nombre}, imagen ${indiceImagen + 1}`"
             class="hero-image"
-            @error="marcarImagenFallida(imagenes[indiceImagen]!)"
+            @error="imagenPrincipalRota = true"
           />
+          <div v-else class="gallery-fallback" aria-hidden="true">
+            <span>🌋</span>
+          </div>
           <span class="image-count">{{ indiceImagen + 1 }} / {{ imagenes.length }}</span>
         </div>
         <div v-else class="gallery-placeholder">
@@ -182,12 +188,7 @@ const urlSitioWeb = computed(() => {
             :aria-pressed="indice === indiceImagen"
             @click="indiceImagen = indice"
           >
-            <img
-              :src="imagen"
-              :alt="`Vista previa ${indice + 1} de ${lugar.nombre}`"
-              loading="lazy"
-              @error="marcarImagenFallida(imagen)"
-            />
+            <img :src="imagen" :alt="`Vista previa ${indice + 1} de ${lugar.nombre}`" @error="ocultarMiniatura" />
           </button>
         </div>
       </section>
@@ -430,6 +431,16 @@ h1 {
   max-height: 500px;
   aspect-ratio: 16 / 9;
   object-fit: cover;
+}
+
+.gallery-fallback {
+  display: grid;
+  place-items: center;
+  min-height: 340px;
+  border-radius: 1.1rem;
+  background: linear-gradient(130deg, #dceee9, #b9d8d1 48%, #8bb9b4);
+  color: #315a5b;
+  font-size: 3.5rem;
 }
 
 .gallery-placeholder {
