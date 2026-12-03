@@ -4,6 +4,7 @@ import { Lugar } from "../models/lugar.model";
 import { Usuario } from "../models/usuario.model";
 import { Evento } from "../models/evento.model";
 import { verificarToken, soloAdmin, type AuthRequest } from "../middlewares/auth.middleware";
+import { filtrarCategoriasValidas } from "../constants/taxonomia";
 
 export const lugarRouter = Router();
 
@@ -53,8 +54,12 @@ lugarRouter.get("/", async (req, res) => {
 
         // 2. Filtro de gustos
         if (gustos && typeof gustos === 'string') {
-            const gustosArray = gustos.split(',');
-            condiciones.push({ categorias: { $in: gustosArray } });
+            const gustosArray = filtrarCategoriasValidas(
+                gustos.split(',').map((g) => g.trim()),
+            );
+            if (gustosArray.length > 0) {
+                condiciones.push({ categorias: { $in: gustosArray } });
+            }
         }
 
         const filtro = { $and: condiciones };
@@ -112,7 +117,7 @@ lugarRouter.get("/pendientes", verificarToken, soloAdmin, async (_req: AuthReque
 lugarRouter.get("/recomendados", verificarToken, async (req: AuthRequest, res) => {
     try {
         const usuario = await Usuario.findById(req.usuario?.id);
-        const gustosUsuario: string[] = usuario?.perfilViajero?.gustos || [];
+        const gustosUsuario = filtrarCategoriasValidas(usuario?.perfilViajero?.gustos);
 
         const pipeline: any[] = [
             {
@@ -267,9 +272,14 @@ lugarRouter.post("/", verificarToken, async (req: AuthRequest, res) => {
     try {
         const estadoInicial = req.usuario?.rol === 'admin' ? 'aprobado' : 'pendiente';
 
+        const categorias = Array.isArray(req.body.categorias)
+            ? Array.from(new Set(req.body.categorias))
+            : [];
+
         const nuevoLugar = new Lugar({
             ...req.body,
-            estado: estadoInicial, // Forzado en servidor por seguridad
+            categorias,
+            estado: estadoInicial,
             creadoPor: req.usuario?.id
         });
 

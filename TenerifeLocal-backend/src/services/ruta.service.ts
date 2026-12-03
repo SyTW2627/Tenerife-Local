@@ -2,6 +2,7 @@ import { Lugar } from '../models/lugar.model';
 import { Evento } from '../models/evento.model';
 import { Usuario } from '../models/usuario.model';
 import type { TipoActividad } from '../models/ruta.model';
+import { normalizarPerfilLectura, type Compania, type NivelMovilidad, type Presupuesto } from '../constants/taxonomia';
 
 /* =========================================================================
  * Sistema de Rutas: planificador de itinerarios multi-día.
@@ -46,11 +47,11 @@ export const MAX_EVENTOS_POR_DIA = 2;
 
 // --------------------------------------------------------------------- Tipos
 
-export type NivelMovilidad = 'reducida' | 'estandar' | 'alta';
-export type Presupuesto = 'bajo' | 'medio' | 'alto';
 
 export interface PerfilRuta {
   gustos: string[];
+  compania?: Compania | undefined;
+  hijos?: boolean | undefined;
   presupuesto?: Presupuesto | undefined;
   nivelMovilidad?: NivelMovilidad | undefined;
 }
@@ -606,11 +607,13 @@ const FILTRO_PUBLICADO = {
 export async function obtenerPerfilUsuario(usuarioId: string): Promise<PerfilRuta | null> {
   const usuario = await Usuario.findById(usuarioId).select('perfilViajero').lean();
   if (!usuario) return null;
-  const perfil = (usuario as { perfilViajero?: { gustos?: string[]; presupuesto?: Presupuesto; nivelMovilidad?: NivelMovilidad } }).perfilViajero;
+  const perfil = normalizarPerfilLectura((usuario as { perfilViajero?: unknown }).perfilViajero);
   return {
-    gustos: perfil?.gustos ?? [],
-    presupuesto: perfil?.presupuesto,
-    nivelMovilidad: perfil?.nivelMovilidad
+    gustos: perfil.gustos,
+    compania: perfil.compania,
+    hijos: perfil.hijos,
+    presupuesto: perfil.presupuesto,
+    nivelMovilidad: perfil.nivelMovilidad
   };
 }
 
