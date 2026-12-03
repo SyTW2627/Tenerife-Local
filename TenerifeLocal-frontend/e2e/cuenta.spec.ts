@@ -6,7 +6,9 @@ const usuario = {
   email: 'ana@example.com',
   rol: 'user' as const,
   perfilViajero: {
-    gustos: ['Montaña', 'Pareja', 'Sin Hijos', 'Cultura'],
+    gustos: ['Montaña', 'Cultura'],
+    compania: 'pareja' as const,
+    hijos: false,
     presupuesto: 'medio' as const,
     nivelMovilidad: 'estandar' as const,
   },
@@ -88,7 +90,7 @@ test('publica una reseña de un lugar con su puntuación', async ({ page }) => {
         nombre: 'Parque Nacional del Teide',
         descripcion: 'Paisaje volcánico y senderos.',
         etiquetaVisual: 'rojo',
-        categorias: ['Naturaleza'],
+        categorias: ['Montaña'],
       }),
     }),
   )
@@ -150,7 +152,9 @@ test('actualiza las preferencias de viaje del perfil', async ({ page }) => {
   await expect
     .poll(() => datosPerfil)
     .toEqual({
-      gustos: ['Playa', 'Pareja', 'Sin Hijos', 'Relax'],
+      gustos: ['Playa', 'Relax'],
+      compania: 'pareja',
+      hijos: false,
       presupuesto: 'medio',
       nivelMovilidad: 'estandar',
     })

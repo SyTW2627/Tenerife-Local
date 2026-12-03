@@ -2,7 +2,7 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia } from 'pinia'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import api from '@/api'
-import { useUsuarioStore } from '@/stores/usuario'
+import { useUsuarioStore, type UsuarioAutenticado } from '@/stores/usuario'
 import UserProfile from '../UserProfile.vue'
 
 vi.mock('@/api', () => ({
@@ -25,7 +25,9 @@ describe('UserProfile', () => {
       email: 'ana@example.com',
       rol: 'user',
       perfilViajero: {
-        gustos: ['Naturaleza y senderismo', 'Gastronomía local y cultura'],
+        gustos: ['Montaña', 'Gastronomía'],
+        compania: 'pareja',
+        hijos: false,
         presupuesto: 'medio',
         nivelMovilidad: 'estandar',
       },
@@ -35,14 +37,42 @@ describe('UserProfile', () => {
     expect(wrapper.get('h1').text()).toBe('Mi perfil')
     expect(wrapper.text()).toContain('Ana Pérez')
     expect(wrapper.text()).toContain('ana@example.com')
-    expect(wrapper.text()).toContain('Naturaleza y senderismo')
-    expect(wrapper.text()).toContain('Gastronomía local y cultura')
+    expect(wrapper.text()).toContain('Montaña')
+    expect(wrapper.text()).toContain('Gastronomía')
+    expect(wrapper.text()).toContain('En pareja')
+    expect(wrapper.text()).toContain('No')
     expect(wrapper.text()).toContain('Medio')
     expect(wrapper.text()).toContain('Estándar')
+    expect(wrapper.get('.profile-count .count').text()).toBe('2')
     expect(wrapper.findAll('.traveler-card')).toHaveLength(1)
     expect(wrapper.text()).toContain('Tus Intereses')
     expect(wrapper.text()).toContain('Logística habitual')
     expect(wrapper.get('.logout-button').text()).toBe('Cerrar sesión')
+  })
+
+  it('normaliza perfiles legacy mostrando compañía e hijos en logística y no como intereses', () => {
+    const pinia = createPinia()
+    const usuarioStore = useUsuarioStore(pinia)
+    usuarioStore.iniciarSesion('test-token', {
+      id: 'user-123',
+      nombre: 'Ana Pérez',
+      email: 'ana@example.com',
+      rol: 'user',
+      perfilViajero: {
+        gustos: ['Playa', 'En familia', 'Con Hijos'] as unknown as UsuarioAutenticado['perfilViajero'] extends infer P
+          ? P extends { gustos: infer G }
+            ? G
+            : never
+          : never,
+      },
+    })
+    const wrapper = mount(UserProfile, { global: { plugins: [pinia] } })
+
+    const tags = wrapper.findAll('.gusto-tag').map((el) => el.text())
+    expect(tags).toEqual(['Playa'])
+    expect(wrapper.get('.profile-count .count').text()).toBe('1')
+    expect(wrapper.text()).toContain('En familia')
+    expect(wrapper.text()).toContain('Sí')
   })
 
   it('clears the session and shows the login prompt when signing out', async () => {
@@ -97,11 +127,11 @@ describe('UserProfile', () => {
   it('confirms visually when the travel preferences are saved', async () => {
     const pinia = createPinia()
     const usuarioStore = useUsuarioStore(pinia)
-    const usuario = {
+    const usuario: UsuarioAutenticado = {
       id: 'user-123',
       nombre: 'Ana Pérez',
       email: 'ana@example.com',
-      rol: 'user' as const,
+      rol: 'user',
       perfilViajero: { gustos: ['Montaña'] },
     }
     usuarioStore.iniciarSesion('test-token', usuario)

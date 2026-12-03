@@ -29,12 +29,18 @@ beforeEach(async () => {
 });
 
 describe('POST /api/auth/signup', () => {
-  it('registra al usuario y guarda la contraseña cifrada', async () => {
+  it('registra al usuario, cifra la contraseña y separa compania e hijos de gustos', async () => {
     const res = await request(app).post('/api/auth/signup').send({
       nombre: 'Ana',
       email: 'ana@test.com',
       password: 'clave-segura',
-      perfilViajero: { gustos: ['Cultura'], presupuesto: 'medio', nivelMovilidad: 'estandar' }
+      perfilViajero: {
+        gustos: ['Cultura', 'Gastronomía'],
+        compania: 'pareja',
+        hijos: false,
+        presupuesto: 'medio',
+        nivelMovilidad: 'estandar'
+      }
     });
 
     expect(res.status).toBe(201);
@@ -43,7 +49,38 @@ describe('POST /api/auth/signup', () => {
     const usuario = await Usuario.findOne({ email: 'ana@test.com' });
     expect(usuario?.password).not.toBe('clave-segura');
     await expect(usuario?.compararPassword('clave-segura')).resolves.toBe(true);
-    expect(usuario?.perfilViajero?.gustos).toEqual(['Cultura']);
+    expect(usuario?.perfilViajero?.gustos).toEqual(['Cultura', 'Gastronomía']);
+    expect(usuario?.perfilViajero?.compania).toBe('pareja');
+    expect(usuario?.perfilViajero?.hijos).toBe(false);
+  });
+
+  it('normaliza perfiles legacy moviendo compañía e hijos fuera de gustos', async () => {
+    const res = await request(app).post('/api/auth/signup').send({
+      nombre: 'Luis',
+      email: 'luis@test.com',
+      password: 'clave-segura',
+      perfilViajero: {
+        gustos: ['Playa', 'En familia', 'Con Hijos']
+      }
+    });
+
+    expect(res.status).toBe(201);
+    const usuario = await Usuario.findOne({ email: 'luis@test.com' });
+    expect(usuario?.perfilViajero?.gustos).toEqual(['Playa']);
+    expect(usuario?.perfilViajero?.compania).toBe('familia');
+    expect(usuario?.perfilViajero?.hijos).toBe(true);
+  });
+
+  it('rechaza gustos fuera de la taxonomía cerrada con 400', async () => {
+    const res = await request(app).post('/api/auth/signup').send({
+      nombre: 'Ana',
+      email: 'ana@test.com',
+      password: 'clave-segura',
+      perfilViajero: { gustos: ['Naturaleza'] }
+    });
+
+    expect(res.status).toBe(400);
+    expect(await Usuario.countDocuments({ email: 'ana@test.com' })).toBe(0);
   });
 
   it('rechaza un correo ya registrado', async () => {
@@ -67,7 +104,7 @@ describe('POST /api/auth/signin', () => {
       nombre: 'Ana',
       email: 'ana@test.com',
       password: 'clave-segura',
-      perfilViajero: { gustos: ['Cultura'] }
+      perfilViajero: { gustos: ['Cultura'], compania: 'solo', hijos: false }
     });
   });
 
@@ -99,7 +136,7 @@ describe('POST /api/auth/signin', () => {
       nombre: 'Ana',
       email: 'ana@test.com',
       rol: 'user',
-      perfilViajero: { gustos: ['Cultura'] }
+      perfilViajero: { gustos: ['Cultura'], compania: 'solo', hijos: false }
     });
     expect(res.body.usuario.password).toBeUndefined();
     expect(jwt.verify(res.body.token, JWT_SECRET)).toMatchObject({
@@ -110,7 +147,7 @@ describe('POST /api/auth/signin', () => {
 });
 
 describe('PUT /api/auth/perfil/:id', () => {
-  it('actualiza los gustos y preferencias del usuario', async () => {
+  it('actualiza los gustos, compañía, hijos y preferencias del usuario', async () => {
     const usuario = await Usuario.create({
       nombre: 'Ana',
       email: 'ana@test.com',
@@ -118,19 +155,39 @@ describe('PUT /api/auth/perfil/:id', () => {
     });
 
     const res = await request(app).put(`/api/auth/perfil/${usuario.id}`).send({
-      gustos: ['Playa', 'Naturaleza'],
+      gustos: ['Playa', 'Monumentos y Naturaleza'],
+      compania: 'amigos',
+      hijos: false,
       presupuesto: 'alto',
       nivelMovilidad: 'reducida'
     });
 
     expect(res.status).toBe(200);
     expect(res.body.perfilViajero).toMatchObject({
-      gustos: ['Playa', 'Naturaleza'],
+      gustos: ['Playa', 'Monumentos y Naturaleza'],
+      compania: 'amigos',
+      hijos: false,
       presupuesto: 'alto',
       nivelMovilidad: 'reducida'
     });
     const actualizado = await Usuario.findById(usuario.id);
-    expect(actualizado?.perfilViajero?.gustos).toEqual(['Playa', 'Naturaleza']);
+    expect(actualizado?.perfilViajero?.gustos).toEqual(['Playa', 'Monumentos y Naturaleza']);
+    expect(actualizado?.perfilViajero?.compania).toBe('amigos');
+    expect(actualizado?.perfilViajero?.hijos).toBe(false);
+  });
+
+  it('rechaza gustos inválidos con 400 al actualizar el perfil', async () => {
+    const usuario = await Usuario.create({
+      nombre: 'Ana',
+      email: 'ana@test.com',
+      password: 'clave-segura'
+    });
+
+    const res = await request(app).put(`/api/auth/perfil/${usuario.id}`).send({
+      gustos: ['Playa', 'Naturaleza']
+    });
+
+    expect(res.status).toBe(400);
   });
 
   it('responde 404 cuando el usuario no existe', async () => {

@@ -56,4 +56,41 @@ describe('CrearLugarView', () => {
     expect(wrapper.find('.alert-error').exists()).toBe(true)
     expect(wrapper.text()).toContain('No se pudo enviar el lugar.')
   })
+
+  it('muestra únicamente las 8 categorías de la taxonomía cerrada y las envía seleccionadas', async () => {
+    vi.mocked(api.post).mockResolvedValue({ data: { message: 'Lugar enviado.' } })
+
+    const wrapper = mount(CrearLugarView, {
+      global: { stubs: { RouterLink: true } },
+    })
+
+    const valores = wrapper
+      .findAll('.chips-group input[type="checkbox"]')
+      .map((input) => (input.element as HTMLInputElement).value)
+
+    expect(valores).toEqual([
+      'Playa',
+      'Montaña',
+      'Ocio Temático',
+      'Monumentos y Naturaleza',
+      'Deportes',
+      'Relax',
+      'Cultura',
+      'Gastronomía',
+    ])
+
+    await wrapper.find('#nombre').setValue('Playa de Benijo')
+    await wrapper.find('#descripcion').setValue('Arena volcánica en Anaga.')
+    await wrapper.find('input[type="checkbox"][value="Playa"]').setValue(true)
+    await wrapper.find('input[type="checkbox"][value="Relax"]').setValue(true)
+    await wrapper.find('form').trigger('submit.prevent')
+    await flushPromises()
+
+    expect(api.post).toHaveBeenCalledWith(
+      '/lugares',
+      expect.objectContaining({
+        categorias: ['Playa', 'Relax'],
+      }),
+    )
+  })
 })

@@ -69,9 +69,9 @@ async function crearLugar(datos: Record<string, unknown> = {}) {
 
 describe('GET /api/lugares', () => {
   it('busca sin distinguir tildes y filtra por gustos sin mostrar pendientes', async () => {
-    await crearLugar({ nombre: 'Montaña Verde', categorias: ['Naturaleza'] });
+    await crearLugar({ nombre: 'Montaña Verde', categorias: ['Montaña'] });
     await crearLugar({ nombre: 'Playa del Sur', categorias: ['Playa'] });
-    await crearLugar({ nombre: 'Montaña pendiente', estado: 'pendiente', categorias: ['Naturaleza'] });
+    await crearLugar({ nombre: 'Montaña pendiente', estado: 'pendiente', categorias: ['Montaña'] });
 
     const busqueda = await request(app).get('/api/lugares').query({ texto: 'montana' });
     const gustos = await request(app).get('/api/lugares').query({ gustos: 'Playa' });
@@ -116,7 +116,7 @@ describe('POST /api/lugares', () => {
     nombre: 'Nuevo mirador',
     descripcion: 'Vistas al mar',
     etiquetaVisual: 'turquesa',
-    categorias: ['Naturaleza']
+    categorias: ['Monumentos y Naturaleza']
   };
 
   it('requiere token y fuerza el estado pendiente para usuarios', async () => {
@@ -131,11 +131,24 @@ describe('POST /api/lugares', () => {
     expect(propuesta.body.lugar).toMatchObject({ estado: 'pendiente', creadoPor: usuarioId });
   });
 
-  it('permite al administrador publicar directamente', async () => {
-    const res = await request(app).post('/api/lugares').set(auth(tokenAdmin)).send(nuevoLugar);
+  it('permite al administrador publicar directamente y deduplica categorías', async () => {
+    const res = await request(app).post('/api/lugares').set(auth(tokenAdmin)).send({
+      ...nuevoLugar,
+      categorias: ['Monumentos y Naturaleza', 'Monumentos y Naturaleza']
+    });
 
     expect(res.status).toBe(201);
     expect(res.body.lugar.estado).toBe('aprobado');
+    expect(res.body.lugar.categorias).toEqual(['Monumentos y Naturaleza']);
+  });
+
+  it('rechaza categorías que no pertenecen a la taxonomía cerrada', async () => {
+    const res = await request(app).post('/api/lugares').set(auth(token)).send({
+      ...nuevoLugar,
+      categorias: ['Naturaleza']
+    });
+
+    expect(res.status).toBe(400);
   });
 });
 

@@ -53,12 +53,12 @@ beforeEach(async () => {
     categorias: ['Cultura'], estado: 'aprobado'
   });
   await Lugar.create([
-    { nombre: 'Playa de Benijo', descripcion: 'Playa salvaje', etiquetaVisual: 'turquesa', categorias: ['Mar', 'Naturaleza'], estado: 'aprobado' },
-    { nombre: 'Playa de las Teresitas', descripcion: 'Arena dorada', etiquetaVisual: 'rojo', categorias: ['Mar', 'Relax'], estado: 'aprobado', datosLogisticos: { tiempoEstimadoVisita: 120 } },
-    { nombre: 'La Laguna', descripcion: 'Casco histórico', etiquetaVisual: 'rojo', categorias: ['Cultura', 'Historia'] }, // sin estado: válido
+    { nombre: 'Playa de Benijo', descripcion: 'Playa salvaje', etiquetaVisual: 'turquesa', categorias: ['Playa', 'Monumentos y Naturaleza'], estado: 'aprobado' },
+    { nombre: 'Playa de las Teresitas', descripcion: 'Arena dorada', etiquetaVisual: 'rojo', categorias: ['Playa', 'Relax'], estado: 'aprobado', datosLogisticos: { tiempoEstimadoVisita: 120 } },
+    { nombre: 'La Laguna', descripcion: 'Casco histórico', etiquetaVisual: 'rojo', categorias: ['Cultura', 'Monumentos y Naturaleza'] }, // sin estado: válido
     { nombre: 'Museo de la Naturaleza', descripcion: 'Museo', etiquetaVisual: 'turquesa', categorias: ['Cultura'], estado: 'aprobado', datosLogisticos: { horarioApertura: '10:00', horarioCierre: '18:00' } },
     { nombre: 'Guachinche Casa Pepe', descripcion: 'Comida casera', etiquetaVisual: 'turquesa', categorias: ['Gastronomía'], estado: 'aprobado' },
-    { nombre: 'Lugar pendiente', descripcion: 'No moderado', etiquetaVisual: 'rojo', categorias: ['Mar'], estado: 'pendiente' }
+    { nombre: 'Lugar pendiente', descripcion: 'No moderado', etiquetaVisual: 'rojo', categorias: ['Playa'], estado: 'pendiente' }
   ]);
   await Evento.create([
     { titulo: 'Concierto en el Auditorio', tipo: 'actividad cultural', fechaInicio: new Date('2026-12-07T20:00:00Z'), fechaFin: new Date('2026-12-07T22:00:00Z'), lugarReferencia: auditorio._id, estado: 'aprobado' },
