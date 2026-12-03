@@ -1,50 +1,44 @@
 <script setup lang="ts">
 import { ref, watch, onMounted } from 'vue'
-import type { PerfilViajero } from '@/stores/usuario'
+import type { Compania, PerfilViajero } from '@/stores/usuario'
+import {
+  OPCIONES_ENTORNO,
+  OPCIONES_OCIO,
+  OPCIONES_ACTIVIDADES,
+  normalizarPerfilCliente,
+  type CategoriaTaxonomia,
+} from '@/constants/taxonomia'
 
 const props = defineProps<{ modelValue: PerfilViajero }>()
 const emit = defineEmits<{
   (e: 'update:modelValue', value: PerfilViajero): void
 }>()
 
-const OPCIONES_ENTORNO = ['Playa', 'Montaña'] as const
-const OPCIONES_OCIO = ['Ocio Temático', 'Monumentos y Naturaleza'] as const
-const OPCIONES_COMPANIA = ['Soltero', 'Pareja', 'Con amigos', 'En familia'] as const
-const OPCIONES_ACTIVIDADES = ['Deportes', 'Relax', 'Cultura', 'Gastronomía'] as const
-
 const form = ref({
-  entornos: [] as string[],
-  ocios: [] as string[],
-  compania: '',
-  hijos: '',
-  actividades: [] as string[],
+  entornos: [] as CategoriaTaxonomia[],
+  ocios: [] as CategoriaTaxonomia[],
+  compania: undefined as Compania | undefined,
+  hijos: undefined as boolean | undefined,
+  actividades: [] as CategoriaTaxonomia[],
   presupuesto: undefined as PerfilViajero['presupuesto'],
   nivelMovilidad: undefined as PerfilViajero['nivelMovilidad'],
 })
 
 onMounted(() => {
-  const perfil = props.modelValue || { gustos: [] }
-  const gustos = perfil.gustos || []
+  const perfil = normalizarPerfilCliente(props.modelValue)
 
-  form.value.entornos = gustos.filter((g) =>
+  form.value.entornos = perfil.gustos.filter((g) =>
     (OPCIONES_ENTORNO as readonly string[]).includes(g),
   )
-  form.value.ocios = gustos.filter((g) =>
+  form.value.ocios = perfil.gustos.filter((g) =>
     (OPCIONES_OCIO as readonly string[]).includes(g),
   )
-
-  const companiaGuardada = gustos.find((g) =>
-    (OPCIONES_COMPANIA as readonly string[]).includes(g),
-  )
-  form.value.compania = companiaGuardada ?? ''
-
-  if (gustos.includes('Sin Hijos')) form.value.hijos = 'Sin Hijos'
-  else if (gustos.includes('Con Hijos')) form.value.hijos = 'Con Hijos'
-
-  form.value.actividades = gustos.filter((g) =>
+  form.value.actividades = perfil.gustos.filter((g) =>
     (OPCIONES_ACTIVIDADES as readonly string[]).includes(g),
   )
 
+  form.value.compania = perfil.compania
+  form.value.hijos = perfil.hijos
   form.value.presupuesto = perfil.presupuesto
   form.value.nivelMovilidad = perfil.nivelMovilidad
 })
@@ -52,20 +46,18 @@ onMounted(() => {
 watch(
   form,
   (newVal) => {
-    const gustosAplanados = Array.from(
-      new Set(
-        [
-          ...newVal.entornos,
-          ...newVal.ocios,
-          newVal.compania,
-          newVal.hijos,
-          ...newVal.actividades,
-        ].filter(Boolean),
-      ),
+    const gustosUnicos = Array.from(
+      new Set<CategoriaTaxonomia>([
+        ...newVal.entornos,
+        ...newVal.ocios,
+        ...newVal.actividades,
+      ]),
     )
 
     emit('update:modelValue', {
-      gustos: gustosAplanados,
+      gustos: gustosUnicos,
+      compania: newVal.compania,
+      hijos: newVal.compania ? newVal.hijos : undefined,
       presupuesto: newVal.presupuesto || undefined,
       nivelMovilidad: newVal.nivelMovilidad || undefined,
     })
@@ -106,17 +98,17 @@ watch(
     <div class="pregunta">
       <label>3. Compañía habitual:</label>
       <div class="opciones">
-        <label :class="{ seleccionada: form.compania === 'Soltero' }">
-          <input type="radio" value="Soltero" v-model="form.compania" /> 🚶 Solo/a
+        <label :class="{ seleccionada: form.compania === 'solo' }">
+          <input type="radio" value="solo" v-model="form.compania" /> 🚶 Solo/a
         </label>
-        <label :class="{ seleccionada: form.compania === 'Pareja' }">
-          <input type="radio" value="Pareja" v-model="form.compania" /> 👫 En pareja
+        <label :class="{ seleccionada: form.compania === 'pareja' }">
+          <input type="radio" value="pareja" v-model="form.compania" /> 👫 En pareja
         </label>
-        <label :class="{ seleccionada: form.compania === 'Con amigos' }">
-          <input type="radio" value="Con amigos" v-model="form.compania" /> 🎉 Con amigos
+        <label :class="{ seleccionada: form.compania === 'amigos' }">
+          <input type="radio" value="amigos" v-model="form.compania" /> 🎉 Con amigos
         </label>
-        <label :class="{ seleccionada: form.compania === 'En familia' }">
-          <input type="radio" value="En familia" v-model="form.compania" /> 👨‍👩‍👧‍👦 En familia
+        <label :class="{ seleccionada: form.compania === 'familia' }">
+          <input type="radio" value="familia" v-model="form.compania" /> 👨‍👩‍👧‍👦 En familia
         </label>
       </div>
     </div>
@@ -124,11 +116,11 @@ watch(
     <div class="pregunta" v-if="form.compania">
       <label>4. ¿Sueles viajar con hijos?</label>
       <div class="opciones">
-        <label :class="{ seleccionada: form.hijos === 'Sin Hijos' }">
-          <input type="radio" value="Sin Hijos" v-model="form.hijos" /> No
+        <label :class="{ seleccionada: form.hijos === false }">
+          <input type="radio" :value="false" v-model="form.hijos" /> No
         </label>
-        <label :class="{ seleccionada: form.hijos === 'Con Hijos' }">
-          <input type="radio" value="Con Hijos" v-model="form.hijos" /> 👶 Sí
+        <label :class="{ seleccionada: form.hijos === true }">
+          <input type="radio" :value="true" v-model="form.hijos" /> 👶 Sí
         </label>
       </div>
     </div>

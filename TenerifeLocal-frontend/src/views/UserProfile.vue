@@ -4,12 +4,15 @@ import { RouterLink } from 'vue-router'
 import { useUsuarioStore } from '@/stores/usuario'
 import type { PerfilViajero } from '@/stores/usuario'
 import CuestionarioGustos from '@/components/CuestionarioGustos.vue'
+import { ETIQUETAS_COMPANIA, normalizarPerfilCliente } from '@/constants/taxonomia'
 
 const usuarioStore = useUsuarioStore()
 const usuario = computed(() => usuarioStore.usuario)
 
 // Extraemos el perfil completo para pasarlo al cuestionario y a la vista
-const perfilOriginal = computed(() => usuario.value?.perfilViajero || { gustos: [] })
+const perfilOriginal = computed(() =>
+  normalizarPerfilCliente(usuario.value?.perfilViajero ?? undefined),
+)
 
 // Variable para la edición temporal y control de interfaz
 const editandoGustos = ref(false)
@@ -161,7 +164,7 @@ const guardarCambios = async () => {
           >
             <div class="card-section">
               <h3 class="section-title">Tus Intereses</h3>
-              <div v-if="perfilOriginal.gustos?.length" class="tags-container">
+              <div v-if="perfilOriginal.gustos?.length ||perfilOriginal.compania ||perfilOriginal.hijos !== undefined ||perfilOriginal.presupuesto ||perfilOriginal.nivelMovilidad" class="tags-container">
                 <span v-for="gusto in perfilOriginal.gustos" :key="gusto" class="gusto-tag">
                   {{ gusto }}
                 </span>
@@ -172,6 +175,28 @@ const guardarCambios = async () => {
             <div class="card-section logistics-section">
               <h3 class="section-title">Logística habitual</h3>
               <dl class="preference-list">
+                <div class="preference">
+                  <dt>Compañía habitual</dt>
+                  <dd class="preference-value">
+                    {{
+                      perfilOriginal.compania
+                        ? ETIQUETAS_COMPANIA[perfilOriginal.compania]
+                        : 'Sin indicar'
+                    }}
+                  </dd>
+                </div>
+                <div class="preference">
+                  <dt>Viaja con hijos</dt>
+                  <dd class="preference-value">
+                    {{
+                      perfilOriginal.hijos === undefined
+                        ? 'Sin indicar'
+                        : perfilOriginal.hijos
+                          ? 'Sí'
+                          : 'No'
+                    }}
+                  </dd>
+                </div>
                 <div class="preference">
                   <dt>Presupuesto</dt>
                   <dd

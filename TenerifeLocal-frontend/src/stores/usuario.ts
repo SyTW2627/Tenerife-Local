@@ -1,13 +1,17 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import api from '@/api'
+import { esCompaniaValida, type CategoriaTaxonomia, type Compania } from '@/constants/taxonomia'
 
+export type { CategoriaTaxonomia, Compania }
 export type Presupuesto = 'bajo' | 'medio' | 'alto'
 export type NivelMovilidad = 'reducida' | 'estandar' | 'alta'
 export type RolUsuario = 'user' | 'admin'
 
 export interface PerfilViajero {
-  gustos: string[]
+  gustos: CategoriaTaxonomia[]
+  compania?: Compania
+  hijos?: boolean
   presupuesto?: Presupuesto
   nivelMovilidad?: NivelMovilidad
 }
@@ -44,7 +48,9 @@ function isUsuarioAutenticado(value: unknown): value is UsuarioAutenticado {
       (perfil.nivelMovilidad === undefined ||
         perfil.nivelMovilidad === 'reducida' ||
         perfil.nivelMovilidad === 'estandar' ||
-        perfil.nivelMovilidad === 'alta'))
+        perfil.nivelMovilidad === 'alta') &&
+      (perfil.compania === undefined || esCompaniaValida(perfil.compania)) &&
+      (perfil.hijos === undefined || typeof perfil.hijos === 'boolean'))
 
   return (
     typeof value.id === 'string' &&

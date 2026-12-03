@@ -3,22 +3,14 @@ import { ref } from 'vue'
 import { isAxiosError } from 'axios'
 import { RouterLink } from 'vue-router'
 import api from '@/api'
+import { CATEGORIAS_TAXONOMIA, type CategoriaTaxonomia } from '@/constants/taxonomia'
 
-const categoriasDisponibles = [
-  'Playa',
-  'Montaña',
-  'Ocio Temático',
-  'Monumentos y Naturaleza',
-  'Deportes',
-  'Relax',
-  'Cultura',
-  'Gastronomía',
-]
+const categoriasDisponibles = CATEGORIAS_TAXONOMIA
 
 const nombre = ref('')
 const descripcion = ref('')
 const etiquetaVisual = ref<'rojo' | 'turquesa'>('turquesa')
-const categorias = ref<string[]>([])
+const categorias = ref<CategoriaTaxonomia[]>([])
 const direccion = ref('')
 const horarioApertura = ref('')
 const horarioCierre = ref('')
