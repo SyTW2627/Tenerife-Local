@@ -23,6 +23,15 @@ export type NivelMovilidad = (typeof OPCIONES_MOVILIDAD)[number];
 const SET_CATEGORIAS = new Set<string>(CATEGORIAS_TAXONOMIA);
 const SET_COMPANIA = new Set<string>(OPCIONES_COMPANIA);
 
+export const ZONAS_TENERIFE = ['Norte', 'Sur', 'Anaga', 'Teide', 'Oeste'] as const;
+export type ZonaTenerife = (typeof ZONAS_TENERIFE)[number];
+
+const SET_ZONAS = new Set<string>(ZONAS_TENERIFE);
+
+export function esZonaValida(valor: unknown): valor is ZonaTenerife {
+  return typeof valor === 'string' && SET_ZONAS.has(valor);
+}
+
 const MAPA_COMPANIA_LEGACY: Record<string, Compania> = {
   Soltero: 'solo',
   'Solo/a': 'solo',

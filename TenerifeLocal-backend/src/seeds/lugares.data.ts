@@ -1,3 +1,5 @@
+import { type ZonaTenerife } from '../constants/taxonomia';
+
 export interface SeedLugar {
   nombre: string;
   descripcion: string;
@@ -11,6 +13,7 @@ export interface SeedLugar {
     horarioCierre: string;
     tiempoEstimadoVisita: number;
   };
+  zona: ZonaTenerife;
 }
 
 export const LUGARES_SEED: SeedLugar[] = [
@@ -28,7 +31,8 @@ export const LUGARES_SEED: SeedLugar[] = [
       '/img/lugares/parque-rural-anaga-2.jpg',
       '/img/lugares/parque-rural-anaga-3.jpg'
     ],
-    datosLogisticos: { horarioApertura: '08:00', horarioCierre: '18:30', tiempoEstimadoVisita: 210 }
+    datosLogisticos: { horarioApertura: '08:00', horarioCierre: '18:30', tiempoEstimadoVisita: 210 },
+    zona: 'Anaga'
   },
   {
     nombre: 'Caserío de Taganana',
@@ -40,7 +44,8 @@ export const LUGARES_SEED: SeedLugar[] = [
       '/img/lugares/caserio-taganana-1.jpg',
       '/img/lugares/caserio-taganana-2.jpg'
     ],
-    datosLogisticos: { horarioApertura: '09:00', horarioCierre: '20:00', tiempoEstimadoVisita: 120 }
+    datosLogisticos: { horarioApertura: '09:00', horarioCierre: '20:00', tiempoEstimadoVisita: 120 },
+    zona: 'Anaga'
   },
   {
     nombre: 'Bar-Restaurante Casa África (Taganana)',
@@ -52,7 +57,8 @@ export const LUGARES_SEED: SeedLugar[] = [
       '/img/lugares/bar-casa-africa-1.jpg',
       '/img/lugares/bar-casa-africa-2.jpg'
     ],
-    datosLogisticos: { horarioApertura: '12:00', horarioCierre: '20:00', tiempoEstimadoVisita: 90 }
+    datosLogisticos: { horarioApertura: '12:00', horarioCierre: '20:00', tiempoEstimadoVisita: 90 },
+    zona: 'Anaga'
   },
   {
     nombre: 'Plaza del Cristo y Casco Histórico de La Laguna',
@@ -64,7 +70,8 @@ export const LUGARES_SEED: SeedLugar[] = [
       '/img/lugares/plaza-cristo-casco-laguna-1.jpg',
       '/img/lugares/plaza-cristo-casco-laguna-2.jpg'
     ],
-    datosLogisticos: { horarioApertura: '09:00', horarioCierre: '22:00', tiempoEstimadoVisita: 150 }
+    datosLogisticos: { horarioApertura: '09:00', horarioCierre: '22:00', tiempoEstimadoVisita: 150 },
+    zona: 'Anaga'
   },
   {
     nombre: 'Teatro Leal (La Laguna)',
@@ -78,7 +85,8 @@ export const LUGARES_SEED: SeedLugar[] = [
       '/img/lugares/teatro-leal-laguna-2.jpg',
       '/img/lugares/teatro-leal-laguna-3.jpg'
     ],
-    datosLogisticos: { horarioApertura: '11:00', horarioCierre: '22:30', tiempoEstimadoVisita: 120 }
+    datosLogisticos: { horarioApertura: '11:00', horarioCierre: '22:30', tiempoEstimadoVisita: 120 },
+    zona: 'Anaga'
   },
   {
     nombre: 'Ex-Convento de Santo Domingo (La Laguna)',
@@ -90,7 +98,8 @@ export const LUGARES_SEED: SeedLugar[] = [
       '/img/lugares/ex-convento-santo-domingo-1.jpg',
       '/img/lugares/ex-convento-santo-domingo-2.jpg'
     ],
-    datosLogisticos: { horarioApertura: '10:00', horarioCierre: '20:00', tiempoEstimadoVisita: 75 }
+    datosLogisticos: { horarioApertura: '10:00', horarioCierre: '20:00', tiempoEstimadoVisita: 75 },
+    zona: 'Anaga'
   },
   {
     nombre: 'La Bowie (La Laguna)',
@@ -102,7 +111,8 @@ export const LUGARES_SEED: SeedLugar[] = [
       '/img/lugares/la-bowie-laguna-1.jpg',
       '/img/lugares/la-bowie-laguna-2.jpg'
     ],
-    datosLogisticos: { horarioApertura: '18:00', horarioCierre: '02:00', tiempoEstimadoVisita: 120 }
+    datosLogisticos: { horarioApertura: '18:00', horarioCierre: '02:00', tiempoEstimadoVisita: 120 },
+    zona: 'Anaga'
   },
   {
     nombre: 'Tasca El Obispado (La Laguna)',
@@ -114,7 +124,8 @@ export const LUGARES_SEED: SeedLugar[] = [
       '/img/lugares/restaurante-el-obispado-laguna-1.jpg',
       '/img/lugares/restaurante-el-obispado-laguna-2.jpg'
     ],
-    datosLogisticos: { horarioApertura: '13:00', horarioCierre: '23:00', tiempoEstimadoVisita: 90 }
+    datosLogisticos: { horarioApertura: '13:00', horarioCierre: '23:00', tiempoEstimadoVisita: 90 },
+    zona: 'Anaga'
   },
   {
     nombre: 'Auditorio de Tenerife Adán Martín',
@@ -128,7 +139,8 @@ export const LUGARES_SEED: SeedLugar[] = [
       '/img/lugares/auditorio-tenerife-2.jpg',
       '/img/lugares/auditorio-tenerife-3.jpg'
     ],
-    datosLogisticos: { horarioApertura: '10:00', horarioCierre: '22:00', tiempoEstimadoVisita: 120 }
+    datosLogisticos: { horarioApertura: '10:00', horarioCierre: '22:00', tiempoEstimadoVisita: 120 },
+    zona: 'Anaga'
   },
   {
     nombre: 'Plaza de España y Alameda (Santa Cruz)',
@@ -140,7 +152,8 @@ export const LUGARES_SEED: SeedLugar[] = [
       '/img/lugares/plaza-españa-1.jpg',
       '/img/lugares/plaza-españa-2.jpg'
     ],
-    datosLogisticos: { horarioApertura: '08:00', horarioCierre: '23:30', tiempoEstimadoVisita: 90 }
+    datosLogisticos: { horarioApertura: '08:00', horarioCierre: '23:30', tiempoEstimadoVisita: 90 },
+    zona: 'Anaga'
   },
   {
     nombre: 'Parque García Sanabria (Santa Cruz)',
@@ -153,7 +166,8 @@ export const LUGARES_SEED: SeedLugar[] = [
       '/img/lugares/parque-garcia-sanabria-2.jpg',
       '/img/lugares/parque-garcia-sanabria-3.jpg'
     ],
-    datosLogisticos: { horarioApertura: '07:00', horarioCierre: '22:00', tiempoEstimadoVisita: 75 }
+    datosLogisticos: { horarioApertura: '07:00', horarioCierre: '22:00', tiempoEstimadoVisita: 75 },
+    zona: 'Anaga'
   },
   {
     nombre: 'Mercado de Nuestra Señora de África (La Recova)',
@@ -165,7 +179,8 @@ export const LUGARES_SEED: SeedLugar[] = [
       '/img/lugares/mercado-nuestra-señora-africa-1.jpg',
       '/img/lugares/mercado-nuestra-señora-africa-2.jpg'
     ],
-    datosLogisticos: { horarioApertura: '06:00', horarioCierre: '14:30', tiempoEstimadoVisita: 90 }
+    datosLogisticos: { horarioApertura: '06:00', horarioCierre: '14:30', tiempoEstimadoVisita: 90 },
+    zona: 'Anaga'
   },
   {
     nombre: 'Estadio Heliodoro Rodríguez López',
@@ -177,7 +192,8 @@ export const LUGARES_SEED: SeedLugar[] = [
       '/img/lugares/estadio-heliodoro-1.jpg',
       '/img/lugares/estadio-heliodoro-2.jpg'
     ],
-    datosLogisticos: { horarioApertura: '10:00', horarioCierre: '22:30', tiempoEstimadoVisita: 120 }
+    datosLogisticos: { horarioApertura: '10:00', horarioCierre: '22:30', tiempoEstimadoVisita: 120 },
+    zona: 'Anaga'
   },
 
   // ==========================================
@@ -193,7 +209,8 @@ export const LUGARES_SEED: SeedLugar[] = [
       '/img/lugares/mercado-agricultor-tacoronte-1.jpg',
       '/img/lugares/mercado-agricultor-tacoronte-2.jpg'
     ],
-    datosLogisticos: { horarioApertura: '08:00', horarioCierre: '14:00', tiempoEstimadoVisita: 90 }
+    datosLogisticos: { horarioApertura: '08:00', horarioCierre: '14:00', tiempoEstimadoVisita: 90 },
+    zona: 'Norte'
   },
   {
     nombre: 'Bodegas Monje (El Sauzal)',
@@ -206,7 +223,8 @@ export const LUGARES_SEED: SeedLugar[] = [
       '/img/lugares/bodegas-monje-sauzal-1.jpg',
       '/img/lugares/bodegas-monje-sauzal-2.jpg'
     ],
-    datosLogisticos: { horarioApertura: '10:00', horarioCierre: '18:00', tiempoEstimadoVisita: 120 }
+    datosLogisticos: { horarioApertura: '10:00', horarioCierre: '18:00', tiempoEstimadoVisita: 120 },
+    zona: 'Norte'
   },
   {
     nombre: 'Guachinche La Huerta de Ana y Eva (La Matanza)',
@@ -218,7 +236,8 @@ export const LUGARES_SEED: SeedLugar[] = [
       '/img/lugares/guachinche-la-huerta-matanza-1.jpg',
       '/img/lugares/guachinche-la-huerta-matanza-2.jpg'
     ],
-    datosLogisticos: { horarioApertura: '13:00', horarioCierre: '22:30', tiempoEstimadoVisita: 100 }
+    datosLogisticos: { horarioApertura: '13:00', horarioCierre: '22:30', tiempoEstimadoVisita: 100 },
+    zona: 'Norte'
   },
   {
     nombre: 'Guachinche El Primero (Santa Úrsula)',
@@ -230,7 +249,8 @@ export const LUGARES_SEED: SeedLugar[] = [
       '/img/lugares/guachinche-el-primero-1.jpg',
       '/img/lugares/guachinche-el-primero-2.jpg'
     ],
-    datosLogisticos: { horarioApertura: '13:00', horarioCierre: '22:00', tiempoEstimadoVisita: 95 }
+    datosLogisticos: { horarioApertura: '13:00', horarioCierre: '22:00', tiempoEstimadoVisita: 95 },
+    zona: 'Norte'
   },
   {
     nombre: 'Mirador de La Quinta y Medianías de Santa Úrsula',
@@ -241,7 +261,8 @@ export const LUGARES_SEED: SeedLugar[] = [
     imagenes: [
       '/img/lugares/mirador-la-quinta-santa-ursula-1.jpg'
     ],
-    datosLogisticos: { horarioApertura: '08:00', horarioCierre: '20:00', tiempoEstimadoVisita: 90 }
+    datosLogisticos: { horarioApertura: '08:00', horarioCierre: '20:00', tiempoEstimadoVisita: 90 },
+    zona: 'Norte'
   },
   {
     nombre: 'Casco Histórico y Jardines de La Orotava',
@@ -254,7 +275,8 @@ export const LUGARES_SEED: SeedLugar[] = [
       '/img/lugares/casco-jardines-la-orotava-2.jpg',
       '/img/lugares/casco-jardines-la-orotava-3.jpg'
     ],
-    datosLogisticos: { horarioApertura: '09:00', horarioCierre: '20:30', tiempoEstimadoVisita: 150 }
+    datosLogisticos: { horarioApertura: '09:00', horarioCierre: '20:30', tiempoEstimadoVisita: 150 },
+    zona: 'Norte'
   },
   {
     nombre: 'Barrio de La Ranilla y Costa de Puerto de la Cruz',
@@ -266,7 +288,8 @@ export const LUGARES_SEED: SeedLugar[] = [
       '/img/lugares/barrio-la-ranilla-puerto-de-la-cruz-1.jpg',
       '/img/lugares/barrio-la-ranilla-puerto-de-la-cruz-2.jpg'
     ],
-    datosLogisticos: { horarioApertura: '09:00', horarioCierre: '23:00', tiempoEstimadoVisita: 150 }
+    datosLogisticos: { horarioApertura: '09:00', horarioCierre: '23:00', tiempoEstimadoVisita: 150 },
+    zona: 'Norte'
   },
   {
     nombre: 'Charco del Viento y Costa de La Guancha',
@@ -278,7 +301,8 @@ export const LUGARES_SEED: SeedLugar[] = [
       '/img/lugares/charco-del-viento-costa-guancha-1.jpg',
       '/img/lugares/charco-del-viento-costa-guancha-2.jpg'
     ],
-    datosLogisticos: { horarioApertura: '08:00', horarioCierre: '19:30', tiempoEstimadoVisita: 120 }
+    datosLogisticos: { horarioApertura: '08:00', horarioCierre: '19:30', tiempoEstimadoVisita: 120 },
+    zona: 'Norte'
   },
 
   // ==========================================
@@ -294,7 +318,8 @@ export const LUGARES_SEED: SeedLugar[] = [
       '/img/lugares/piscinas-el-caleton-garachico-1.jpg',
       '/img/lugares/piscinas-el-caleton-garachico-2.jpg'
     ],
-    datosLogisticos: { horarioApertura: '08:30', horarioCierre: '20:00', tiempoEstimadoVisita: 150 }
+    datosLogisticos: { horarioApertura: '08:30', horarioCierre: '20:00', tiempoEstimadoVisita: 150 },
+    zona: 'Oeste'
   },
   {
     nombre: 'Charco de La Araña y Casco de Los Silos',
@@ -306,7 +331,8 @@ export const LUGARES_SEED: SeedLugar[] = [
       '/img/lugares/charco-la-arana-silos-1.jpg',
       '/img/lugares/charco-la-arana-silos-2.jpg'
     ],
-    datosLogisticos: { horarioApertura: '08:00', horarioCierre: '19:30', tiempoEstimadoVisita: 120 }
+    datosLogisticos: { horarioApertura: '08:00', horarioCierre: '19:30', tiempoEstimadoVisita: 120 },
+    zona: 'Oeste'
   },
   {
     nombre: 'Restaurante El Burgado y Costa de Buenavista del Norte',
@@ -318,7 +344,8 @@ export const LUGARES_SEED: SeedLugar[] = [
       '/img/lugares/restaurante-el-burgador-buenavista-1.jpg',
       '/img/lugares/restaurante-el-burgador-buenavista-2.jpg'
     ],
-    datosLogisticos: { horarioApertura: '12:30', horarioCierre: '20:30', tiempoEstimadoVisita: 100 }
+    datosLogisticos: { horarioApertura: '12:30', horarioCierre: '20:30', tiempoEstimadoVisita: 100 },
+    zona: 'Oeste'
   },
   {
     nombre: 'Punta de Teno',
@@ -330,7 +357,8 @@ export const LUGARES_SEED: SeedLugar[] = [
       '/img/lugares/punta-teno-1.jpg',
       '/img/lugares/punta-teno-2.jpg'
     ],
-    datosLogisticos: { horarioApertura: '09:00', horarioCierre: '19:00', tiempoEstimadoVisita: 120 }
+    datosLogisticos: { horarioApertura: '09:00', horarioCierre: '19:00', tiempoEstimadoVisita: 120 },
+    zona: 'Oeste'
   },
   {
     nombre: 'Valle de Santiago del Teide y Sendero de los Almendros',
@@ -342,7 +370,8 @@ export const LUGARES_SEED: SeedLugar[] = [
       '/img/lugares/sendero-almendros-santiago-del-teide-1.jpg',
       '/img/lugares/sendero-almendros-santiago-del-teide-2.jpg'
     ],
-    datosLogisticos: { horarioApertura: '08:00', horarioCierre: '18:30', tiempoEstimadoVisita: 180 }
+    datosLogisticos: { horarioApertura: '08:00', horarioCierre: '18:30', tiempoEstimadoVisita: 180 },
+    zona: 'Oeste'
   },
   {
     nombre: 'Casco Histórico de Guía de Isora y Barranco de Erques',
@@ -354,7 +383,8 @@ export const LUGARES_SEED: SeedLugar[] = [
       '/img/lugares/barranco-erques-centro-guia-isora-1.jpg',
       '/img/lugares/barranco-erques-centro-guia-isora-2.jpg'
     ],
-    datosLogisticos: { horarioApertura: '08:30', horarioCierre: '19:30', tiempoEstimadoVisita: 120 }
+    datosLogisticos: { horarioApertura: '08:30', horarioCierre: '19:30', tiempoEstimadoVisita: 120 },
+    zona: 'Oeste'
   },
 
   // ==========================================
@@ -371,7 +401,8 @@ export const LUGARES_SEED: SeedLugar[] = [
       '/img/lugares/p-n-teide-2.jpg',
       '/img/lugares/p-n-teide-3.jpg'
     ],
-    datosLogisticos: { horarioApertura: '08:00', horarioCierre: '19:00', tiempoEstimadoVisita: 240 }
+    datosLogisticos: { horarioApertura: '08:00', horarioCierre: '19:00', tiempoEstimadoVisita: 240 },
+    zona: 'Teide'
   },
   {
     nombre: 'Vilaflor de Chasna y Paisaje Lunar',
@@ -383,7 +414,8 @@ export const LUGARES_SEED: SeedLugar[] = [
       '/img/lugares/vilaflor-paisaje-lunar-1.jpg',
       '/img/lugares/vilaflor-paisaje-lunar-2.jpg'
     ],
-    datosLogisticos: { horarioApertura: '08:30', horarioCierre: '19:00', tiempoEstimadoVisita: 180 }
+    datosLogisticos: { horarioApertura: '08:30', horarioCierre: '19:00', tiempoEstimadoVisita: 180 },
+    zona: 'Teide'
   },
 
   // ==========================================
@@ -399,7 +431,8 @@ export const LUGARES_SEED: SeedLugar[] = [
       '/img/lugares/basilica-paseo-candelaria-1.jpg',
       '/img/lugares/basilica-paseo-candelaria-2.jpg'
     ],
-    datosLogisticos: { horarioApertura: '08:00', horarioCierre: '21:00', tiempoEstimadoVisita: 120 }
+    datosLogisticos: { horarioApertura: '08:00', horarioCierre: '21:00', tiempoEstimadoVisita: 120 },
+    zona: 'Sur'
   },
   {
     nombre: 'Malpaís de Güímar y El Puertito',
@@ -411,7 +444,8 @@ export const LUGARES_SEED: SeedLugar[] = [
       '/img/lugares/malpais-puertito-guimar-1.jpg',
       '/img/lugares/malpais-puertito-guimar-2.jpg'
     ],
-    datosLogisticos: { horarioApertura: '08:00', horarioCierre: '19:30', tiempoEstimadoVisita: 120 }
+    datosLogisticos: { horarioApertura: '08:00', horarioCierre: '19:30', tiempoEstimadoVisita: 120 },
+    zona: 'Sur'
   },
   {
     nombre: 'Sendero de Los Roques de Fasnia',
@@ -423,7 +457,8 @@ export const LUGARES_SEED: SeedLugar[] = [
       '/img/lugares/sendero-roques-fasnia-1.jpg',
       '/img/lugares/sendero-roques-fasnia-2.jpg'
     ],
-    datosLogisticos: { horarioApertura: '08:00', horarioCierre: '18:30', tiempoEstimadoVisita: 120 }
+    datosLogisticos: { horarioApertura: '08:00', horarioCierre: '18:30', tiempoEstimadoVisita: 120 },
+    zona: 'Sur'
   },
   {
     nombre: 'Pueblo Pesquero de Tajao y Costa de Arico',
@@ -435,7 +470,8 @@ export const LUGARES_SEED: SeedLugar[] = [
       '/img/lugares/tajao-costa-arico-1.jpg',
       '/img/lugares/tajao-costa-arico-2.jpg'
     ],
-    datosLogisticos: { horarioApertura: '11:00', horarioCierre: '21:30', tiempoEstimadoVisita: 120 }
+    datosLogisticos: { horarioApertura: '11:00', horarioCierre: '21:30', tiempoEstimadoVisita: 120 },
+    zona: 'Sur'
   },
   {
     nombre: 'Tasca Tierras del Sur (Granadilla de Abona)',
@@ -447,7 +483,8 @@ export const LUGARES_SEED: SeedLugar[] = [
       '/img/lugares/tasca-tierras-del-sur-granadilla-1.jpg',
       '/img/lugares/tasca-tierras-del-sur-granadilla-2.jpg'
     ],
-    datosLogisticos: { horarioApertura: '13:00', horarioCierre: '22:30', tiempoEstimadoVisita: 95 }
+    datosLogisticos: { horarioApertura: '13:00', horarioCierre: '22:30', tiempoEstimadoVisita: 95 },
+    zona: 'Sur'
   },
   {
     nombre: 'Playa de La Tejita y Montaña Roja (El Médano)',
@@ -459,7 +496,8 @@ export const LUGARES_SEED: SeedLugar[] = [
       '/img/lugares/playa-tejita-montaña-medano-1.jpg',
       '/img/lugares/playa-tejita-montaña-medano-2.jpg'
     ],
-    datosLogisticos: { horarioApertura: '08:00', horarioCierre: '20:00', tiempoEstimadoVisita: 150 }
+    datosLogisticos: { horarioApertura: '08:00', horarioCierre: '20:00', tiempoEstimadoVisita: 150 },
+    zona: 'Sur'
   },
 
   // ==========================================
@@ -475,7 +513,8 @@ export const LUGARES_SEED: SeedLugar[] = [
       '/img/lugares/casco-historico-arona-1.JPG',
       '/img/lugares/casco-historico-arona-2.jpg'
     ],
-    datosLogisticos: { horarioApertura: '09:00', horarioCierre: '20:30', tiempoEstimadoVisita: 100 }
+    datosLogisticos: { horarioApertura: '09:00', horarioCierre: '20:30', tiempoEstimadoVisita: 100 },
+    zona: 'Sur'
   },
   {
     nombre: 'Casco y Paseo de Los Cristianos (Arona)',
@@ -487,7 +526,8 @@ export const LUGARES_SEED: SeedLugar[] = [
       '/img/lugares/casco-paseo-los-cristianos-1.jpg',
       '/img/lugares/casco-paseo-los-cristianos-2.jpg'
     ],
-    datosLogisticos: { horarioApertura: '08:30', horarioCierre: '23:00', tiempoEstimadoVisita: 150 }
+    datosLogisticos: { horarioApertura: '08:30', horarioCierre: '23:00', tiempoEstimadoVisita: 150 },
+    zona: 'Sur'
   },
   {
     nombre: 'Restaurante El Cine (Los Cristianos)',
@@ -499,7 +539,8 @@ export const LUGARES_SEED: SeedLugar[] = [
       '/img/lugares/restaurante-el-cine-los-cristianos-1.jpg',
       '/img/lugares/restaurante-el-cine-los-cristianos-2.jpg'
     ],
-    datosLogisticos: { horarioApertura: '12:00', horarioCierre: '22:30', tiempoEstimadoVisita: 80 }
+    datosLogisticos: { horarioApertura: '12:00', horarioCierre: '22:30', tiempoEstimadoVisita: 80 },
+    zona: 'Sur'
   },
   {
     nombre: 'Puerto Pesquero de Las Galletas (Arona)',
@@ -511,7 +552,8 @@ export const LUGARES_SEED: SeedLugar[] = [
       '/img/lugares/puerto-las-galletas-1.jpg',
       '/img/lugares/puerto-las-galletas-2.jpg'
     ],
-    datosLogisticos: { horarioApertura: '08:30', horarioCierre: '21:30', tiempoEstimadoVisita: 120 }
+    datosLogisticos: { horarioApertura: '08:30', horarioCierre: '21:30', tiempoEstimadoVisita: 120 },
+    zona: 'Sur'
   },
   {
     nombre: 'Playa de Las Américas (La Izquierda)',
@@ -523,7 +565,8 @@ export const LUGARES_SEED: SeedLugar[] = [
       '/img/lugares/playa-las-americas-1.jpg',
       '/img/lugares/playa-las-americas-2.jpg'
     ],
-    datosLogisticos: { horarioApertura: '08:00', horarioCierre: '22:00', tiempoEstimadoVisita: 150 }
+    datosLogisticos: { horarioApertura: '08:00', horarioCierre: '22:00', tiempoEstimadoVisita: 150 },
+    zona: 'Sur'
   },
   {
     nombre: 'Casco Histórico de Adeje y Barranco del Infierno',
@@ -535,7 +578,8 @@ export const LUGARES_SEED: SeedLugar[] = [
       '/img/lugares/casco-barranco-del-infierno-adeje-1.jpg',
       '/img/lugares/casco-barranco-del-infierno-adeje-2.jpg'
     ],
-    datosLogisticos: { horarioApertura: '08:30', horarioCierre: '19:30', tiempoEstimadoVisita: 180 }
+    datosLogisticos: { horarioApertura: '08:30', horarioCierre: '19:30', tiempoEstimadoVisita: 180 },
+    zona: 'Sur'
   },
   {
     nombre: 'Auditorio de Adeje',
@@ -547,7 +591,8 @@ export const LUGARES_SEED: SeedLugar[] = [
       '/img/lugares/auditorio-adeje-1.jpg',
       '/img/lugares/auditorio-adeje-2.jpg'
     ],
-    datosLogisticos: { horarioApertura: '10:00', horarioCierre: '22:00', tiempoEstimadoVisita: 120 }
+    datosLogisticos: { horarioApertura: '10:00', horarioCierre: '22:00', tiempoEstimadoVisita: 120 },
+    zona: 'Sur'
   },
   {
     nombre: 'La Caleta de Adeje',
@@ -559,6 +604,7 @@ export const LUGARES_SEED: SeedLugar[] = [
       '/img/lugares/la-caleta-adeje-1.jpg',
       '/img/lugares/la-caleta-adeje-2.jpg'
     ],
-    datosLogisticos: { horarioApertura: '09:00', horarioCierre: '22:30', tiempoEstimadoVisita: 120 }
+    datosLogisticos: { horarioApertura: '09:00', horarioCierre: '22:30', tiempoEstimadoVisita: 120 },
+    zona: 'Sur'
   }
 ];
