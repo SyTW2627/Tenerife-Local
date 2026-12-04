@@ -52,6 +52,7 @@ async function montarVista(componente: Component, path: string) {
       { path: '/rutas', name: 'Mis rutas', component: { template: '<div />' } },
       { path: '/rutas/nueva', name: 'Crear ruta', component: { template: '<div />' } },
       { path: '/rutas/:id', name: 'Detalle ruta', component: { template: '<div />' } },
+      { path: '/lugares', name: 'Lugares', component: { template: '<div />' } },
     ],
   })
   await router.push(path)
@@ -101,6 +102,206 @@ describe('RutasView', () => {
       name: 'Detalle ruta',
       params: { id: ruta._id },
     })
+  })
+})
+
+function crearRuta(
+  parcial: Partial<Ruta> & Pick<Ruta, '_id' | 'titulo' | 'fechaInicio' | 'fechaFin'>,
+): Ruta {
+  return {
+    usuario: 'usuario-1',
+    gustosAplicados: [],
+    dias: [],
+    ...parcial,
+  }
+}
+
+describe('RutasView · presentación mejorada', () => {
+  beforeEach(() => {
+    vi.resetAllMocks()
+    // Solo se congela la fecha; los temporizadores reales siguen funcionando para flushPromises
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-12-04T10:00:00'))
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+    vi.restoreAllMocks()
+  })
+
+  const pasada = crearRuta({
+    _id: 'pasada',
+    titulo: 'Escapada a Anaga',
+    fechaInicio: '2026-10-01T12:00:00.000Z',
+    fechaFin: '2026-10-02T12:00:00.000Z',
+  })
+  const enCurso = crearRuta({
+    _id: 'en-curso',
+    titulo: 'Puente en el sur',
+    fechaInicio: '2026-12-03T12:00:00.000Z',
+    fechaFin: '2026-12-05T12:00:00.000Z',
+  })
+  const proxima = crearRuta({
+    _id: 'proxima',
+    titulo: 'Navidad en el Teide',
+    fechaInicio: '2026-12-24T12:00:00.000Z',
+    fechaFin: '2026-12-25T12:00:00.000Z',
+  })
+
+  it('muestra un skeleton accesible mientras se cargan las rutas', async () => {
+    vi.mocked(api.get).mockReturnValue(new Promise(() => {}))
+    const { wrapper } = await montarVista(RutasView, '/rutas')
+    await flushPromises()
+
+    expect(wrapper.get('[role="status"]').text()).toContain('Cargando tus rutas...')
+    expect(wrapper.find('.route-list').exists()).toBe(false)
+  })
+
+  it('el estado vacío ofrece crear la primera ruta o explorar lugares', async () => {
+    vi.mocked(api.get).mockResolvedValue(respuesta([]))
+    const { wrapper, router } = await montarVista(RutasView, '/rutas')
+    await flushPromises()
+
+    const acciones = wrapper.findAll('.state-empty .state-actions a')
+    expect(acciones.map((a) => a.text())).toEqual([
+      expect.stringContaining('Crear mi primera ruta'),
+      'Explorar lugares',
+    ])
+    expect(acciones[0]!.attributes('href')).toBe('/rutas/nueva')
+    expect(acciones[1]!.attributes('href')).toBe('/lugares')
+    await acciones[0]!.trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.name).toBe('Crear ruta')
+  })
+
+  it('muestra el error y permite reintentar la carga', async () => {
+    vi.mocked(api.get)
+      .mockRejectedValueOnce(new Error('Servidor no disponible'))
+      .mockResolvedValueOnce(respuesta([proxima]))
+    const { wrapper } = await montarVista(RutasView, '/rutas')
+    await flushPromises()
+
+    const alerta = wrapper.get('[role="alert"]')
+    expect(alerta.text()).toContain('No hemos podido cargar tus rutas')
+    expect(alerta.text()).toContain('Servidor no disponible')
+
+    await alerta.get('button').trigger('click')
+    await flushPromises()
+
+    expect(api.get).toHaveBeenCalledTimes(2)
+    expect(wrapper.find('[role="alert"]').exists()).toBe(false)
+    expect(wrapper.text()).toContain(proxima.titulo)
+  })
+
+  it('ordena las rutas (en curso y próximas primero) y etiqueta su estado', async () => {
+    vi.mocked(api.get).mockResolvedValue(respuesta([pasada, proxima, enCurso]))
+    const { wrapper } = await montarVista(RutasView, '/rutas')
+    await flushPromises()
+
+    const tarjetas = wrapper.findAll('.route-card')
+    expect(tarjetas.map((t) => t.get('.route-title').text())).toEqual([
+      enCurso.titulo,
+      proxima.titulo,
+      pasada.titulo,
+    ])
+    expect(tarjetas.map((t) => t.get('.route-status').text())).toEqual([
+      'En curso',
+      'Próxima',
+      'Finalizada',
+    ])
+    expect(tarjetas[2]!.classes()).toContain('route-pasada')
+    expect(wrapper.get('.resumen').text()).toContain('3 rutas guardadas')
+  })
+
+  it('filtra entre próximas y pasadas, y ofrece volver a todas si no hay resultados', async () => {
+    vi.mocked(api.get).mockResolvedValue(respuesta([pasada, proxima, enCurso]))
+    const { wrapper } = await montarVista(RutasView, '/rutas')
+    await flushPromises()
+
+    const filtros = wrapper.findAll('.filtro')
+    expect(filtros.map((f) => f.text())).toEqual(['Todas 3', 'Próximas 2', 'Pasadas 1'])
+
+    await filtros[2]!.trigger('click')
+    expect(filtros[2]!.attributes('aria-pressed')).toBe('true')
+    expect(wrapper.findAll('.route-card').map((t) => t.get('.route-title').text())).toEqual([
+      pasada.titulo,
+    ])
+
+    await filtros[1]!.trigger('click')
+    expect(wrapper.findAll('.route-card')).toHaveLength(2)
+
+    // Solo rutas futuras: el filtro "Pasadas" queda vacío con salida clara
+    vi.mocked(api.get).mockResolvedValue(respuesta([proxima]))
+    const { wrapper: otra } = await montarVista(RutasView, '/rutas')
+    await flushPromises()
+    await otra.findAll('.filtro')[2]!.trigger('click')
+    expect(otra.get('.state-filtro').text()).toContain('Aún no has completado ninguna ruta.')
+    await otra.get('.state-filtro button').trigger('click')
+    expect(otra.findAll('.route-card')).toHaveLength(1)
+  })
+
+  it('resume las paradas por tipo, las zonas y la temática de cada ruta', async () => {
+    const completa = crearRuta({
+      _id: 'completa',
+      titulo: 'Norte y gastronomía',
+      fechaInicio: '2026-12-10T12:00:00.000Z',
+      fechaFin: '2026-12-11T12:00:00.000Z',
+      gustosAplicados: ['Playa', 'Montaña', 'Cultura', 'Gastronomía', 'Relax'],
+      dias: [
+        {
+          diaNumero: 1,
+          fecha: '2026-12-10T12:00:00.000Z',
+          zona: 'Norte',
+          actividades: [
+            { horaInicio: '10:00', horaFin: '12:00', tipo: 'lugar', titulo: 'Lago Martiánez' },
+            { horaInicio: '13:00', horaFin: '14:30', tipo: 'comida', titulo: 'Guachinche' },
+            { horaInicio: '16:00', horaFin: '18:00', tipo: 'lugar', titulo: 'Jardín Botánico' },
+          ],
+        },
+        {
+          diaNumero: 2,
+          fecha: '2026-12-11T12:00:00.000Z',
+          zona: 'Norte',
+          actividades: [
+            { horaInicio: '20:00', horaFin: '22:00', tipo: 'evento', titulo: 'Concierto' },
+          ],
+        },
+      ],
+    })
+    vi.mocked(api.get).mockResolvedValue(respuesta([completa]))
+    const { wrapper } = await montarVista(RutasView, '/rutas')
+    await flushPromises()
+
+    const tarjeta = wrapper.get('.route-card')
+    expect(tarjeta.get('.route-cover-dias').text()).toBe('2')
+    expect(tarjeta.get('.route-cover-label').text()).toBe('días')
+    expect(tarjeta.get('.route-days').text()).toBe('4 paradas')
+    expect(tarjeta.findAll('.breakdown-chip').map((c) => c.text())).toEqual([
+      '2 lugares',
+      '1 comida',
+      '1 evento',
+    ])
+    // La zona no se repite aunque aparezca en varios días
+    expect(tarjeta.findAll('.tag-zona').map((t) => t.text())).toEqual(['🗺️ Norte'])
+    expect(tarjeta.findAll('.tag:not(.tag-zona):not(.tag-more)').map((t) => t.text())).toEqual([
+      'Playa',
+      'Montaña',
+      'Cultura',
+    ])
+    expect(tarjeta.get('.tag-more').text()).toBe('+2')
+    expect(tarjeta.get('.route-dates').text()).toContain('10 dic')
+    expect(tarjeta.get('.route-dates').text()).toContain('11 dic 2026')
+  })
+
+  it('usa singular y muestra una sola fecha en rutas de un día', async () => {
+    vi.mocked(api.get).mockResolvedValue(respuesta([ruta]))
+    const { wrapper } = await montarVista(RutasView, '/rutas')
+    await flushPromises()
+
+    expect(wrapper.get('.route-cover-label').text()).toBe('día')
+    expect(wrapper.get('.route-days').text()).toBe('1 parada')
+    expect(wrapper.get('.route-dates').text()).not.toContain('–')
+    expect(wrapper.get('.resumen').text()).toContain('1 ruta guardada')
   })
 })
 
