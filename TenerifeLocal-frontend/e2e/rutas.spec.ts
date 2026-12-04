@@ -67,7 +67,7 @@ test('genera una ruta y muestra su itinerario', async ({ page }) => {
 
   await expect(page).toHaveURL(/\/rutas\/ruta-123$/)
   await expect(page.getByRole('heading', { name: ruta.titulo })).toBeVisible()
-  await expect(page.getByText('Playa de Benijo')).toBeVisible()
+  await expect(page.getByRole('button', { name: /Playa de Benijo/ }).first()).toBeVisible()
   expect(datosEnviados).toEqual({
     fechaInicio: '2026-12-07',
     fechaFin: '2026-12-07',

@@ -1,15 +1,98 @@
 import { Router } from 'express';
 import mongoose from 'mongoose';
 import { Evento } from '../models/evento.model';
+import { Lugar } from '../models/lugar.model';
+import { Resena } from '../models/resena.model';
 import { Usuario } from '../models/usuario.model';
 import { verificarToken, soloAdmin, type AuthRequest } from '../middlewares/auth.middleware';
+import { normalizarPerfilLectura } from '../constants/taxonomia';
 import {
-    normalizarPerfilLectura,
-    exprFactorPresupuesto,
-    exprFactorAccesibilidad
-} from '../constants/taxonomia';
+    construirRegexBusqueda,
+    contarCoincidencias,
+    eventosSimilares,
+    normalizarTipo,
+    recomendarEventos,
+    type EventoCandidato
+} from '../services/evento.service';
 
 export const eventoRouter = Router();
+
+const FILTRO_PUBLICADO = {
+    $or: [
+        { estado: 'aprobado' },
+        { estado: { $exists: false } }
+    ]
+};
+
+/** Eventos que no han terminado (si falta fechaFin, se usa fechaInicio). */
+function filtroVigentes(ahora: Date) {
+    return {
+        $or: [
+            { fechaFin: { $gte: ahora } },
+            { fechaFin: { $in: [null] }, fechaInicio: { $gte: ahora } }
+        ]
+    };
+}
+
+function filtroPasados(ahora: Date) {
+    return {
+        $or: [
+            { fechaFin: { $lt: ahora } },
+            { fechaFin: { $in: [null] }, fechaInicio: { $lt: ahora } }
+        ]
+    };
+}
+
+/**
+ * Une cada evento con su lugar y el resumen de sus reseñas. lugarReferencia se
+ * convierte a ObjectId antes del $lookup para que los datos guardados como
+ * string (strict: false / importaciones manuales) también se resuelvan.
+ */
+function etapasEnriquecimiento(): any[] {
+    return [
+        {
+            $addFields: {
+                _lugarRefId: {
+                    $convert: { input: '$lugarReferencia', to: 'objectId', onError: null, onNull: null }
+                }
+            }
+        },
+        {
+            $lookup: {
+                from: Lugar.collection.name,
+                localField: '_lugarRefId',
+                foreignField: '_id',
+                as: 'lugar_data'
+            }
+        },
+        {
+            $lookup: {
+                from: Resena.collection.name,
+                localField: '_id',
+                foreignField: 'referenciaId',
+                as: 'resenas_data'
+            }
+        },
+        {
+            $addFields: {
+                lugarInfo: { $arrayElemAt: ['$lugar_data', 0] },
+                cantidadResenas: { $size: '$resenas_data' },
+                promedioValoracion: { $ifNull: [{ $avg: '$resenas_data.puntuacion' }, 0] }
+            }
+        },
+        { $project: { lugar_data: 0, resenas_data: 0, _lugarRefId: 0 } }
+    ];
+}
+
+/** Proyección pública del lugar: { _id, nombre } o null (contrato con el frontend). */
+function lugarPublico(lugarInfo: EventoCandidato['lugarInfo']) {
+    return lugarInfo && lugarInfo._id ? { _id: lugarInfo._id, nombre: lugarInfo.nombre } : null;
+}
+
+function aRespuesta<T extends EventoCandidato>(evento: T) {
+    const { lugarInfo, ...resto } = evento;
+    return { ...resto, lugarReferencia: lugarPublico(lugarInfo) };
+}
 
 // GET /api/eventos - Público: Lista eventos aprobados con búsqueda, filtros y ordenación
 eventoRouter.get('/', async (req, res) => {
@@ -17,89 +100,83 @@ eventoRouter.get('/', async (req, res) => {
         const { texto, tipo, periodo, orden } = req.query;
         const ahora = new Date();
 
-        const matchInicial: Record<string, unknown> = {
-            $or: [
-                { estado: 'aprobado' },
-                { estado: { $exists: false } }
-            ]
-        };
+        const condiciones: Record<string, unknown>[] = [FILTRO_PUBLICADO];
 
-        if (typeof tipo === 'string' && tipo.trim() !== '') {
-            matchInicial.tipo = tipo.trim();
-        }
+        const tipoNormalizado = normalizarTipo(tipo);
+        if (tipoNormalizado) condiciones.push({ tipo: tipoNormalizado });
 
-        if (periodo === 'proximos') {
-            matchInicial.fechaFin = { $gte: ahora };
-        } else if (periodo === 'pasados') {
-            matchInicial.fechaFin = { $lt: ahora };
-        }
+        if (periodo === 'proximos') condiciones.push(filtroVigentes(ahora));
+        else if (periodo === 'pasados') condiciones.push(filtroPasados(ahora));
 
         const pipeline: any[] = [
-            { $match: matchInicial },
-            {
-                $lookup: {
-                    from: 'lugars',
-                    localField: 'lugarReferencia',
-                    foreignField: '_id',
-                    as: 'lugar_data'
-                }
-            },
-            {
-                $lookup: {
-                    from: 'resenas',
-                    localField: '_id',
-                    foreignField: 'referenciaId',
-                    as: 'resenas_data'
-                }
-            },
-            {
-                $addFields: {
-                    lugarInfo: { $arrayElemAt: ['$lugar_data', 0] },
-                    cantidadResenas: { $size: '$resenas_data' },
-                    promedioValoracion: { $ifNull: [{ $avg: '$resenas_data.puntuacion' }, 0] }
-                }
-            }
+            { $match: { $and: condiciones } },
+            ...etapasEnriquecimiento()
         ];
 
-        if (typeof texto === 'string' && texto.trim() !== '') {
-            const textoEscapado = texto.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-            const regex = new RegExp(textoEscapado, 'i');
+        // Búsqueda literal, sin distinguir mayúsculas ni tildes, en título, descripción, tipo y lugar
+        const regex = construirRegexBusqueda(texto);
+        if (regex) {
             pipeline.push({
                 $match: {
                     $or: [
                         { titulo: regex },
+                        { descripcion: regex },
+                        { tipo: regex },
                         { 'lugarInfo.nombre': regex }
                     ]
                 }
             });
         }
 
+        // Claves de orden: primero los vigentes (en curso y próximos, del más cercano
+        // al más lejano) y después los pasados (del más reciente al más antiguo).
         pipeline.push(
             {
                 $addFields: {
+                    _finEfectivo: { $ifNull: ['$fechaFin', '$fechaInicio'] }
+                }
+            },
+            {
+                $addFields: {
+                    _pasado: { $cond: [{ $lt: ['$_finEfectivo', ahora] }, 1, 0] },
+                    _ordenFecha: {
+                        $ifNull: [
+                            {
+                                $cond: [
+                                    { $lt: ['$_finEfectivo', ahora] },
+                                    { $multiply: [-1, { $convert: { input: '$_finEfectivo', to: 'long', onError: null, onNull: null } }] },
+                                    { $convert: { input: '$fechaInicio', to: 'long', onError: null, onNull: null } }
+                                ]
+                            },
+                            Number.MAX_SAFE_INTEGER
+                        ]
+                    },
                     lugarReferencia: {
                         $cond: [
-                            { $ifNull: ['$lugarInfo', false] },
+                            { $ifNull: ['$lugarInfo._id', false] },
                             { _id: '$lugarInfo._id', nombre: '$lugarInfo.nombre' },
                             null
                         ]
                     }
                 }
-            },
-            { $project: { lugar_data: 0, lugarInfo: 0, resenas_data: 0 } }
+            }
         );
 
-        let sortStage: Record<string, 1 | -1> = periodo === 'pasados'
-            ? { fechaFin: -1 }
-            : { fechaInicio: 1 };
-
+        let sortStage: Record<string, 1 | -1>;
         if (orden === 'valoracion') {
-            sortStage = { promedioValoracion: -1, fechaInicio: 1 };
+            sortStage = { promedioValoracion: -1, cantidadResenas: -1, _pasado: 1, _ordenFecha: 1, _id: 1 };
         } else if (orden === 'resenas') {
-            sortStage = { cantidadResenas: -1, fechaInicio: 1 };
+            sortStage = { cantidadResenas: -1, promedioValoracion: -1, _pasado: 1, _ordenFecha: 1, _id: 1 };
+        } else if (periodo === 'pasados') {
+            sortStage = { _finEfectivo: -1, _id: 1 };
+        } else {
+            sortStage = { _pasado: 1, _ordenFecha: 1, _id: 1 };
         }
 
-        pipeline.push({ $sort: sortStage });
+        pipeline.push(
+            { $sort: sortStage },
+            { $project: { lugarInfo: 0, _finEfectivo: 0, _pasado: 0, _ordenFecha: 0 } }
+        );
 
         const eventos = await Evento.aggregate(pipeline);
         res.status(200).json(eventos);
@@ -122,113 +199,32 @@ eventoRouter.get('/pendientes', verificarToken, soloAdmin, async (_req: AuthRequ
     }
 });
 
-// GET /api/eventos/recomendados - Protegido: Top 4 próximos eventos según gustos, presupuesto, movilidad y valoración
+
+// GET /api/eventos/recomendados - Protegido: Top 4 eventos vigentes según gustos, presupuesto, movilidad, valoración y proximidad
 eventoRouter.get('/recomendados', verificarToken, async (req: AuthRequest, res) => {
     try {
         const usuario = await Usuario.findById(req.usuario?.id);
         const perfil = normalizarPerfilLectura(usuario?.perfilViajero);
-        const gustosUsuario = perfil.gustos;
+        const ahora = new Date();
 
-        const pipeline: any[] = [
-            {
-                $match: {
-                    fechaFin: { $gte: new Date() },
-                    $or: [
-                        { estado: 'aprobado' },
-                        { estado: { $exists: false } }
-                    ]
-                }
-            },
-            {
-                $lookup: {
-                    from: 'lugars',
-                    localField: 'lugarReferencia',
-                    foreignField: '_id',
-                    as: 'lugar_data'
-                }
-            },
-            {
-                $lookup: {
-                    from: 'resenas',
-                    localField: '_id',
-                    foreignField: 'referenciaId',
-                    as: 'resenas_data'
-                }
-            },
-            {
-                $addFields: {
-                    lugarInfo: { $arrayElemAt: ['$lugar_data', 0] },
-                    cantidadResenas: { $size: '$resenas_data' },
-                    promedioValoracion: { $ifNull: [{ $avg: '$resenas_data.puntuacion' }, 0] }
-                }
-            },
-            {
-                $addFields: {
-                    coincidencias: {
-                        $size: {
-                            $setIntersection: [
-                                { $ifNull: ['$lugarInfo.categorias', []] },
-                                gustosUsuario
-                            ]
-                        }
-                    }
-                }
-            },
-            {
-                $addFields: {
-                    // 70% afinidad por categorías del lugar asociado + 30% valoración media
-                    scoreBase: gustosUsuario.length > 0
-                        ? {
-                            $add: [
-                                { $multiply: [{ $divide: ['$coincidencias', gustosUsuario.length] }, 0.7] },
-                                { $multiply: [{ $divide: ['$promedioValoracion', 5] }, 0.3] }
-                            ]
-                        }
-                        : { $divide: ['$promedioValoracion', 5] },
-                    factorPresupuesto: exprFactorPresupuesto('$lugarInfo.presupuesto', perfil.presupuesto),
-                    factorAccesibilidad: exprFactorAccesibilidad('$lugarInfo.accesibilidad', perfil.nivelMovilidad)
-                }
-            },
-            {
-                $addFields: {
-                    score: { $multiply: ['$scoreBase', '$factorPresupuesto', '$factorAccesibilidad'] }
-                }
-            },
-            {
-                $addFields: {
-                    afinidad: { $round: [{ $multiply: ['$score', 100] }, 0] },
-                    lugarReferencia: {
-                        $cond: [
-                            { $ifNull: ['$lugarInfo', false] },
-                            { _id: '$lugarInfo._id', nombre: '$lugarInfo.nombre' },
-                            null
-                        ]
-                    }
-                }
-            },
-            {
-                $project: {
-                    lugar_data: 0,
-                    lugarInfo: 0,
-                    resenas_data: 0,
-                    scoreBase: 0,
-                    factorPresupuesto: 0,
-                    factorAccesibilidad: 0,
-                    score: 0
-                }
-            },
-            { $sort: { afinidad: -1, promedioValoracion: -1, fechaInicio: 1 } },
-            { $limit: 4 }
-        ];
+        const candidatos = await Evento.aggregate<EventoCandidato>([
+            { $match: { $and: [FILTRO_PUBLICADO, filtroVigentes(ahora)] } },
+            ...etapasEnriquecimiento()
+        ]);
 
-        const recomendados = await Evento.aggregate(pipeline);
+        // `coincidencias` se mantiene por compatibilidad con la respuesta anterior
+        const recomendados = recomendarEventos(candidatos, perfil, ahora, 4).map((evento) => ({
+            ...aRespuesta(evento),
+            coincidencias: contarCoincidencias(evento, perfil.gustos)
+        }));
+
         res.status(200).json(recomendados);
     } catch (error) {
         res.status(500).json({ message: error instanceof Error ? error.message : 'Error al obtener eventos recomendados' });
     }
 });
 
-// GET /api/eventos/:id/similares - Público: 3 próximos eventos similares por tipo y lugar
+// GET /api/eventos/:id/similares - Público: 3 eventos vigentes similares por tipo, lugar, zona, categorías y fechas
 eventoRouter.get('/:id/similares', async (req, res) => {
     try {
         const { id } = req.params;
@@ -236,74 +232,22 @@ eventoRouter.get('/:id/similares', async (req, res) => {
             return res.status(400).json({ message: 'El identificador del evento no es válido' });
         }
 
-        const eventoActual = await Evento.findById(id);
-        if (!eventoActual) {
+        const eventoId = new mongoose.Types.ObjectId(id);
+        const [actual] = await Evento.aggregate<EventoCandidato>([
+            { $match: { _id: eventoId } },
+            ...etapasEnriquecimiento()
+        ]);
+        if (!actual) {
             return res.status(404).json({ message: 'No se encontró el evento solicitado' });
         }
 
-        const similares = await Evento.aggregate([
-            {
-                $match: {
-                    _id: { $ne: eventoActual._id },
-                    fechaFin: { $gte: new Date() },
-                    $or: [
-                        { estado: 'aprobado' },
-                        { estado: { $exists: false } }
-                    ]
-                }
-            },
-            {
-                $lookup: {
-                    from: 'lugars',
-                    localField: 'lugarReferencia',
-                    foreignField: '_id',
-                    as: 'lugar_data'
-                }
-            },
-            {
-                $lookup: {
-                    from: 'resenas',
-                    localField: '_id',
-                    foreignField: 'referenciaId',
-                    as: 'resenas_data'
-                }
-            },
-            {
-                $addFields: {
-                    lugarInfo: { $arrayElemAt: ['$lugar_data', 0] },
-                    promedioValoracion: { $ifNull: [{ $avg: '$resenas_data.puntuacion' }, 0] },
-                    mismoTipo: { $cond: [{ $eq: ['$tipo', eventoActual.tipo] }, 2, 0] },
-                    mismoLugar: {
-                        $cond: [
-                            {
-                                $and: [
-                                    { $ne: [eventoActual.lugarReferencia ?? null, null] },
-                                    { $eq: ['$lugarReferencia', eventoActual.lugarReferencia] }
-                                ]
-                            },
-                            1,
-                            0
-                        ]
-                    }
-                }
-            },
-            {
-                $addFields: {
-                    relevancia: { $add: ['$mismoTipo', '$mismoLugar'] },
-                    lugarReferencia: {
-                        $cond: [
-                            { $ifNull: ['$lugarInfo', false] },
-                            { _id: '$lugarInfo._id', nombre: '$lugarInfo.nombre' },
-                            null
-                        ]
-                    }
-                }
-            },
-            { $project: { lugar_data: 0, lugarInfo: 0, resenas_data: 0 } },
-            { $sort: { relevancia: -1, promedioValoracion: -1, fechaInicio: 1 } },
-            { $limit: 3 }
+        const ahora = new Date();
+        const candidatos = await Evento.aggregate<EventoCandidato>([
+            { $match: { $and: [{ _id: { $ne: eventoId } }, FILTRO_PUBLICADO, filtroVigentes(ahora)] } },
+            ...etapasEnriquecimiento()
         ]);
 
+        const similares = eventosSimilares(actual, candidatos, ahora, 3).map(aRespuesta);
         res.status(200).json(similares);
     } catch (error) {
         res.status(500).json({ message: error instanceof Error ? error.message : 'Error al obtener eventos similares' });

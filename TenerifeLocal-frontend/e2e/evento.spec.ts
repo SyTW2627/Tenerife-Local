@@ -110,3 +110,91 @@ test('busca un evento y publica una reseña', async ({ page }) => {
     comentario: 'Una noche de música increíble.',
   })
 });
+
+test('combina filtros de periodo y tipo y muestra el estado vacío', async ({ page }) => {
+  let parametros: URLSearchParams | null = null
+  await page.route('**/api/eventos**', async (route) => {
+    parametros = new URL(route.request().url()).searchParams
+    const periodo = parametros.get('periodo')
+    const tipo = parametros.get('tipo')
+
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body:
+        periodo === 'pasados' && tipo === 'gastronomía'
+          ? '[]'
+          : JSON.stringify([
+              {
+                _id: 'evento-gastronomia',
+                titulo: 'Fiesta gastronómica',
+                tipo: 'gastronomía',
+                fechaInicio: '2026-12-20T00:00:00.000Z',
+                fechaFin: '2026-12-20T00:00:00.000Z',
+                lugarReferencia: null,
+              },
+            ]),
+    })
+  })
+
+  await page.goto('/eventos')
+  await page.getByRole('button', { name: /Filtros/ }).click()
+  await page.getByLabel('Cuándo:').selectOption('pasados')
+  await page.getByLabel('Tipo:').selectOption('gastronomía')
+
+  await expect(page.getByText('No se encontraron eventos con esos filtros.')).toBeVisible()
+  expect(parametros?.get('periodo')).toBe('pasados')
+  expect(parametros?.get('tipo')).toBe('gastronomía')
+
+  await page.getByRole('button', { name: /Limpiar filtros/ }).click()
+  await expect(page.getByRole('heading', { name: 'Fiesta gastronómica' })).toBeVisible()
+})
+
+test('guarda un evento desde su ficha y conserva el estado en Guardados', async ({ page }) => {
+  const evento = {
+    _id: 'evento-jazz',
+    titulo: 'Festival de Jazz de Tenerife',
+    descripcion: 'Música en directo junto al océano.',
+    tipo: 'actividad cultural',
+    fechaInicio: '2026-12-10T00:00:00.000Z',
+    fechaFin: '2026-12-12T00:00:00.000Z',
+    lugarReferencia: { _id: 'lugar-1', nombre: 'Auditorio de Tenerife' },
+  }
+
+  await page.route('**/api/resenas/Evento/evento-jazz', (route) =>
+    route.fulfill({ status: 200, contentType: 'application/json', body: '[]' }),
+  )
+  await page.route('**/api/lugares**', (route) =>
+    route.fulfill({ status: 200, contentType: 'application/json', body: '[]' }),
+  )
+  await page.route('**/api/eventos**', async (route) => {
+    const url = new URL(route.request().url())
+    if (url.pathname.endsWith('/api/eventos/evento-jazz/similares')) {
+      await route.fulfill({ status: 200, contentType: 'application/json', body: '[]' })
+      return
+    }
+    if (url.pathname.endsWith('/api/eventos/evento-jazz')) {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify(evento),
+      })
+      return
+    }
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify([evento]),
+    })
+  })
+
+  await page.goto('/eventos/evento-jazz')
+  await expect(page.getByRole('heading', { name: 'Festival de Jazz de Tenerife' })).toBeVisible()
+  await page.getByRole('button', { name: 'Guardar para después' }).click()
+  await expect(page.getByRole('button', { name: 'Guardado' })).toBeVisible()
+
+  await page.goto('/guardados')
+  await expect(page.getByRole('heading', { name: 'Festival de Jazz de Tenerife' })).toBeVisible()
+  await page.getByRole('button', { name: /^Eventos/ }).click()
+  await expect(page.getByRole('heading', { name: 'Festival de Jazz de Tenerife' })).toBeVisible()
+})

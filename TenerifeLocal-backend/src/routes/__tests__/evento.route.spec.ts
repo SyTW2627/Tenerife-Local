@@ -211,3 +211,132 @@ describe('GET /api/eventos/:id/similares y /recomendados', () => {
     expect(recomendados.body.map((evento: { _id: string }) => evento._id)).toContain(String(ajeno._id));
   });
 });
+
+describe('SCRUM-106: algoritmo de eventos', () => {
+  const relativo = (dias: number) => new Date(Date.now() + dias * 86_400_000);
+
+  it('por defecto muestra primero los vigentes (del más cercano) y después los pasados (del más reciente)', async () => {
+    await crearEvento({ titulo: 'Pasado antiguo', fechaInicio: relativo(-30), fechaFin: relativo(-29) });
+    await crearEvento({ titulo: 'Próximo lejano', fechaInicio: relativo(20), fechaFin: relativo(20) });
+    await crearEvento({ titulo: 'Pasado reciente', fechaInicio: relativo(-3), fechaFin: relativo(-2) });
+    await crearEvento({ titulo: 'En curso', fechaInicio: relativo(-1), fechaFin: relativo(2) });
+    await crearEvento({ titulo: 'Próximo cercano', fechaInicio: relativo(1), fechaFin: relativo(1) });
+
+    const res = await request(app).get('/api/eventos');
+
+    expect(res.status).toBe(200);
+    expect(res.body.map((e: { titulo: string }) => e.titulo)).toEqual([
+      'En curso',
+      'Próximo cercano',
+      'Próximo lejano',
+      'Pasado reciente',
+      'Pasado antiguo'
+    ]);
+    expect(res.body[0]).not.toHaveProperty('_pasado');
+    expect(res.body[0]).not.toHaveProperty('_ordenFecha');
+  });
+
+  it('busca sin distinguir tildes en título, descripción y lugar', async () => {
+    const lugar = await Lugar.create({ nombre: 'Auditorio Adán Martín', descripcion: 'x', etiquetaVisual: 'rojo' });
+    await crearEvento({ titulo: 'Gala de la Música' });
+    await crearEvento({ titulo: 'Concierto', descripcion: 'Recital de piano clásico' });
+    await crearEvento({ titulo: 'Ópera', lugarReferencia: lugar._id });
+    await crearEvento({ titulo: 'Otra cosa' });
+
+    const musica = await request(app).get('/api/eventos').query({ texto: 'musica' });
+    const clasico = await request(app).get('/api/eventos').query({ texto: 'CLASICO' });
+    const adan = await request(app).get('/api/eventos').query({ texto: 'adan martin' });
+
+    expect(musica.body.map((e: { titulo: string }) => e.titulo)).toEqual(['Gala de la Música']);
+    expect(clasico.body.map((e: { titulo: string }) => e.titulo)).toEqual(['Concierto']);
+    expect(adan.body[0]).toMatchObject({ titulo: 'Ópera', lugarReferencia: { nombre: 'Auditorio Adán Martín' } });
+  });
+
+  it('"americas" encuentra eventos por título o por el lugar "Las Américas"', async () => {
+    const playa = await Lugar.create({ nombre: 'Playa de Las Américas (La Izquierda)', descripcion: 'x', etiquetaVisual: 'rojo' });
+    await crearEvento({ titulo: 'Spring Surfest Las Américas Pro 2026', tipo: 'evento deportivo' });
+    await crearEvento({ titulo: 'Campeonato de bodyboard', tipo: 'evento deportivo', lugarReferencia: playa._id });
+    await Evento.collection.insertOne({
+      titulo: 'Concierto en Las Américas'.normalize('NFD'),
+      fechaInicio: future(12),
+      fechaFin: future(12),
+      estado: 'aprobado'
+    });
+    await crearEvento({ titulo: 'Otra cosa' });
+
+    const res = await request(app).get('/api/eventos').query({ texto: 'americas' });
+
+    expect(res.status).toBe(200);
+    expect(res.body.map((e: { titulo: string }) => e.titulo.normalize('NFC')).sort()).toEqual([
+      'Campeonato de bodyboard',
+      'Concierto en Las Américas',
+      'Spring Surfest Las Américas Pro 2026'
+    ]);
+  });
+
+  it('resuelve lugarReferencia guardado como string y tolera referencias rotas', async () => {
+    const lugar = await Lugar.create({ nombre: 'Plaza del Adelantado', descripcion: 'x', etiquetaVisual: 'turquesa' });
+    await Evento.collection.insertOne({
+      titulo: 'Referencia string',
+      tipo: 'evento local',
+      fechaInicio: future(10),
+      fechaFin: future(10),
+      estado: 'aprobado',
+      lugarReferencia: String(lugar._id)
+    });
+    await Evento.collection.insertOne({
+      titulo: 'Referencia rota',
+      fechaInicio: future(11),
+      fechaFin: future(11),
+      estado: 'aprobado',
+      lugarReferencia: 'no-es-un-id'
+    });
+
+    const res = await request(app).get('/api/eventos');
+
+    expect(res.status).toBe(200);
+    expect(res.body.find((e: { titulo: string }) => e.titulo === 'Referencia string').lugarReferencia)
+      .toMatchObject({ nombre: 'Plaza del Adelantado' });
+    expect(res.body.find((e: { titulo: string }) => e.titulo === 'Referencia rota').lugarReferencia).toBeNull();
+  });
+
+  it('periodo=proximos incluye los eventos en curso y excluye los terminados', async () => {
+    await crearEvento({ titulo: 'Terminado', fechaInicio: relativo(-5), fechaFin: relativo(-4) });
+    await crearEvento({ titulo: 'En curso', fechaInicio: relativo(-1), fechaFin: relativo(1) });
+
+    const res = await request(app).get('/api/eventos').query({ periodo: 'proximos' });
+
+    expect(res.body.map((e: { titulo: string }) => e.titulo)).toEqual(['En curso']);
+  });
+
+  it('recomienda por el tipo del evento aunque no tenga lugar y excluye los pasados', async () => {
+    await crearEvento({ titulo: 'Teatro sin lugar', fechaInicio: relativo(2), fechaFin: relativo(2) });
+    await crearEvento({ titulo: 'Partido', tipo: 'evento deportivo', fechaInicio: relativo(1), fechaFin: relativo(1) });
+    await crearEvento({ titulo: 'Teatro pasado', fechaInicio: relativo(-3), fechaFin: relativo(-2) });
+
+    const res = await request(app).get('/api/eventos/recomendados').set(auth(token));
+
+    expect(res.status).toBe(200);
+    expect(res.body.map((e: { titulo: string }) => e.titulo)).toEqual(['Teatro sin lugar', 'Partido']);
+    expect(res.body[0]).toMatchObject({ afinidad: 88, coincidencias: 1, lugarReferencia: null });
+    expect(res.body[0]).not.toHaveProperty('lugarInfo');
+  });
+
+  it('en similares prioriza la misma zona frente a eventos sin relación', async () => {
+    const [teatro, plaza, playa] = await Lugar.create([
+      { nombre: 'Teatro Leal', descripcion: 'x', etiquetaVisual: 'rojo', zona: 'Norte' },
+      { nombre: 'Plaza de la Catedral', descripcion: 'x', etiquetaVisual: 'rojo', zona: 'Norte' },
+      { nombre: 'Playa del Duque', descripcion: 'x', etiquetaVisual: 'rojo', zona: 'Sur' }
+    ]);
+    const actual = await crearEvento({ titulo: 'Base', tipo: 'gastronomía', lugarReferencia: teatro!._id, fechaInicio: future(1), fechaFin: future(1) });
+    await crearEvento({ titulo: 'Sur', tipo: 'evento deportivo', lugarReferencia: playa!._id, fechaInicio: future(25), fechaFin: future(25) });
+    await crearEvento({ titulo: 'Norte', tipo: 'evento deportivo', lugarReferencia: plaza!._id, fechaInicio: future(25), fechaFin: future(25) });
+
+    const res = await request(app).get(`/api/eventos/${actual.id}/similares`);
+
+    expect(res.status).toBe(200);
+    expect(res.body.map((e: { titulo: string }) => e.titulo)).toEqual(['Norte', 'Sur']);
+    expect(res.body[0]).toMatchObject({ lugarReferencia: { nombre: 'Plaza de la Catedral' } });
+    expect(res.body[0].relevancia).toBeGreaterThan(res.body[1].relevancia);
+  });
+});

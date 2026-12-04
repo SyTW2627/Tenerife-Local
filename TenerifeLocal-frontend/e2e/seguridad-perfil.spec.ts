@@ -22,7 +22,7 @@ async function iniciarSesion(page: Page) {
 test('redirige a iniciar sesión al acceder a una ruta protegida', async ({ page }) => {
   await page.goto('/rutas/nueva')
   await expect(page).toHaveURL(/\/login$/)
-  await expect(page.getByRole('heading', { name: 'Iniciar sesión' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Inicia sesión' })).toBeVisible()
 })
 
 test('impide entrar en moderación siendo un usuario normal', async ({ page }) => {
@@ -41,7 +41,7 @@ test('cierra sesión y limpia los datos de la sesión', async ({ page }) => {
   await expect
     .poll(() => page.evaluate(() => [sessionStorage.getItem('token'), sessionStorage.getItem('usuario')]))
     .toEqual([null, null])
-  await expect(page.getByRole('link', { name: 'Iniciar sesión' })).toBeVisible()
+  await expect(page.locator('.profile-empty').getByRole('link', { name: 'Iniciar sesión' })).toBeVisible()
 })
 
 test('muestra reseñas y propuestas en las pestañas del historial', async ({ page }) => {
