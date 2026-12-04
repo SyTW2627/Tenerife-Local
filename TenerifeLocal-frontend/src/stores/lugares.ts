@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import api from '@/api'
+import type { ZonaTenerife, Presupuesto, AccesibilidadLugar } from '@/constants/taxonomia'
 
 export interface Lugar {
   _id: string
@@ -19,6 +20,9 @@ export interface Lugar {
   /** Calculados por el backend en GET /lugares */
   cantidadResenas?: number
   promedioValoracion?: number
+  zona?: ZonaTenerife
+  presupuesto?: Presupuesto
+  accesibilidad?: AccesibilidadLugar
 }
 
 function esLugar(value: unknown): value is Lugar {

@@ -34,6 +34,24 @@ const MAPA_COMPANIA_LEGACY: Record<string, Compania> = {
   'En familia': 'familia',
 }
 
+export const OPCIONES_PRESUPUESTO = ['bajo', 'medio', 'alto'] as const
+export type Presupuesto = (typeof OPCIONES_PRESUPUESTO)[number]
+
+export const ETIQUETAS_PRESUPUESTO: Record<Presupuesto, string> = {
+  bajo: 'Económico / Gratuito',
+  medio: 'Medio',
+  alto: 'Alto',
+}
+
+export const OPCIONES_ACCESIBILIDAD = ['alta', 'media', 'baja'] as const
+export type AccesibilidadLugar = (typeof OPCIONES_ACCESIBILIDAD)[number]
+
+export const ETIQUETAS_ACCESIBILIDAD: Record<AccesibilidadLugar, string> = {
+  alta: 'Alta (apto movilidad reducida)',
+  media: 'Media (accesibilidad estándar)',
+  baja: 'Baja (terreno exigente / senderos)',
+}
+
 export function esCategoriaValida(valor: unknown): valor is CategoriaTaxonomia {
   return typeof valor === 'string' && SET_CATEGORIAS.has(valor)
 }

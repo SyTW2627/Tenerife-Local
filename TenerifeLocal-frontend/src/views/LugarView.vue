@@ -6,6 +6,7 @@ import SkeletonLoader from '@/components/SkeletonLoader.vue'
 import { useLugaresStore } from '@/stores/lugares'
 import { useResenasStore } from '@/stores/resenas'
 import api from '@/api'
+import { ETIQUETAS_ACCESIBILIDAD, ETIQUETAS_PRESUPUESTO } from '@/constants/taxonomia'
 
 interface LugarSimilar {
   _id: string
@@ -253,6 +254,22 @@ const urlSitioWeb = computed(() => {
             </div>
           </div>
 
+          <div v-if="lugar.presupuesto" class="info-item">
+            <span class="info-icon" aria-hidden="true">€</span>
+            <div>
+              <h3>Presupuesto</h3>
+              <p>{{ ETIQUETAS_PRESUPUESTO[lugar.presupuesto] }}</p>
+            </div>
+          </div>
+
+          <div v-if="lugar.accesibilidad" class="info-item">
+            <span class="info-icon" aria-hidden="true">♿</span>
+            <div>
+              <h3>Accesibilidad</h3>
+              <p>{{ ETIQUETAS_ACCESIBILIDAD[lugar.accesibilidad] }}</p>
+            </div>
+          </div>
+
           <div v-if="urlSitioWeb" class="info-item">
             <span class="info-icon" aria-hidden="true">↗</span>
             <div>
@@ -267,6 +284,8 @@ const urlSitioWeb = computed(() => {
               !lugar.datosLogisticos?.horarioApertura &&
               !lugar.datosLogisticos?.horarioCierre &&
               !lugar.datosLogisticos?.tiempoEstimadoVisita &&
+              !lugar.presupuesto &&
+              !lugar.accesibilidad &&
               !urlSitioWeb
             "
             class="info-empty"

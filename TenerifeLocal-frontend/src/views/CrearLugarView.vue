@@ -3,7 +3,10 @@ import { ref } from 'vue'
 import { isAxiosError } from 'axios'
 import { RouterLink } from 'vue-router'
 import api from '@/api'
-import { CATEGORIAS_TAXONOMIA, type CategoriaTaxonomia, ZONAS_TENERIFE, type ZonaTenerife } from '@/constants/taxonomia'
+import { CATEGORIAS_TAXONOMIA, type CategoriaTaxonomia, 
+  ZONAS_TENERIFE, type ZonaTenerife, OPCIONES_PRESUPUESTO, 
+  ETIQUETAS_PRESUPUESTO, OPCIONES_ACCESIBILIDAD, ETIQUETAS_ACCESIBILIDAD, 
+  type Presupuesto, type AccesibilidadLugar } from '@/constants/taxonomia'
 
 const categoriasDisponibles = CATEGORIAS_TAXONOMIA
 
@@ -16,6 +19,8 @@ const horarioApertura = ref('')
 const horarioCierre = ref('')
 const tiempoEstimadoVisita = ref<number | null>(null)
 const zona = ref<ZonaTenerife | ''>('')
+const presupuesto = ref<Presupuesto | ''>('')
+const accesibilidad = ref<AccesibilidadLugar | ''>('')
 
 const enviando = ref(false)
 const mensajeExito = ref('')
@@ -34,6 +39,8 @@ async function enviarLugar() {
       categorias: categorias.value,
       direccion: direccion.value.trim() || undefined,
       zona: zona.value || undefined,
+      presupuesto: presupuesto.value || undefined,
+      accesibilidad: accesibilidad.value || undefined,
     }
 
     if (horarioApertura.value || horarioCierre.value || tiempoEstimadoVisita.value) {
@@ -56,6 +63,8 @@ async function enviarLugar() {
     horarioCierre.value = ''
     tiempoEstimadoVisita.value = null
     zona.value = ''
+    presupuesto.value = ''
+    accesibilidad.value = ''
   } catch (error) {
     mensajeError.value = isAxiosError<{ message?: string }>(error)
       ? (error.response?.data?.message ?? 'No se pudo enviar el lugar.')
@@ -134,6 +143,27 @@ async function enviarLugar() {
           <input id="direccion" v-model="direccion" type="text" placeholder="Ej: Taganana, Santa Cruz" />
         </div>
 
+        <div class="row-2">
+          <div class="field">
+            <label for="presupuesto">Presupuesto orientativo</label>
+            <select id="presupuesto" v-model="presupuesto">
+              <option value="">Sin especificar</option>
+              <option v-for="p in OPCIONES_PRESUPUESTO" :key="p" :value="p">
+                {{ ETIQUETAS_PRESUPUESTO[p] }}
+              </option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="accesibilidad">Accesibilidad</label>
+            <select id="accesibilidad" v-model="accesibilidad">
+              <option value="">Sin especificar</option>
+              <option v-for="a in OPCIONES_ACCESIBILIDAD" :key="a" :value="a">
+                {{ ETIQUETAS_ACCESIBILIDAD[a] }}
+              </option>
+            </select>
+          </div>
+        </div>
+
         <div class="row-3">
           <div class="field">
             <label for="apertura">Apertura</label>
@@ -179,6 +209,7 @@ input[type="text"], input[type="time"], input[type="number"], select, textarea {
   display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.45rem 0.8rem;
   border: 1px solid var(--color-border); border-radius: 8px; background: #f8faf9; cursor: pointer; font-size: 0.88rem;
 }
+.row-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1rem; }
 .row-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; }
 .actions { display: flex; justify-content: flex-end; gap: 0.8rem; margin-top: 0.5rem; }
 .btn-primary { background: var(--color-primary); color: #fff; border: 0; padding: 0.75rem 1.4rem; border-radius: 9px; font-weight: 700; cursor: pointer; }
@@ -188,5 +219,5 @@ input[type="text"], input[type="time"], input[type="number"], select, textarea {
 .alert-success { background: var(--color-success-bg); color: var(--color-success); border: 1px solid var(--color-success-border); }
 .alert-error { background: var(--color-error-bg); color: var(--color-error); border: 1px solid var(--color-error-border); }
 .link-volver { display: inline-block; margin-top: 0.75rem; color: var(--color-primary); font-weight: 700; }
-@media (max-width: 600px) { .row-3 { grid-template-columns: 1fr; } }
+@media (max-width: 600px) { .row-2, .row-3 { grid-template-columns: 1fr; } }
 </style>
