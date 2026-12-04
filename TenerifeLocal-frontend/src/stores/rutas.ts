@@ -40,6 +40,42 @@ export interface DatosGenerarRuta {
   titulo?: string
 }
 
+/**
+ * El backend aún no permite actualizar rutas (ver docs/contrato-edicion-rutas.md). Mientras
+ * tanto, las ediciones se guardan en localStorage y se aplican al cargar la ruta.
+ */
+const PREFIJO_EDICION = 'tenerifelocal:rutas-editadas:v1:'
+
+interface EdicionLocal {
+  dias: DiaRuta[]
+  editadaEn: string
+}
+
+function leerEdicionLocal(id: string): EdicionLocal | null {
+  try {
+    const crudo = localStorage.getItem(PREFIJO_EDICION + id)
+    if (!crudo) return null
+    const datos = JSON.parse(crudo) as Partial<EdicionLocal>
+    return Array.isArray(datos.dias) && typeof datos.editadaEn === 'string'
+      ? (datos as EdicionLocal)
+      : null
+  } catch {
+    return null
+  }
+}
+
+function aplicarEdicionLocal(ruta: Ruta): Ruta {
+  const edicion = leerEdicionLocal(ruta._id)
+  return edicion ? { ...ruta, dias: edicion.dias } : ruta
+}
+
+/** El endpoint no existe (404/405/501): se recuerda para no repetir la petición */
+let endpointEdicionDisponible = true
+
+function endpointNoDisponible(error: unknown) {
+  return axios.isAxiosError(error) && [404, 405, 501].includes(error.response?.status ?? 0)
+}
+
 function mensajeError(error: unknown, fallback: string) {
   if (axios.isAxiosError<{ message?: string }>(error)) {
     return error.response?.data?.message ?? error.message
@@ -52,13 +88,16 @@ export const useRutasStore = defineStore('rutas', () => {
   const rutaActual = ref<Ruta | null>(null)
   const cargando = ref(false)
   const error = ref<string | null>(null)
+  const guardando = ref(false)
+  /** La ruta actual tiene cambios guardados solo en este navegador */
+  const edicionLocal = ref(false)
 
   async function obtenerRutas() {
     cargando.value = true
     error.value = null
     try {
       const respuesta = await api.get<Ruta[]>('/rutas')
-      rutas.value = respuesta.data
+      rutas.value = respuesta.data.map(aplicarEdicionLocal)
     } catch (e) {
       error.value = mensajeError(e, 'No se pudieron cargar tus rutas.')
     } finally {
@@ -70,9 +109,11 @@ export const useRutasStore = defineStore('rutas', () => {
     cargando.value = true
     error.value = null
     rutaActual.value = null
+    edicionLocal.value = false
     try {
       const respuesta = await api.get<Ruta>(`/rutas/${encodeURIComponent(id)}`)
-      rutaActual.value = respuesta.data
+      rutaActual.value = aplicarEdicionLocal(respuesta.data)
+      edicionLocal.value = leerEdicionLocal(id) !== null
     } catch (e) {
       error.value = mensajeError(e, 'No se pudo cargar la ruta.')
     } finally {
@@ -104,6 +145,11 @@ export const useRutasStore = defineStore('rutas', () => {
     error.value = null
     try {
       await api.delete(`/rutas/${encodeURIComponent(id)}`)
+      try {
+        localStorage.removeItem(PREFIJO_EDICION + id)
+      } catch {
+        // Sin almacenamiento local no hay nada que limpiar
+      }
       rutas.value = rutas.value.filter((ruta) => ruta._id !== id)
       if (rutaActual.value?._id === id) rutaActual.value = null
     } catch (e) {
@@ -114,14 +160,81 @@ export const useRutasStore = defineStore('rutas', () => {
     }
   }
 
+  /**
+   * Guarda el itinerario editado de la ruta actual. Intenta `PATCH /rutas/:id` y, si el
+   * backend todavía no lo ofrece, lo guarda en este navegador. Lanza un error si no se
+   * puede guardar de ninguna forma; en ese caso la ruta actual no cambia.
+   */
+  async function guardarItinerario(id: string, dias: DiaRuta[]) {
+    guardando.value = true
+    try {
+      let guardada: Ruta | null = null
+      if (endpointEdicionDisponible) {
+        try {
+          const respuesta = await api.patch<Ruta>(`/rutas/${encodeURIComponent(id)}`, { dias })
+          guardada = respuesta.data
+        } catch (e) {
+          if (!endpointNoDisponible(e)) throw new Error(mensajeError(e, 'No se pudo guardar.'))
+          endpointEdicionDisponible = false
+        }
+      }
+
+      if (guardada) {
+        try {
+          localStorage.removeItem(PREFIJO_EDICION + id)
+        } catch {
+          // Sin almacenamiento local no hay copia que limpiar
+        }
+        edicionLocal.value = false
+      } else {
+        try {
+          const edicion: EdicionLocal = { dias, editadaEn: new Date().toISOString() }
+          localStorage.setItem(PREFIJO_EDICION + id, JSON.stringify(edicion))
+        } catch {
+          throw new Error('No se pudieron guardar los cambios en este navegador.')
+        }
+        edicionLocal.value = true
+      }
+
+      const actual = rutaActual.value?._id === id ? rutaActual.value : null
+      const base = guardada ?? actual ?? rutas.value.find((r) => r._id === id)
+      if (!base) return null
+      const actualizada: Ruta = { ...base, dias: guardada?.dias ?? dias }
+      if (actual) rutaActual.value = actualizada
+      rutas.value = rutas.value.map((r) => (r._id === id ? actualizada : r))
+      return actualizada
+    } finally {
+      guardando.value = false
+    }
+  }
+
+  /** Descarta los cambios locales y vuelve a cargar la ruta original */
+  async function descartarEdicionLocal(id: string) {
+    try {
+      localStorage.removeItem(PREFIJO_EDICION + id)
+    } catch {
+      // Nada que limpiar
+    }
+    await obtenerRuta(id)
+  }
+
   return {
     rutas,
     rutaActual,
     cargando,
     error,
+    guardando,
+    edicionLocal,
+    guardarItinerario,
+    descartarEdicionLocal,
     obtenerRutas,
     obtenerRuta,
     generarRuta,
     eliminarRuta,
   }
 })
+
+/** Solo para tests: vuelve a intentar el endpoint de edición */
+export function reiniciarDeteccionEndpointEdicion() {
+  endpointEdicionDisponible = true
+}

@@ -121,6 +121,11 @@ const enlaceMapa = computed(() =>
           </a>
         </div>
       </div>
+
+      <!-- Controles de edición que aporta la vista (modo "Editar itinerario") -->
+      <div v-if="$slots.edicion" class="stop-edit">
+        <slot name="edicion" />
+      </div>
     </div>
 
     <p v-if="tramo" class="stop-gap"><span aria-hidden="true">⏱</span> {{ tramo }}</p>
@@ -128,6 +133,13 @@ const enlaceMapa = computed(() =>
 </template>
 
 <style scoped>
+.stop-edit {
+  padding: 0.6rem 0.9rem 0.75rem;
+  border-top: 1px dashed var(--color-border-strong);
+  border-radius: 0 0 var(--radius-md) var(--radius-md);
+  background: var(--color-surface-muted);
+}
+
 .stop {
   position: relative;
   display: grid;
