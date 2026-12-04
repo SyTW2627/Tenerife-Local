@@ -4,6 +4,7 @@ import { RouterLink } from 'vue-router'
 import { useUsuarioStore } from '@/stores/usuario'
 import type { PerfilViajero } from '@/stores/usuario'
 import CuestionarioGustos from '@/components/CuestionarioGustos.vue'
+import HistorialUsuario from '@/components/HistorialUsuario.vue'
 import { ETIQUETAS_COMPANIA, normalizarPerfilCliente } from '@/constants/taxonomia'
 
 const usuarioStore = useUsuarioStore()
@@ -164,7 +165,16 @@ const guardarCambios = async () => {
           >
             <div class="card-section">
               <h3 class="section-title">Tus Intereses</h3>
-              <div v-if="perfilOriginal.gustos?.length ||perfilOriginal.compania ||perfilOriginal.hijos !== undefined ||perfilOriginal.presupuesto ||perfilOriginal.nivelMovilidad" class="tags-container">
+              <div
+                v-if="
+                  perfilOriginal.gustos?.length ||
+                  perfilOriginal.compania ||
+                  perfilOriginal.hijos !== undefined ||
+                  perfilOriginal.presupuesto ||
+                  perfilOriginal.nivelMovilidad
+                "
+                class="tags-container"
+              >
                 <span v-for="gusto in perfilOriginal.gustos" :key="gusto" class="gusto-tag">
                   {{ gusto }}
                 </span>
@@ -232,6 +242,8 @@ const guardarCambios = async () => {
           </p>
         </div>
       </section>
+
+      <HistorialUsuario />
     </template>
 
     <div v-else class="profile-empty">

@@ -1,4 +1,4 @@
-import { flushPromises, mount } from '@vue/test-utils'
+import { config, flushPromises, mount } from '@vue/test-utils'
 import { createPinia } from 'pinia'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import api from '@/api'
@@ -10,6 +10,10 @@ vi.mock('@/api', () => ({
     put: vi.fn<(...args: unknown[]) => Promise<unknown>>(),
   },
 }))
+
+// El historial (reseñas y propuestas) tiene sus propios tests en HistorialUsuario.spec.ts;
+// aquí se sustituye por un stub para no depender de la API ni del router.
+config.global.stubs = { ...config.global.stubs, HistorialUsuario: true }
 
 describe('UserProfile', () => {
   beforeEach(() => {
@@ -59,7 +63,11 @@ describe('UserProfile', () => {
       email: 'ana@example.com',
       rol: 'user',
       perfilViajero: {
-        gustos: ['Playa', 'En familia', 'Con Hijos'] as unknown as UsuarioAutenticado['perfilViajero'] extends infer P
+        gustos: [
+          'Playa',
+          'En familia',
+          'Con Hijos',
+        ] as unknown as UsuarioAutenticado['perfilViajero'] extends infer P
           ? P extends { gustos: infer G }
             ? G
             : never

@@ -4,7 +4,7 @@ withDefaults(
   defineProps<{
     /** Texto accesible que anuncia la carga a lectores de pantalla */
     label: string
-    variant?: 'cards' | 'carousel' | 'detail' | 'timeline'
+    variant?: 'cards' | 'carousel' | 'detail' | 'timeline' | 'list'
     count?: number
   }>(),
   { variant: 'cards', count: 3 },
@@ -58,6 +58,17 @@ withDefaults(
           <span class="skeleton sk-line sk-w-70" />
           <span class="skeleton sk-line sk-w-60" />
         </div>
+      </div>
+    </div>
+
+    <div v-else-if="variant === 'list'" class="sk-list" aria-hidden="true">
+      <div v-for="n in count" :key="n" class="sk-card sk-list-item">
+        <div class="sk-row">
+          <span class="skeleton sk-pill" />
+          <span class="skeleton sk-line sk-w-20 sk-h-xs" />
+        </div>
+        <span class="skeleton sk-line sk-w-50 sk-h-lg" />
+        <span class="skeleton sk-line sk-w-85" />
       </div>
     </div>
 
@@ -220,6 +231,15 @@ withDefaults(
   height: 1.1rem;
   margin-top: 1.4rem;
   border-radius: 50%;
+}
+
+.sk-list {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.sk-list-item {
+  padding: 1.1rem 1.25rem;
 }
 
 @media (max-width: 720px) {
