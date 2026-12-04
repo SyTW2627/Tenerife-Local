@@ -40,9 +40,9 @@ jobs:
           sed 's#^SF:#SF:TenerifeLocal-frontend/#' TenerifeLocal-frontend/coverage/lcov.info > .sonar/frontend.lcov
           sed 's#^SF:#SF:TenerifeLocal-backend/#' TenerifeLocal-backend/coverage/lcov.info > .sonar/backend.lcov
           cat .sonar/frontend.lcov .sonar/backend.lcov > .sonar/combined.lcov
-          
+
       - name: Analyze project
-        uses: SonarSource/sonarqube-scan-action@v5
+        uses: SonarSource/sonarqube-scan-action@v6
         with:
           projectBaseDir: .
         env:
