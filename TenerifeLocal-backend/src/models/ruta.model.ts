@@ -1,4 +1,5 @@
 import mongoose, { Schema, Document } from 'mongoose';
+import { ZONAS_TENERIFE, type ZonaTenerife } from '../constants/taxonomia';
 
 export type TipoActividad = 'lugar' | 'evento' | 'comida';
 
@@ -17,6 +18,7 @@ export interface IDiaRuta {
   diaNumero: number;
   fecha: Date;
   actividades: IActividad[];
+  zona?: ZonaTenerife;
 }
 
 export interface IRuta extends Document {
@@ -42,6 +44,7 @@ const actividadSchema = new Schema({
 const diaSchema = new Schema({
   diaNumero: { type: Number, required: true },
   fecha: { type: Date, required: true },
+  zona: { type: String, enum: ZONAS_TENERIFE },
   actividades: { type: [actividadSchema], default: [] }
 }, { _id: false });
 

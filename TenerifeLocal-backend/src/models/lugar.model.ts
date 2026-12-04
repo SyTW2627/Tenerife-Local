@@ -1,5 +1,5 @@
 import mongoose, { Schema, Document } from 'mongoose';
-import { CATEGORIAS_TAXONOMIA, type CategoriaTaxonomia } from '../constants/taxonomia';
+import { CATEGORIAS_TAXONOMIA, type CategoriaTaxonomia, ZONAS_TENERIFE, type ZonaTenerife } from '../constants/taxonomia';
 
 export type EstadoLugar = 'pendiente' | 'aprobado' | 'rechazado';
 
@@ -11,6 +11,7 @@ export interface ILugar extends Document {
   direccion?: string;
   imagenes?: string[];
   sitioWeb?: string;
+  zona?: ZonaTenerife;
   datosLogisticos?: {
     horarioApertura?: string;
     horarioCierre?: string;
@@ -36,6 +37,7 @@ const lugarSchema = new Schema({
     horarioCierre: { type: String },
     tiempoEstimadoVisita: { type: Number }
   },
+  zona: { type: String, enum: ZONAS_TENERIFE, index: true },
   estado: {
     type: String,
     enum: ['pendiente', 'aprobado', 'rechazado'],

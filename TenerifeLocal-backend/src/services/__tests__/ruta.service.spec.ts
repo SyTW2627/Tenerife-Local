@@ -14,6 +14,8 @@ import {
   resolverGustos,
   duracionVisita,
   MAX_DIAS_RUTA,
+  tiempoDesplazamiento,
+  esRestaurante,
   type LugarCandidato,
   type EventoCandidato,
   type PerfilRuta,
@@ -351,5 +353,125 @@ describe('ruta.service - generarItinerario', () => {
   it('funciona sin lugares ni eventos (solo la comida sugerida)', () => {
     const plan = generarItinerario({ dias, lugares: [], eventos: [], perfil: perfil() });
     expect(plan.every(d => d.actividades.length === 1 && d.actividades[0]!.tipo === 'comida')).toBe(true);
+  });
+});
+
+describe('ruta.service - agrupación por zonas y respeto de horarios (SCRUM-118)', () => {
+  it('asigna 1 zona principal por día y rota zonas entre días consecutivos', () => {
+    const lugares: LugarCandidato[] = [
+      lugar({ nombre: 'Anaga 1', zona: 'Anaga', categorias: ['Montaña'] }),
+      lugar({ nombre: 'Anaga 2', zona: 'Anaga', categorias: ['Montaña'] }),
+      lugar({ nombre: 'Anaga 3', zona: 'Anaga', categorias: ['Cultura'] }),
+      lugar({ nombre: 'Tasca Anaga', zona: 'Anaga', categorias: ['Gastronomía'] }),
+      lugar({ nombre: 'Sur 1', zona: 'Sur', categorias: ['Playa'] }),
+      lugar({ nombre: 'Sur 2', zona: 'Sur', categorias: ['Playa'] }),
+      lugar({ nombre: 'Sur 3', zona: 'Sur', categorias: ['Relax'] }),
+      lugar({ nombre: 'Restaurante Sur', zona: 'Sur', categorias: ['Gastronomía'] })
+    ];
+
+    const plan = generarItinerario({
+      dias: ['2026-12-07', '2026-12-08'],
+      lugares,
+      eventos: [],
+      perfil: perfil(['Montaña', 'Playa'])
+    });
+
+    expect(plan[0]!.zona).toBeDefined();
+    expect(plan[1]!.zona).toBeDefined();
+    expect(plan[0]!.zona).not.toBe(plan[1]!.zona);
+
+    const mapaZonas = new Map(lugares.map(l => [l.id, l.zona]));
+    for (const dia of plan) {
+      const zonasParadas = dia.actividades
+        .map(a => (a.referenciaId ? mapaZonas.get(a.referenciaId) : undefined))
+        .filter(Boolean);
+      expect(new Set(zonasParadas)).toEqual(new Set([dia.zona]));
+    }
+  });
+
+  it('ancla la zona del día a la del evento y no lo coloca a las 08:00 si es de día completo', () => {
+    const eventoAnaga = evento({
+      titulo: 'Radar Keroxen',
+      tipo: 'actividad cultural',
+      fechaInicio: new Date('2026-12-08T00:00:00Z'),
+      fechaFin: new Date('2026-12-08T23:59:59Z'),
+      lugar: {
+        nombre: 'Teatro Leal (La Laguna)',
+        zona: 'Anaga',
+        categorias: ['Cultura'],
+        datosLogisticos: { horarioApertura: '11:00', horarioCierre: '22:30' }
+      }
+    });
+
+    const lugares = [
+      lugar({ nombre: 'P.N. del Teide', zona: 'Teide', categorias: ['Montaña'], promedioValoracion: 5 }),
+      lugar({ nombre: 'Casco de La Laguna', zona: 'Anaga', categorias: ['Cultura'] }),
+      lugar({ nombre: 'Parque Rural de Anaga', zona: 'Anaga', categorias: ['Montaña'] }),
+      lugar({ nombre: 'Tasca El Obispado', zona: 'Anaga', categorias: ['Gastronomía'] })
+    ];
+
+    const [dia] = generarItinerario({
+      dias: ['2026-12-08'],
+      lugares,
+      eventos: [eventoAnaga],
+      perfil: perfil(['Montaña'])
+    });
+
+    expect(dia!.zona).toBe('Anaga');
+    const actEvento = dia!.actividades.find(a => a.tipo === 'evento')!;
+    expect(aMin(actEvento.horaInicio)).toBeGreaterThanOrEqual(11 * 60);
+    expect(aMin(actEvento.horaFin)).toBeLessThanOrEqual(22 * 60 + 30);
+    // No salta al Teide el día del evento en La Laguna
+    expect(dia!.actividades.some(a => a.titulo === 'P.N. del Teide')).toBe(false);
+  });
+
+  it('aplica márgenes realistas entre zonas distintas cuando completa desde una zona vecina', () => {
+    expect(tiempoDesplazamiento('Anaga', 'Anaga')).toBe(30);
+    expect(tiempoDesplazamiento('Anaga', 'Teide')).toBe(75);
+    expect(tiempoDesplazamiento('Teide', 'Sur')).toBe(60);
+
+    const teide = lugar({
+      nombre: 'P.N. del Teide',
+      zona: 'Teide',
+      categorias: ['Montaña'],
+      datosLogisticos: { horarioApertura: '08:00', horarioCierre: '19:00', tiempoEstimadoVisita: 180 }
+    });
+    const norte = lugar({
+      nombre: 'La Orotava',
+      zona: 'Norte',
+      categorias: ['Cultura'],
+      datosLogisticos: { horarioApertura: '09:00', horarioCierre: '20:30', tiempoEstimadoVisita: 90 }
+    });
+
+    const [dia] = generarItinerario({
+      dias: ['2026-12-07'],
+      lugares: [teide, norte],
+      eventos: [],
+      perfil: perfil(['Montaña'])
+    });
+
+    expect(dia!.zona).toBe('Teide');
+    const actTeide = dia!.actividades.find(a => a.referenciaId === teide.id)!;
+    const actNorte = dia!.actividades.find(a => a.referenciaId === norte.id)!;
+    // Entre cualquier parada en Teide (incluida comida en zona Teide) y Norte hay >= 60 min
+    const comida = dia!.actividades.find(a => a.tipo === 'comida')!;
+    expect(aMin(actNorte.horaInicio) - aMin(comida.horaFin)).toBeGreaterThanOrEqual(60);
+    expect(aMin(actTeide.horaFin)).toBeLessThanOrEqual(19 * 60);
+  });
+
+  it('no trata un casco histórico con categoría Gastronomía secundaria como restaurante', () => {
+    const arona = lugar({
+      nombre: 'Casco Histórico de Arona',
+      zona: 'Sur',
+      categorias: ['Cultura', 'Monumentos y Naturaleza', 'Gastronomía']
+    });
+    const elCine = lugar({
+      nombre: 'Restaurante El Cine',
+      zona: 'Sur',
+      categorias: ['Gastronomía', 'Playa']
+    });
+
+    expect(esRestaurante(arona)).toBe(false);
+    expect(esRestaurante(elCine)).toBe(true);
   });
 });
