@@ -3,7 +3,11 @@ import mongoose from 'mongoose';
 import { Evento } from '../models/evento.model';
 import { Usuario } from '../models/usuario.model';
 import { verificarToken, soloAdmin, type AuthRequest } from '../middlewares/auth.middleware';
-import { filtrarCategoriasValidas } from '../constants/taxonomia';
+import {
+    normalizarPerfilLectura,
+    exprFactorPresupuesto,
+    exprFactorAccesibilidad
+} from '../constants/taxonomia';
 
 export const eventoRouter = Router();
 
@@ -118,11 +122,12 @@ eventoRouter.get('/pendientes', verificarToken, soloAdmin, async (_req: AuthRequ
     }
 });
 
-// GET /api/eventos/recomendados - Protegido: Top 4 próximos eventos según gustos (vía lugar) + valoración
+// GET /api/eventos/recomendados - Protegido: Top 4 próximos eventos según gustos, presupuesto, movilidad y valoración
 eventoRouter.get('/recomendados', verificarToken, async (req: AuthRequest, res) => {
     try {
         const usuario = await Usuario.findById(req.usuario?.id);
-        const gustosUsuario = filtrarCategoriasValidas(usuario?.perfilViajero?.gustos);
+        const perfil = normalizarPerfilLectura(usuario?.perfilViajero);
+        const gustosUsuario = perfil.gustos;
 
         const pipeline: any[] = [
             {
@@ -172,14 +177,21 @@ eventoRouter.get('/recomendados', verificarToken, async (req: AuthRequest, res) 
             {
                 $addFields: {
                     // 70% afinidad por categorías del lugar asociado + 30% valoración media
-                    score: gustosUsuario.length > 0
+                    scoreBase: gustosUsuario.length > 0
                         ? {
                             $add: [
                                 { $multiply: [{ $divide: ['$coincidencias', gustosUsuario.length] }, 0.7] },
                                 { $multiply: [{ $divide: ['$promedioValoracion', 5] }, 0.3] }
                             ]
                         }
-                        : { $divide: ['$promedioValoracion', 5] }
+                        : { $divide: ['$promedioValoracion', 5] },
+                    factorPresupuesto: exprFactorPresupuesto('$lugarInfo.presupuesto', perfil.presupuesto),
+                    factorAccesibilidad: exprFactorAccesibilidad('$lugarInfo.accesibilidad', perfil.nivelMovilidad)
+                }
+            },
+            {
+                $addFields: {
+                    score: { $multiply: ['$scoreBase', '$factorPresupuesto', '$factorAccesibilidad'] }
                 }
             },
             {
@@ -194,7 +206,17 @@ eventoRouter.get('/recomendados', verificarToken, async (req: AuthRequest, res) 
                     }
                 }
             },
-            { $project: { lugar_data: 0, lugarInfo: 0, resenas_data: 0, score: 0 } },
+            {
+                $project: {
+                    lugar_data: 0,
+                    lugarInfo: 0,
+                    resenas_data: 0,
+                    scoreBase: 0,
+                    factorPresupuesto: 0,
+                    factorAccesibilidad: 0,
+                    score: 0
+                }
+            },
             { $sort: { afinidad: -1, promedioValoracion: -1, fechaInicio: 1 } },
             { $limit: 4 }
         ];

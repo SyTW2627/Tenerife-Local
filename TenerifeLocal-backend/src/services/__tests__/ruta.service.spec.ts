@@ -475,3 +475,54 @@ describe('ruta.service - agrupación por zonas y respeto de horarios (SCRUM-118)
     expect(esRestaurante(elCine)).toBe(true);
   });
 });
+
+describe('ruta.service - presupuesto y accesibilidad (SCRUM-120)', () => {
+  it('penaliza lugares que superan el presupuesto del viajero', () => {
+    const economico = lugar({
+      nombre: 'Guachinche',
+      categorias: ['Gastronomía'],
+      presupuesto: 'bajo',
+      promedioValoracion: 4
+    });
+    const caro = lugar({
+      nombre: 'Bodega Premium',
+      categorias: ['Gastronomía'],
+      presupuesto: 'alto',
+      promedioValoracion: 5
+    });
+
+    const ordenBajo = ordenarLugares([caro, economico], perfil(['Gastronomía'], { presupuesto: 'bajo' }));
+    const ordenAlto = ordenarLugares([caro, economico], perfil(['Gastronomía'], { presupuesto: 'alto' }));
+
+    expect(ordenBajo[0]!.id).toBe(economico.id);
+    expect(ordenAlto[0]!.id).toBe(caro.id);
+  });
+
+  it('excluye lugares con accesibilidad baja del itinerario cuando el usuario tiene movilidad reducida', () => {
+    const barranco = lugar({
+      nombre: 'Barranco del Infierno',
+      zona: 'Sur',
+      categorias: ['Montaña'],
+      accesibilidad: 'baja',
+      promedioValoracion: 5
+    });
+    const paseo = lugar({
+      nombre: 'Paseo de Los Cristianos',
+      zona: 'Sur',
+      categorias: ['Playa'],
+      accesibilidad: 'alta',
+      promedioValoracion: 4
+    });
+
+    const [dia] = generarItinerario({
+      dias: ['2026-12-07'],
+      lugares: [barranco, paseo],
+      eventos: [],
+      perfil: perfil(['Montaña'], { nivelMovilidad: 'reducida' })
+    });
+
+    const titulos = dia!.actividades.map(a => a.titulo);
+    expect(titulos).toContain('Paseo de Los Cristianos');
+    expect(titulos).not.toContain('Barranco del Infierno');
+  });
+});

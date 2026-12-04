@@ -4,13 +4,16 @@ import { Usuario } from '../models/usuario.model';
 import type { TipoActividad } from '../models/ruta.model';
 import {
   normalizarPerfilLectura,
+  factorPresupuesto,
+  factorAccesibilidad,
+  type AccesibilidadLugar,
   type Compania,
   type NivelMovilidad,
   type Presupuesto,
   type ZonaTenerife
 } from '../constants/taxonomia';
 
-export type { Compania, NivelMovilidad, Presupuesto, ZonaTenerife };
+export type { Compania, NivelMovilidad, Presupuesto, ZonaTenerife, AccesibilidadLugar, };
 
 /* =========================================================================
  * Sistema de Rutas: planificador de itinerarios multi-día.
@@ -98,6 +101,8 @@ export interface LugarCandidato {
   } | undefined;
   promedioValoracion?: number | undefined;
   cantidadResenas?: number | undefined;
+  presupuesto?: Presupuesto | undefined;
+  accesibilidad?: AccesibilidadLugar | undefined;
 }
 
 export interface EventoCandidato {
@@ -345,10 +350,16 @@ export function puntuarLugar(lugar: LugarCandidato, perfil: PerfilRuta): number 
   let score = gustosRelevantes(perfil.gustos).length > 0
     ? calcularAfinidad(lugar.categorias, perfil.gustos) * 0.7 + valoracion * 0.3
     : valoracion;
-  if (perfil.nivelMovilidad === 'reducida') {
+
+  score *= factorPresupuesto(lugar.presupuesto, perfil.presupuesto);
+
+  if (lugar.accesibilidad) {
+    score *= factorAccesibilidad(lugar.accesibilidad, perfil.nivelMovilidad);
+  } else if (perfil.nivelMovilidad === 'reducida') {
     const exigente = lugar.categorias.some(c => CATEGORIAS_EXIGENTES.includes(normalizarTexto(c)));
     if (exigente) score *= 0.3;
   }
+
   return score;
 }
 
@@ -366,6 +377,9 @@ function intercalarPorEtiqueta<T extends { lugar: LugarCandidato; score: number 
 }
 
 export function ordenarLugares(lugares: LugarCandidato[], perfil: PerfilRuta): LugarCandidato[] {
+  const coincidePresupuesto = (l: LugarCandidato) =>
+    perfil.presupuesto && l.presupuesto === perfil.presupuesto ? 1 : 0;
+
   const puntuados = lugares
     .map(lugar => ({
       lugar,
@@ -374,6 +388,7 @@ export function ordenarLugares(lugares: LugarCandidato[], perfil: PerfilRuta): L
     }))
     .sort((a, b) =>
       b.score - a.score ||
+      coincidePresupuesto(b.lugar) - coincidePresupuesto(a.lugar) ||
       (b.lugar.cantidadResenas ?? 0) - (a.lugar.cantidadResenas ?? 0) ||
       a.lugar.nombre.localeCompare(b.lugar.nombre)
     );
@@ -690,12 +705,16 @@ export interface EntradaItinerario {
  *     los tiempos reales de trayecto entre zonas (45–75 min).
  */
 export function generarItinerario({ dias, lugares, eventos, perfil }: EntradaItinerario): DiaPlan[] {
-  const restaurantes = ordenarLugares(lugares.filter(esRestaurante), perfil);
-  const visitables = ordenarLugares(lugares.filter(l => !esRestaurante(l)), perfil);
+  const aptoMovilidad = (l: LugarCandidato) =>
+    perfil.nivelMovilidad !== 'reducida' || l.accesibilidad !== 'baja';
+  
+  const restaurantes = ordenarLugares(lugares.filter(l => esRestaurante(l) && aptoMovilidad(l)), perfil);
+  const visitables = ordenarLugares(lugares.filter(l => !esRestaurante(l) && aptoMovilidad(l)), perfil);
   const lugaresUsados = new Set<string>();
   const eventosUsados = new Set<string>();
   const zonasUsadas = new Set<ZonaTenerife>();
   const maxLugares = MAX_LUGARES_POR_DIA[perfil.nivelMovilidad ?? 'estandar'] ?? 3;
+  
 
   return dias.map((dia, indice) => {
     const zonaDia = elegirZonaDia(
@@ -819,7 +838,9 @@ export async function obtenerLugaresCandidatos(): Promise<LugarCandidato[]> {
     categorias: Array.isArray(l.categorias) ? l.categorias : [],
     datosLogisticos: l.datosLogisticos,
     promedioValoracion: l.promedioValoracion,
-    cantidadResenas: l.cantidadResenas
+    cantidadResenas: l.cantidadResenas,
+    presupuesto: l.presupuesto,
+    accesibilidad: l.accesibilidad,
   }));
 }
 

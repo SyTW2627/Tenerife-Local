@@ -1,5 +1,7 @@
 import mongoose, { Schema, Document } from 'mongoose';
-import { CATEGORIAS_TAXONOMIA, type CategoriaTaxonomia, ZONAS_TENERIFE, type ZonaTenerife } from '../constants/taxonomia';
+import { CATEGORIAS_TAXONOMIA, type CategoriaTaxonomia, 
+  ZONAS_TENERIFE, type ZonaTenerife, OPCIONES_PRESUPUESTO, 
+  OPCIONES_ACCESIBILIDAD, type Presupuesto, type AccesibilidadLugar } from '../constants/taxonomia';
 
 export type EstadoLugar = 'pendiente' | 'aprobado' | 'rechazado';
 
@@ -12,6 +14,8 @@ export interface ILugar extends Document {
   imagenes?: string[];
   sitioWeb?: string;
   zona?: ZonaTenerife;
+  presupuesto?: Presupuesto;
+  accesibilidad?: AccesibilidadLugar;
   datosLogisticos?: {
     horarioApertura?: string;
     horarioCierre?: string;
@@ -38,6 +42,8 @@ const lugarSchema = new Schema({
     tiempoEstimadoVisita: { type: Number }
   },
   zona: { type: String, enum: ZONAS_TENERIFE, index: true },
+  presupuesto: { type: String, enum: OPCIONES_PRESUPUESTO, index: true },
+  accesibilidad: { type: String, enum: OPCIONES_ACCESIBILIDAD, index: true },
   estado: {
     type: String,
     enum: ['pendiente', 'aprobado', 'rechazado'],
