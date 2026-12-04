@@ -133,6 +133,13 @@ const enlaceMapa = computed(() =>
 </template>
 
 <style scoped>
+/* Parada seleccionada en el mapa de la ruta */
+.stop.en-mapa .stop-card {
+  border-color: var(--color-primary);
+  border-left-color: var(--stop-color, var(--color-primary));
+  box-shadow: 0 0 0 3px var(--color-primary-soft-hover);
+}
+
 .stop-edit {
   padding: 0.6rem 0.9rem 0.75rem;
   border-top: 1px dashed var(--color-border-strong);

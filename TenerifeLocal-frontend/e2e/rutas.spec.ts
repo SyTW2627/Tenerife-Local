@@ -74,3 +74,60 @@ test('genera una ruta y muestra su itinerario', async ({ page }) => {
     titulo: ruta.titulo,
   })
 })
+
+test('filtra las rutas y confirma la eliminación desde el detalle', async ({ page }) => {
+  await iniciarSesion(page)
+
+  const proxima = {
+    ...ruta,
+    _id: 'ruta-proxima',
+    titulo: 'Escapada al norte',
+  }
+  const pasada = {
+    ...ruta,
+    _id: 'ruta-pasada',
+    titulo: 'Aventura terminada',
+    fechaInicio: '2024-03-01T12:00:00.000Z',
+    fechaFin: '2024-03-02T12:00:00.000Z',
+  }
+
+  await page.route('**/api/rutas', async (route) => {
+    if (route.request().method() === 'GET') {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify([pasada, proxima]),
+      })
+      return
+    }
+    await route.continue()
+  })
+  await page.route('**/api/rutas/ruta-proxima', async (route) => {
+    if (route.request().method() === 'DELETE') {
+      await route.fulfill({ status: 204, body: '' })
+      return
+    }
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify(proxima),
+    })
+  })
+
+  await page.goto('/rutas')
+  await expect(page.getByRole('heading', { name: 'Escapada al norte' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Aventura terminada' })).toBeVisible()
+
+  await page.getByRole('button', { name: /^Pasadas/ }).click()
+  await expect(page.getByRole('heading', { name: 'Aventura terminada' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Escapada al norte' })).toHaveCount(0)
+
+  await page.goto('/rutas/ruta-proxima')
+  await page.getByRole('button', { name: 'Eliminar ruta' }).click()
+  const dialogo = page.getByRole('alertdialog', { name: '¿Eliminar esta ruta?' })
+  await expect(dialogo).toBeVisible()
+  await dialogo.getByRole('button', { name: 'Eliminar ruta' }).click()
+
+  await expect(page).toHaveURL(/\/rutas$/)
+  await expect(page.getByRole('heading', { name: 'Mis rutas' })).toBeVisible()
+})

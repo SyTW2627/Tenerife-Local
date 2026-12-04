@@ -8,6 +8,7 @@ declare module 'vite' {
       environment?: string
       exclude?: string[]
       root?: string
+      setupFiles?: string[]
     }
   }
 }
@@ -23,5 +24,6 @@ export default defineConfig({
     environment: 'jsdom',
     exclude: ['**/node_modules/**', '**/.git/**', 'e2e/**'],
     root: fileURLToPath(new URL('./', import.meta.url)),
+    setupFiles: ['src/__tests__/setup.ts'],
   },
 })

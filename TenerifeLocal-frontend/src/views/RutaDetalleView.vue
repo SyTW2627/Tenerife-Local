@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
+import MapaRuta from '@/components/MapaRuta.vue'
 import RutaParada from '@/components/RutaParada.vue'
 import SkeletonLoader from '@/components/SkeletonLoader.vue'
 import { TIPOS_PARADA } from '@/constants/rutas'
@@ -37,6 +38,30 @@ const paradaAQuitar = ref<{ dia: number; indice: number } | null>(null)
 const confirmandoRestaurar = ref(false)
 const horario = ref<{ dia: number; indice: number; inicio: string; fin: string } | null>(null)
 const errorHorario = ref<string | null>(null)
+
+// ---------- Mapa ----------
+const diaMapa = ref(0)
+const paradaMapa = ref<number | null>(null)
+
+/** Al pulsar una parada del itinerario se selecciona en el mapa */
+function seleccionarEnMapa(dia: number, indice: number) {
+  diaMapa.value = dia
+  paradaMapa.value = indice
+}
+
+function seleccionarDiaMapa(dia: number) {
+  diaMapa.value = dia
+  paradaMapa.value = null
+}
+
+/** Desde el mapa: lleva a la parada en la línea de tiempo y le da el foco */
+async function irAParada(dia: number, indice: number) {
+  await nextTick()
+  const parada = raiz.value?.querySelector<HTMLElement>(`[data-parada="${dia}-${indice}"]`)
+  if (!parada) return
+  parada.scrollIntoView?.({ behavior: 'smooth', block: 'center' })
+  parada.querySelector<HTMLButtonElement>('.stop-toggle')?.focus({ preventScroll: true })
+}
 
 // ---------- Exportación ----------
 const avisoExportar = ref('')
@@ -417,11 +442,24 @@ async function eliminar() {
       </div>
 
       <nav v-if="ruta.dias.length > 1" class="day-nav" aria-label="Ir a un día">
-        <a v-for="dia in ruta.dias" :key="dia.diaNumero" :href="`#dia-${dia.diaNumero}`">
+        <a
+          v-for="(dia, i) in ruta.dias"
+          :key="dia.diaNumero"
+          :href="`#dia-${dia.diaNumero}`"
+          @click="seleccionarDiaMapa(i)"
+        >
           Día {{ dia.diaNumero }}
           <span class="day-nav-date">{{ formatearFecha(dia.fecha, 'corta') }}</span>
         </a>
       </nav>
+
+      <MapaRuta
+        v-if="ruta.dias.length && totalParadas"
+        v-model:dia="diaMapa"
+        v-model:parada="paradaMapa"
+        :dias="ruta.dias"
+        @ir-a-parada="irAParada"
+      />
 
       <div v-if="ruta.dias.length" class="days">
         <section
@@ -470,6 +508,8 @@ async function eliminar() {
               v-for="(actividad, index) in dia.actividades"
               :key="claveParada(dia, index)"
               :data-parada="`${diaIndex}-${index}`"
+              :class="{ 'en-mapa': diaMapa === diaIndex && paradaMapa === index }"
+              @click="seleccionarEnMapa(diaIndex, index)"
               :actividad="actividad"
               :orden="index + 1"
               :siguiente-inicio="dia.actividades[index + 1]?.horaInicio"
