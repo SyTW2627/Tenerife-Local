@@ -12,6 +12,9 @@ export interface ActividadRuta {
   titulo: string
   descripcion?: string
   ubicacion?: string
+  /** Id del lugar o evento de origen (las paradas de comida apuntan a un lugar) */
+  referenciaId?: string
+  etiquetaVisual?: 'rojo' | 'turquesa'
 }
 
 export interface DiaRuta {
@@ -83,7 +86,10 @@ export const useRutasStore = defineStore('rutas', () => {
     try {
       const respuesta = await api.post<Ruta>('/rutas/generar', datos)
       rutaActual.value = respuesta.data
-      rutas.value = [respuesta.data, ...rutas.value.filter((ruta) => ruta._id !== respuesta.data._id)]
+      rutas.value = [
+        respuesta.data,
+        ...rutas.value.filter((ruta) => ruta._id !== respuesta.data._id),
+      ]
       return respuesta.data
     } catch (e) {
       error.value = mensajeError(e, 'No se pudo generar la ruta.')

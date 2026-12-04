@@ -53,6 +53,8 @@ async function montarVista(componente: Component, path: string) {
       { path: '/rutas/nueva', name: 'Crear ruta', component: { template: '<div />' } },
       { path: '/rutas/:id', name: 'Detalle ruta', component: { template: '<div />' } },
       { path: '/lugares', name: 'Lugares', component: { template: '<div />' } },
+      { path: '/lugares/:id', name: 'Lugar', component: { template: '<div />' } },
+      { path: '/eventos/:id', name: 'Evento', component: { template: '<div />' } },
     ],
   })
   await router.push(path)
@@ -344,12 +346,14 @@ describe('RutaDetalleView', () => {
   it('muestra actividades y elimina la ruta al confirmarlo', async () => {
     vi.mocked(api.get).mockResolvedValue(respuesta(ruta))
     vi.mocked(api.delete).mockResolvedValue(respuesta({ message: 'Ruta eliminada correctamente' }))
-    vi.spyOn(window, 'confirm').mockReturnValue(true)
     const { wrapper, router } = await montarVista(RutaDetalleView, `/rutas/${ruta._id}`)
     await flushPromises()
 
     expect(wrapper.text()).toContain('Playa de Benijo')
     await wrapper.get('.delete-button').trigger('click')
+    // Se pide confirmación en un diálogo antes de borrar nada
+    expect(api.delete).not.toHaveBeenCalled()
+    await wrapper.get('[role="alertdialog"] .dialog-confirm').trigger('click')
     await flushPromises()
 
     expect(api.delete).toHaveBeenCalledWith('/rutas/ruta-123')
@@ -359,16 +363,180 @@ describe('RutaDetalleView', () => {
   it('muestra un error si falla la eliminación', async () => {
     vi.mocked(api.get).mockResolvedValue(respuesta(ruta))
     vi.mocked(api.delete).mockRejectedValue(new Error('No tienes permiso para borrar esta ruta'))
-    vi.spyOn(window, 'confirm').mockReturnValue(true)
     const { wrapper } = await montarVista(RutaDetalleView, `/rutas/${ruta._id}`)
     await flushPromises()
 
     await wrapper.get('.delete-button').trigger('click')
+    await wrapper.get('[role="alertdialog"] .dialog-confirm').trigger('click')
     await flushPromises()
+
+    expect(wrapper.find('[role="alertdialog"]').exists()).toBe(false)
 
     expect(wrapper.get('[role="alert"]').text()).toContain(
       'No tienes permiso para borrar esta ruta',
     )
+  })
+
+  it('cancelar el diálogo de borrado no elimina la ruta', async () => {
+    vi.mocked(api.get).mockResolvedValue(respuesta(ruta))
+    const { wrapper, router } = await montarVista(RutaDetalleView, `/rutas/${ruta._id}`)
+    await flushPromises()
+
+    await wrapper.get('.delete-button').trigger('click')
+    const dialogo = wrapper.get('[role="alertdialog"]')
+    expect(dialogo.attributes('aria-modal')).toBe('true')
+    expect(dialogo.text()).toContain('¿Eliminar esta ruta?')
+    expect(dialogo.text()).toContain(ruta.titulo)
+    expect(dialogo.text()).toContain('1 parada')
+
+    await dialogo.get('.dialog-cancel').trigger('click')
+    await flushPromises()
+
+    expect(wrapper.find('[role="alertdialog"]').exists()).toBe(false)
+    expect(api.delete).not.toHaveBeenCalled()
+    expect(router.currentRoute.value.name).toBe('Detalle ruta')
+    expect(wrapper.text()).toContain(ruta.titulo)
+  })
+
+  it('mantiene el itinerario visible y el diálogo ocupado mientras se elimina', async () => {
+    vi.mocked(api.get).mockResolvedValue(respuesta(ruta))
+    vi.mocked(api.delete).mockReturnValue(new Promise(() => {}))
+    const { wrapper } = await montarVista(RutaDetalleView, `/rutas/${ruta._id}`)
+    await flushPromises()
+
+    await wrapper.get('.delete-button').trigger('click')
+    await wrapper.get('.dialog-confirm').trigger('click')
+    await flushPromises()
+
+    expect(wrapper.find('[role="status"]').exists()).toBe(false)
+    expect(wrapper.text()).toContain('Playa de Benijo')
+    expect(wrapper.get('.dialog-confirm').text()).toBe('Eliminando...')
+    expect(wrapper.get('.dialog-confirm').attributes('disabled')).toBeDefined()
+    expect(wrapper.get('.dialog-cancel').attributes('disabled')).toBeDefined()
+  })
+
+  it('muestra la línea de tiempo con orden, duración, tramos y resumen por día', async () => {
+    const rutaDosDias: Ruta = {
+      ...ruta,
+      fechaFin: '2026-12-08T12:00:00.000Z',
+      dias: [
+        {
+          diaNumero: 1,
+          fecha: '2026-12-07T12:00:00.000Z',
+          zona: 'Anaga',
+          actividades: [
+            { horaInicio: '10:00', horaFin: '12:00', tipo: 'lugar', titulo: 'Playa de Benijo' },
+            { horaInicio: '12:45', horaFin: '14:15', tipo: 'comida', titulo: 'Casa Africa' },
+            { horaInicio: '14:15', horaFin: '15:00', tipo: 'lugar', titulo: 'Mirador' },
+          ],
+        },
+        { diaNumero: 2, fecha: '2026-12-08T12:00:00.000Z', actividades: [] },
+      ],
+    }
+    vi.mocked(api.get).mockResolvedValue(respuesta(rutaDosDias))
+    const { wrapper } = await montarVista(RutaDetalleView, `/rutas/${ruta._id}`)
+    await flushPromises()
+
+    const dias = wrapper.findAll('section.day-card')
+    expect(dias).toHaveLength(2)
+    expect(dias[0]!.get('.day-summary').text()).toBe('3 paradas · 10:00–15:00')
+    expect(dias[0]!.get('.day-zone').text()).toContain('Zona Anaga')
+
+    const paradas = dias[0]!.findAll('li.stop')
+    expect(paradas.map((p) => p.get('.stop-order').text())).toEqual(['1', '2', '3'])
+    expect(paradas[0]!.get('.stop-duration').text()).toBe('2 h')
+    expect(paradas[1]!.get('.stop-duration').text()).toBe('1 h 30 min')
+    expect(paradas[0]!.get('.stop-gap').text()).toContain('45 min hasta la siguiente parada')
+    expect(paradas[1]!.get('.stop-gap').text()).toContain('Continúa enseguida')
+    expect(paradas[2]!.find('.stop-gap').exists()).toBe(false)
+
+    // Día sin actividades y navegación rápida entre días
+    expect(dias[1]!.get('.empty-day').text()).toContain('No hay actividades planificadas')
+    const enlacesDia = wrapper.findAll('.day-nav a')
+    expect(enlacesDia.map((a) => a.attributes('href'))).toEqual(['#dia-1', '#dia-2'])
+    expect(dias[1]!.attributes('id')).toBe('dia-2')
+  })
+
+  it('despliega una parada al pulsarla y enlaza a la ficha del lugar o evento', async () => {
+    const rutaConFichas: Ruta = {
+      ...ruta,
+      dias: [
+        {
+          diaNumero: 1,
+          fecha: '2026-12-07T12:00:00.000Z',
+          actividades: [
+            {
+              horaInicio: '10:00',
+              horaFin: '12:00',
+              tipo: 'lugar',
+              titulo: 'Playa de Benijo',
+              descripcion: 'Playa de arena negra en Anaga.',
+              ubicacion: 'Benijo, Santa Cruz',
+              referenciaId: 'lugar-1',
+            },
+            {
+              horaInicio: '18:00',
+              horaFin: '20:00',
+              tipo: 'evento',
+              titulo: 'Concierto',
+              referenciaId: 'evento-9',
+            },
+          ],
+        },
+      ],
+    }
+    vi.mocked(api.get).mockResolvedValue(respuesta(rutaConFichas))
+    const { wrapper, router } = await montarVista(RutaDetalleView, `/rutas/${ruta._id}`)
+    await flushPromises()
+
+    const [lugar, evento] = wrapper.findAll('li.stop')
+    const boton = lugar!.get('button.stop-toggle')
+    const detalle = lugar!.get('.stop-details')
+    expect(boton.attributes('aria-expanded')).toBe('false')
+    expect(boton.attributes('aria-controls')).toBe(detalle.attributes('id'))
+    expect((detalle.element as HTMLElement).style.display).toBe('none')
+
+    await boton.trigger('click')
+    expect(boton.attributes('aria-expanded')).toBe('true')
+    expect((detalle.element as HTMLElement).style.display).toBe('')
+    expect(detalle.text()).toContain('Playa de arena negra en Anaga.')
+    expect(detalle.get('.stop-mapa').attributes('href')).toContain(
+      encodeURIComponent('Benijo, Santa Cruz, Tenerife'),
+    )
+    expect(detalle.get('.stop-mapa').attributes('rel')).toContain('noopener')
+
+    await evento!.get('button.stop-toggle').trigger('click')
+    expect(evento!.get('.stop-ficha').attributes('href')).toBe('/eventos/evento-9')
+    expect(evento!.find('.stop-mapa').exists()).toBe(false)
+
+    // Se vuelve a plegar con un segundo clic y se reabre para navegar a la ficha
+    await boton.trigger('click')
+    expect(boton.attributes('aria-expanded')).toBe('false')
+    expect((detalle.element as HTMLElement).style.display).toBe('none')
+    await boton.trigger('click')
+
+    await detalle.get('.stop-ficha').trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value).toMatchObject({ name: 'Lugar', params: { id: 'lugar-1' } })
+    // Salir hacia la ficha no dispara una petición de ruta con el id del lugar
+    expect(api.get).toHaveBeenCalledTimes(1)
+  })
+
+  it('muestra un error con reintento si no se puede cargar la ruta', async () => {
+    vi.mocked(api.get)
+      .mockRejectedValueOnce(new Error('Ruta no encontrada'))
+      .mockResolvedValueOnce(respuesta(ruta))
+    const { wrapper } = await montarVista(RutaDetalleView, `/rutas/${ruta._id}`)
+    await flushPromises()
+
+    const alerta = wrapper.get('[role="alert"]')
+    expect(alerta.text()).toContain('No hemos podido abrir esta ruta')
+    expect(alerta.text()).toContain('Ruta no encontrada')
+
+    await alerta.get('button').trigger('click')
+    await flushPromises()
+    expect(api.get).toHaveBeenCalledTimes(2)
+    expect(wrapper.text()).toContain('Playa de Benijo')
   })
 
   it('etiqueta cada parada según su tipo y la presenta en una secuencia ordenada', async () => {
