@@ -1,0 +1,50 @@
+name: SonarCloud
+
+on:
+  push:
+    branches: [frontend-dev, dev, main]
+  pull_request:
+    branches: [frontend-dev, dev, main]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  analysis:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Install and generate frontend coverage
+        working-directory: TenerifeLocal-frontend
+        run: |
+          npm ci
+          npm run coverage -- --coverage.reporter=lcov
+
+      - name: Install and generate backend coverage
+        working-directory: TenerifeLocal-backend
+        run: |
+          npm ci
+          npm run coverage -- --coverage.reporter=lcov
+
+      - name: Combine coverage reports
+        run: |
+          mkdir -p .sonar
+          sed 's#^SF:#SF:TenerifeLocal-frontend/#' TenerifeLocal-frontend/coverage/lcov.info > .sonar/frontend.lcov
+          sed 's#^SF:#SF:TenerifeLocal-backend/#' TenerifeLocal-backend/coverage/lcov.info > .sonar/backend.lcov
+          cat .sonar/frontend.lcov .sonar/backend.lcov > .sonar/combined.lcov
+          
+      - name: Analyze project
+        uses: SonarSource/sonarqube-scan-action@v5
+        with:
+          projectBaseDir: .
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+          SONAR_HOST_URL: https://sonarcloud.io
