@@ -4,7 +4,7 @@ import { ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import api from '@/api'
 import landscape from '@/assets/imagenes-paisajes/paisaje 2.jpg'
-import { useUsuarioStore } from '@/stores/usuario'
+import { useUsuarioStore, type PerfilViajero } from '@/stores/usuario'
 
 interface SignInResponse {
   token: string
@@ -13,11 +13,7 @@ interface SignInResponse {
     nombre: string
     email: string
     rol: 'user' | 'admin'
-    perfilViajero?: {
-      gustos: string[]
-      presupuesto?: 'bajo' | 'medio' | 'alto'
-      nivelMovilidad?: 'reducida' | 'estandar' | 'alta'
-    } | null
+    perfilViajero?: PerfilViajero | null
   }
 }
 

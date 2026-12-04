@@ -27,7 +27,7 @@ describe('LogIn', () => {
           email: 'ana@example.com',
           rol: 'user',
           perfilViajero: {
-            gustos: ['Senderismo'],
+            gustos: ['Montaña'],
             presupuesto: 'medio',
             nivelMovilidad: 'estandar',
           },
