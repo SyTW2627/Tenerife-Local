@@ -23,6 +23,11 @@ export type NivelMovilidad = (typeof OPCIONES_MOVILIDAD)[number];
 const SET_CATEGORIAS = new Set<string>(CATEGORIAS_TAXONOMIA);
 const SET_COMPANIA = new Set<string>(OPCIONES_COMPANIA);
 
+export const OPCIONES_ACCESIBILIDAD = ['alta', 'media', 'baja'] as const;
+export type AccesibilidadLugar = (typeof OPCIONES_ACCESIBILIDAD)[number];
+
+const SET_ACCESIBILIDAD = new Set<string>(OPCIONES_ACCESIBILIDAD);
+
 export const ZONAS_TENERIFE = ['Norte', 'Sur', 'Anaga', 'Teide', 'Oeste'] as const;
 export type ZonaTenerife = (typeof ZONAS_TENERIFE)[number];
 
@@ -131,4 +136,70 @@ export function normalizarPerfilLectura(perfil: unknown): PerfilViajeroNormaliza
     ...entrada,
     gustos: filtrarCategoriasValidas(entrada.gustos),
   };
+}
+
+export function esAccesibilidadValida(valor: unknown): valor is AccesibilidadLugar {
+  return typeof valor === 'string' && SET_ACCESIBILIDAD.has(valor);
+}
+
+/** Factor (0..1) según compatibilidad entre el presupuesto del lugar y el del usuario. */
+export function factorPresupuesto(
+  lugarPresupuesto?: Presupuesto,
+  perfilPresupuesto?: Presupuesto
+): number {
+  if (!lugarPresupuesto || !perfilPresupuesto || perfilPresupuesto === 'alto') return 1;
+  if (perfilPresupuesto === 'bajo') {
+    if (lugarPresupuesto === 'alto') return 0.45;
+    if (lugarPresupuesto === 'medio') return 0.75;
+    return 1;
+  }
+  return lugarPresupuesto === 'alto' ? 0.65 : 1;
+}
+
+/** Factor (0..1) según compatibilidad entre la accesibilidad del lugar y la movilidad del usuario. */
+export function factorAccesibilidad(
+  lugarAccesibilidad?: AccesibilidadLugar,
+  nivelMovilidad?: NivelMovilidad
+): number {
+  if (!lugarAccesibilidad || !nivelMovilidad || nivelMovilidad === 'alta') return 1;
+  if (nivelMovilidad === 'reducida') {
+    if (lugarAccesibilidad === 'baja') return 0.15;
+    if (lugarAccesibilidad === 'media') return 0.6;
+    return 1;
+  }
+  return lugarAccesibilidad === 'baja' ? 0.85 : 1;
+}
+
+/** Expresión de agregación MongoDB equivalente a factorPresupuesto. */
+export function exprFactorPresupuesto(campo: string, perfilPresupuesto?: Presupuesto) {
+  if (!perfilPresupuesto || perfilPresupuesto === 'alto') return 1;
+  if (perfilPresupuesto === 'bajo') {
+    return {
+      $switch: {
+        branches: [
+          { case: { $eq: [campo, 'alto'] }, then: 0.45 },
+          { case: { $eq: [campo, 'medio'] }, then: 0.75 }
+        ],
+        default: 1
+      }
+    };
+  }
+  return { $cond: [{ $eq: [campo, 'alto'] }, 0.65, 1] };
+}
+
+/** Expresión de agregación MongoDB equivalente a factorAccesibilidad. */
+export function exprFactorAccesibilidad(campo: string, nivelMovilidad?: NivelMovilidad) {
+  if (!nivelMovilidad || nivelMovilidad === 'alta') return 1;
+  if (nivelMovilidad === 'reducida') {
+    return {
+      $switch: {
+        branches: [
+          { case: { $eq: [campo, 'baja'] }, then: 0.15 },
+          { case: { $eq: [campo, 'media'] }, then: 0.6 }
+        ],
+        default: 1
+      }
+    };
+  }
+  return { $cond: [{ $eq: [campo, 'baja'] }, 0.85, 1] };
 }

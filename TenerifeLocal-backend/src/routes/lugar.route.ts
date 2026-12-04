@@ -4,7 +4,12 @@ import { Lugar } from "../models/lugar.model";
 import { Usuario } from "../models/usuario.model";
 import { Evento } from "../models/evento.model";
 import { verificarToken, soloAdmin, type AuthRequest } from "../middlewares/auth.middleware";
-import { filtrarCategoriasValidas } from "../constants/taxonomia";
+import {
+  filtrarCategoriasValidas,
+  normalizarPerfilLectura,
+  exprFactorPresupuesto,
+  exprFactorAccesibilidad
+} from "../constants/taxonomia";
 
 export const lugarRouter = Router();
 
@@ -117,7 +122,8 @@ lugarRouter.get("/pendientes", verificarToken, soloAdmin, async (_req: AuthReque
 lugarRouter.get("/recomendados", verificarToken, async (req: AuthRequest, res) => {
     try {
         const usuario = await Usuario.findById(req.usuario?.id);
-        const gustosUsuario = filtrarCategoriasValidas(usuario?.perfilViajero?.gustos);
+        const perfil = normalizarPerfilLectura(usuario?.perfilViajero);
+        const gustosUsuario = perfil.gustos;
 
         const pipeline: any[] = [
             {
@@ -149,16 +155,21 @@ lugarRouter.get("/recomendados", verificarToken, async (req: AuthRequest, res) =
             },
             {
                 $addFields: {
-                    // Si el usuario tiene gustos: 70% afinidad de categorías + 30% valoración media
-                    // Si no tiene gustos configurados: 100% valoración media
-                    score: gustosUsuario.length > 0
+                    scoreBase: gustosUsuario.length > 0
                         ? {
                             $add: [
                                 { $multiply: [{ $divide: ["$coincidencias", gustosUsuario.length] }, 0.7] },
                                 { $multiply: [{ $divide: ["$promedioValoracion", 5] }, 0.3] }
                             ]
                         }
-                        : { $divide: ["$promedioValoracion", 5] }
+                        : { $divide: ["$promedioValoracion", 5] },
+                    factorPresupuesto: exprFactorPresupuesto("$presupuesto", perfil.presupuesto),
+                    factorAccesibilidad: exprFactorAccesibilidad("$accesibilidad", perfil.nivelMovilidad)
+                }
+            },
+            {
+                $addFields: {
+                score: { $multiply: ["$scoreBase", "$factorPresupuesto", "$factorAccesibilidad"] }
                 }
             },
             {
@@ -166,7 +177,7 @@ lugarRouter.get("/recomendados", verificarToken, async (req: AuthRequest, res) =
                     afinidad: { $round: [{ $multiply: ["$score", 100] }, 0] }
                 }
             },
-            { $project: { resenas_data: 0, score: 0 } },
+            { $project: { resenas_data: 0, scoreBase: 0, factorPresupuesto: 0, factorAccesibilidad: 0, score: 0 } },
             { $sort: { afinidad: -1, promedioValoracion: -1, cantidadResenas: -1 } },
             { $limit: 4 }
         ];

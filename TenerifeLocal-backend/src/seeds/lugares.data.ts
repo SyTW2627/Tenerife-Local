@@ -1,4 +1,4 @@
-import { type ZonaTenerife } from '../constants/taxonomia';
+import { type ZonaTenerife, type Presupuesto, type AccesibilidadLugar } from '../constants/taxonomia';
 
 export interface SeedLugar {
   nombre: string;
@@ -14,9 +14,11 @@ export interface SeedLugar {
     tiempoEstimadoVisita: number;
   };
   zona: ZonaTenerife;
+  presupuesto: Presupuesto;
+  accesibilidad: AccesibilidadLugar;
 }
 
-export const LUGARES_SEED: SeedLugar[] = [
+const LUGARES_BASE: Omit<SeedLugar, 'presupuesto' | 'accesibilidad'>[] = [
   // ==========================================
   // ANAGA Y ÁREA METROPOLITANA
   // ==========================================
@@ -608,3 +610,66 @@ export const LUGARES_SEED: SeedLugar[] = [
     zona: 'Sur'
   }
 ];
+
+const METADATOS_LUGARES: Record<
+  string,
+  { presupuesto: Presupuesto; accesibilidad: AccesibilidadLugar }
+> = {
+  // Anaga y Área Metropolitana
+  'Parque Rural de Anaga': { presupuesto: 'bajo', accesibilidad: 'baja' },
+  'Caserío de Taganana': { presupuesto: 'bajo', accesibilidad: 'media' },
+  'Bar-Restaurante Casa África (Taganana)': { presupuesto: 'medio', accesibilidad: 'alta' },
+  'Plaza del Cristo y Casco Histórico de La Laguna': { presupuesto: 'bajo', accesibilidad: 'alta' },
+  'Teatro Leal (La Laguna)': { presupuesto: 'medio', accesibilidad: 'alta' },
+  'Ex-Convento de Santo Domingo (La Laguna)': { presupuesto: 'bajo', accesibilidad: 'alta' },
+  'La Bowie (La Laguna)': { presupuesto: 'medio', accesibilidad: 'alta' },
+  'Tasca El Obispado (La Laguna)': { presupuesto: 'medio', accesibilidad: 'alta' },
+  'Auditorio de Tenerife Adán Martín': { presupuesto: 'alto', accesibilidad: 'alta' },
+  'Plaza de España y Alameda (Santa Cruz)': { presupuesto: 'bajo', accesibilidad: 'alta' },
+  'Parque García Sanabria (Santa Cruz)': { presupuesto: 'bajo', accesibilidad: 'alta' },
+  'Mercado de Nuestra Señora de África (La Recova)': { presupuesto: 'bajo', accesibilidad: 'alta' },
+  'Estadio Heliodoro Rodríguez López': { presupuesto: 'medio', accesibilidad: 'alta' },
+
+  // Norte
+  'Mercado del Agricultor de Tacoronte': { presupuesto: 'bajo', accesibilidad: 'alta' },
+  'Bodegas Monje (El Sauzal)': { presupuesto: 'alto', accesibilidad: 'alta' },
+  'Guachinche La Huerta de Ana y Eva (La Matanza)': { presupuesto: 'bajo', accesibilidad: 'media' },
+  'Guachinche El Primero (Santa Úrsula)': { presupuesto: 'bajo', accesibilidad: 'alta' },
+  'Mirador de La Quinta y Medianías de Santa Úrsula': { presupuesto: 'bajo', accesibilidad: 'media' },
+  'Casco Histórico y Jardines de La Orotava': { presupuesto: 'bajo', accesibilidad: 'media' },
+  'Barrio de La Ranilla y Costa de Puerto de la Cruz': { presupuesto: 'bajo', accesibilidad: 'alta' },
+  'Charco del Viento y Costa de La Guancha': { presupuesto: 'bajo', accesibilidad: 'baja' },
+
+  // Oeste
+  'Piscinas Naturales de El Caletón y Casco de Garachico': { presupuesto: 'bajo', accesibilidad: 'media' },
+  'Charco de La Araña y Casco de Los Silos': { presupuesto: 'bajo', accesibilidad: 'media' },
+  'Restaurante El Burgado y Costa de Buenavista del Norte': { presupuesto: 'medio', accesibilidad: 'alta' },
+  'Punta de Teno': { presupuesto: 'bajo', accesibilidad: 'media' },
+  'Valle de Santiago del Teide y Sendero de los Almendros': { presupuesto: 'bajo', accesibilidad: 'baja' },
+  'Casco Histórico de Guía de Isora y Barranco de Erques': { presupuesto: 'bajo', accesibilidad: 'baja' },
+
+  // Teide
+  'P.N. del Teide': { presupuesto: 'bajo', accesibilidad: 'media' },
+  'Vilaflor de Chasna y Paisaje Lunar': { presupuesto: 'bajo', accesibilidad: 'baja' },
+
+  // Sur
+  'Basílica y Paseo Marítimo de Candelaria': { presupuesto: 'bajo', accesibilidad: 'alta' },
+  'Malpaís de Güímar y El Puertito': { presupuesto: 'bajo', accesibilidad: 'media' },
+  'Sendero de Los Roques de Fasnia': { presupuesto: 'bajo', accesibilidad: 'baja' },
+  'Pueblo Pesquero de Tajao y Costa de Arico': { presupuesto: 'medio', accesibilidad: 'media' },
+  'Tasca Tierras del Sur (Granadilla de Abona)': { presupuesto: 'medio', accesibilidad: 'alta' },
+  'Playa de La Tejita y Montaña Roja (El Médano)': { presupuesto: 'bajo', accesibilidad: 'media' },
+  'Casco Histórico de Arona': { presupuesto: 'bajo', accesibilidad: 'media' },
+  'Casco y Paseo de Los Cristianos (Arona)': { presupuesto: 'bajo', accesibilidad: 'alta' },
+  'Restaurante El Cine (Los Cristianos)': { presupuesto: 'bajo', accesibilidad: 'alta' },
+  'Puerto Pesquero de Las Galletas (Arona)': { presupuesto: 'bajo', accesibilidad: 'alta' },
+  'Playa de Las Américas (La Izquierda)': { presupuesto: 'medio', accesibilidad: 'alta' },
+  'Casco Histórico de Adeje y Barranco del Infierno': { presupuesto: 'medio', accesibilidad: 'baja' },
+  'Auditorio de Adeje': { presupuesto: 'medio', accesibilidad: 'alta' },
+  'La Caleta de Adeje': { presupuesto: 'alto', accesibilidad: 'alta' }
+};
+
+export const LUGARES_SEED: SeedLugar[] = LUGARES_BASE.map((lugar) => {
+  const meta = METADATOS_LUGARES[lugar.nombre] ?? { presupuesto: 'bajo', accesibilidad: 'media' };
+  return { ...lugar, ...meta };
+});
