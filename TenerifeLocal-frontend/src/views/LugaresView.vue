@@ -4,6 +4,8 @@ import { RouterLink } from 'vue-router'
 import { useLugaresStore } from '@/stores/lugares'
 import { useUsuarioStore } from '@/stores/usuario'
 import SkeletonLoader from '@/components/SkeletonLoader.vue'
+import BotonFavorito from '@/components/BotonFavorito.vue'
+import { favoritoDeLugar } from '@/stores/favoritos'
 import ValoracionResumen from '@/components/ValoracionResumen.vue'
 import api from '@/api'
 
@@ -278,6 +280,7 @@ onUnmounted(() => {
           <span v-else class="contour" />
           <span class="cover-index">{{ String(indice + 1).padStart(2, '0') }}</span>
         </div>
+        <BotonFavorito class="card-fav" :item="favoritoDeLugar(lugar)" />
         <span class="place-tag card-tag" :class="`tag-${lugar.etiquetaVisual}`">
           {{ lugar.etiquetaVisual === 'rojo' ? 'Imprescindible' : 'Joya local' }}
         </span>

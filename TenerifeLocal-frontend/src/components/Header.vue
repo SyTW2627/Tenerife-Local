@@ -3,8 +3,10 @@
 import { onMounted, onUnmounted, ref, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import { useUsuarioStore } from '@/stores/usuario'
+import { useFavoritosStore } from '@/stores/favoritos'
 
 const usuarioStore = useUsuarioStore()
+const favoritosStore = useFavoritosStore()
 const route = useRoute()
 const menuAbierto = ref(false)
 const conScroll = ref(false)
@@ -75,6 +77,23 @@ watch(
         >
         <RouterLink v-else to="/login" class="nav-link nav-cta">Iniciar sesión</RouterLink>
       </nav>
+
+      <!-- Acceso a "Guardados": fuera del menú para que esté a mano también en móvil -->
+      <RouterLink
+        to="/guardados"
+        class="saved-link"
+        :aria-label="`Guardados: ${favoritosStore.total} ${favoritosStore.total === 1 ? 'elemento' : 'elementos'}`"
+        title="Guardados para después"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <path
+            d="M6.5 3.5h11a1 1 0 0 1 1 1v15.2a.6.6 0 0 1-.95.49L12 16.3l-5.55 3.89a.6.6 0 0 1-.95-.49V4.5a1 1 0 0 1 1-1Z"
+          />
+        </svg>
+        <span v-if="favoritosStore.total" class="saved-count" aria-hidden="true">{{
+          favoritosStore.total > 99 ? '99+' : favoritosStore.total
+        }}</span>
+      </RouterLink>
     </div>
   </header>
 </template>
@@ -146,6 +165,66 @@ watch(
   display: flex;
   align-items: center;
   gap: 0.35rem;
+  margin-left: auto;
+}
+
+/* ---------- Acceso a Guardados ---------- */
+.saved-link {
+  position: relative;
+  display: grid;
+  flex: 0 0 auto;
+  width: 44px;
+  height: 44px;
+  margin-left: -0.75rem;
+  place-items: center;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 50%;
+  background: var(--color-surface);
+  color: var(--color-ink);
+  transition:
+    border-color var(--transition-fast),
+    color var(--transition-fast);
+}
+
+.saved-link svg {
+  width: 1.2rem;
+  height: 1.2rem;
+  fill: transparent;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linejoin: round;
+}
+
+.saved-link:hover,
+.saved-link.router-link-active {
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+}
+
+.saved-link.router-link-active svg {
+  fill: currentColor;
+}
+
+.saved-link:focus-visible {
+  border-radius: 50%;
+}
+
+.saved-count {
+  position: absolute;
+  top: -0.3rem;
+  right: -0.35rem;
+  min-width: 1.25rem;
+  height: 1.25rem;
+  padding: 0 0.3rem;
+  border: 2px solid var(--color-surface);
+  border-radius: var(--radius-pill);
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  font-size: 0.68rem;
+  font-weight: 800;
+  line-height: 1;
+  display: grid;
+  place-items: center;
 }
 
 /* Enlaces de texto con subrayado que crece desde la izquierda */
@@ -251,6 +330,12 @@ watch(
 @media (max-width: 820px) {
   .menu-toggle {
     display: flex;
+    order: 3;
+  }
+
+  .saved-link {
+    margin-right: -0.75rem;
+    margin-left: auto;
   }
 
   .nav-links {

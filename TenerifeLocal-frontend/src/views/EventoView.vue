@@ -3,6 +3,8 @@ import { computed, ref, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import Resenas from '@/components/Resenas.vue'
 import SkeletonLoader from '@/components/SkeletonLoader.vue'
+import BotonFavorito from '@/components/BotonFavorito.vue'
+import { favoritoDeEvento } from '@/stores/favoritos'
 import { useResenasStore } from '@/stores/resenas'
 import api from '@/api'
 
@@ -161,7 +163,8 @@ const promedio = computed(() => {
           <h1>{{ evento.titulo }}</h1>
           <p v-if="evento.descripcion" class="event-description">{{ evento.descripcion }}</p>
           <p v-else class="event-description">
-            Descubre los detalles, fechas y opiniones de la comunidad sobre este evento local en Tenerife.
+            Descubre los detalles, fechas y opiniones de la comunidad sobre este evento local en
+            Tenerife.
           </p>
         </div>
 
@@ -170,6 +173,7 @@ const promedio = computed(() => {
           <span v-if="estadoTemporal" class="estado-badge" :class="estadoTemporal.clase">
             {{ estadoTemporal.texto }}
           </span>
+          <BotonFavorito class="detalle-fav" variante="completo" :item="favoritoDeEvento(evento)" />
         </div>
       </header>
 
@@ -259,7 +263,10 @@ const promedio = computed(() => {
           <li v-for="sim in similares" :key="sim._id" class="similar-card">
             <div class="similar-top">
               <span v-if="sim.tipo" class="event-tag-sm">{{ sim.tipo }}</span>
-              <span v-if="sim.promedioValoracion && sim.promedioValoracion > 0" class="similar-rating">
+              <span
+                v-if="sim.promedioValoracion && sim.promedioValoracion > 0"
+                class="similar-rating"
+              >
                 ★ {{ sim.promedioValoracion.toFixed(1) }}
               </span>
             </div>
@@ -360,6 +367,8 @@ h1 {
 .heading-badges {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
   gap: 0.5rem;
   margin-top: 1.25rem;
   flex: 0 0 auto;

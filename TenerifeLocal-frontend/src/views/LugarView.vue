@@ -3,6 +3,8 @@ import { computed, ref, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import Resenas from '@/components/Resenas.vue'
 import SkeletonLoader from '@/components/SkeletonLoader.vue'
+import BotonFavorito from '@/components/BotonFavorito.vue'
+import { favoritoDeLugar } from '@/stores/favoritos'
 import { useLugaresStore } from '@/stores/lugares'
 import { useResenasStore } from '@/stores/resenas'
 import api from '@/api'
@@ -100,7 +102,9 @@ watch(
 
 const imagenes = computed(() => lugar.value?.imagenes?.filter((imagen) => imagen.trim()) ?? [])
 const imagenPrincipalRota = ref(false)
-watch(indiceImagen, () => { imagenPrincipalRota.value = false })
+watch(indiceImagen, () => {
+  imagenPrincipalRota.value = false
+})
 
 function ocultarMiniatura(e: Event) {
   const btn = (e.target as HTMLElement).closest('.thumbnail-button') as HTMLElement | null
@@ -154,9 +158,12 @@ const urlSitioWeb = computed(() => {
           <h1>{{ lugar.nombre }}</h1>
           <p class="place-description">{{ lugar.descripcion }}</p>
         </div>
-        <span class="place-tag" :class="`tag-${lugar.etiquetaVisual}`">
-          {{ lugar.etiquetaVisual === 'rojo' ? 'Imprescindible' : 'Joya local' }}
-        </span>
+        <div class="heading-aside">
+          <span class="place-tag" :class="`tag-${lugar.etiquetaVisual}`">
+            {{ lugar.etiquetaVisual === 'rojo' ? 'Imprescindible' : 'Joya local' }}
+          </span>
+          <BotonFavorito class="detalle-fav" variante="completo" :item="favoritoDeLugar(lugar)" />
+        </div>
       </header>
 
       <section class="gallery" aria-label="Galería de imágenes del lugar">
@@ -189,7 +196,11 @@ const urlSitioWeb = computed(() => {
             :aria-pressed="indice === indiceImagen"
             @click="indiceImagen = indice"
           >
-            <img :src="imagen" :alt="`Vista previa ${indice + 1} de ${lugar.nombre}`" @error="ocultarMiniatura" />
+            <img
+              :src="imagen"
+              :alt="`Vista previa ${indice + 1} de ${lugar.nombre}`"
+              @error="ocultarMiniatura"
+            />
           </button>
         </div>
       </section>
@@ -304,7 +315,9 @@ const urlSitioWeb = computed(() => {
             <h3>{{ ev.titulo }}</h3>
             <p>
               📅 {{ formatearFechaEvento(ev.fechaInicio) }}
-              <template v-if="formatearFechaEvento(ev.fechaInicio) !== formatearFechaEvento(ev.fechaFin)">
+              <template
+                v-if="formatearFechaEvento(ev.fechaInicio) !== formatearFechaEvento(ev.fechaFin)"
+              >
                 – {{ formatearFechaEvento(ev.fechaFin) }}
               </template>
             </p>
@@ -411,9 +424,18 @@ h1 {
   line-height: 1.65;
 }
 
+.heading-aside {
+  display: flex;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin-top: 1.5rem;
+}
+
 .place-tag {
   flex: 0 0 auto;
-  margin-top: 1.5rem;
   padding: 0.45rem 0.8rem;
   border-radius: 999px;
   font-size: 0.8rem;
@@ -675,7 +697,8 @@ h1 {
     gap: 0.65rem;
   }
 
-  .place-tag {
+  .heading-aside {
+    justify-content: flex-start;
     margin-top: 0;
   }
 

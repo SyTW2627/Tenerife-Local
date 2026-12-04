@@ -2,6 +2,8 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { useEventosStore, type PeriodoEvento, type TipoEvento } from '@/stores/eventos'
 import SkeletonLoader from '@/components/SkeletonLoader.vue'
+import BotonFavorito from '@/components/BotonFavorito.vue'
+import { favoritoDeEvento } from '@/stores/favoritos'
 import ValoracionResumen from '@/components/ValoracionResumen.vue'
 import { RouterLink } from 'vue-router'
 import { useUsuarioStore } from '@/stores/usuario'
@@ -67,7 +69,9 @@ function partesFecha(fecha: string) {
   return { dia: formato({ day: '2-digit' }), mes: formato({ month: 'short', year: 'numeric' }) }
 }
 
-function nombreLugar(lugar: string | { _id: string; nombre: string } | null | undefined): string | null {
+function nombreLugar(
+  lugar: string | { _id: string; nombre: string } | null | undefined,
+): string | null {
   if (typeof lugar === 'object' && lugar !== null) return lugar.nombre
   if (typeof lugar === 'string' && lugar) {
     // El aggregate devolvió el ID sin poblar: buscar en store y en caché
@@ -241,7 +245,9 @@ watch(() => usuarioStore.usuario, cargarRecomendados, { immediate: true })
               – {{ formatearFecha(rec.fechaFin) }}
             </template>
           </p>
-          <p class="rec-meta">📍 {{ nombreLugar(rec.lugarReferencia) ?? lugarPorEventoReactivo[rec._id] ?? '—' }}</p>
+          <p class="rec-meta">
+            📍 {{ nombreLugar(rec.lugarReferencia) ?? lugarPorEventoReactivo[rec._id] ?? '—' }}
+          </p>
 
           <div class="rec-footer">
             <span v-if="rec.promedioValoracion" class="rec-rating">
@@ -340,6 +346,16 @@ watch(() => usuarioStore.usuario, cargarRecomendados, { immediate: true })
             <span class="cover-mes">{{ partesFecha(evento.fechaInicio)!.mes }}</span>
           </span>
         </div>
+        <BotonFavorito
+          class="card-fav"
+          :item="{
+            ...favoritoDeEvento(evento),
+            lugarNombre:
+              nombreLugar(evento.lugarReferencia) ??
+              lugarPorEventoReactivo[evento._id] ??
+              undefined,
+          }"
+        />
         <div class="card-badges card-tag">
           <span v-if="esEventoPasado(evento.fechaFin)" class="estado-pasado-tag">Finalizado</span>
           <span v-if="evento.tipo" class="event-tag">{{ evento.tipo }}</span>
@@ -365,7 +381,11 @@ watch(() => usuarioStore.usuario, cargarRecomendados, { immediate: true })
             </div>
             <div>
               <dt>Lugar</dt>
-              <dd>{{ nombreLugar(evento.lugarReferencia) ?? lugarPorEventoReactivo[evento._id] ?? '—' }}</dd>
+              <dd>
+                {{
+                  nombreLugar(evento.lugarReferencia) ?? lugarPorEventoReactivo[evento._id] ?? '—'
+                }}
+              </dd>
             </div>
           </dl>
           <!-- Resumen compacto: el componente completo de reseñas vive en el detalle -->

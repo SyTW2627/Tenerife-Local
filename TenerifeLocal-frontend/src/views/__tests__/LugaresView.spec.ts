@@ -5,6 +5,7 @@ import type { AxiosResponse } from 'axios'
 import api from '@/api'
 import type { Lugar } from '@/stores/lugares'
 import { useUsuarioStore } from '@/stores/usuario'
+import { useFavoritosStore } from '@/stores/favoritos'
 import LugaresView from '../LugaresView.vue'
 
 vi.mock('@/api', () => ({
@@ -277,5 +278,34 @@ describe('LugaresView', () => {
     expect(teide!.get('h2').text()).toBe('Teide')
     expect(garachico!.get('.card-cover img').attributes('src')).toBe('/fotos/garachico.jpg')
     expect(garachico!.get('.place-tag').text()).toBe('Joya local')
+  })
+
+  it('permite guardar un lugar para después desde su tarjeta', async () => {
+    localStorage.clear()
+    const lugares: Lugar[] = [
+      {
+        _id: 'teide',
+        nombre: 'P.N. del Teide',
+        categorias: ['Montaña'],
+        descripcion: 'El pico más alto de España.',
+        etiquetaVisual: 'rojo',
+      },
+    ]
+    vi.mocked(api.get).mockResolvedValue({ data: lugares } as AxiosResponse<Lugar[]>)
+    const wrapper = mount(LugaresView, { global: { stubs: { RouterLink: routerLinkStub } } })
+    await flushPromises()
+
+    const boton = wrapper.get('.place-card .card-fav')
+    expect(boton.attributes('aria-label')).toBe('Guardar «P.N. del Teide» para después')
+    await boton.trigger('click')
+
+    expect(boton.attributes('aria-pressed')).toBe('true')
+    expect(useFavoritosStore().favoritos[0]).toMatchObject({
+      tipo: 'lugar',
+      id: 'teide',
+      titulo: 'P.N. del Teide',
+      categorias: ['Montaña'],
+    })
+    localStorage.clear()
   })
 })

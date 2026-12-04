@@ -15,6 +15,7 @@ import AdminEventosView from '@/views/AdminEventosView.vue'
 import RutasView from '@/views/RutasView.vue'
 import CrearRutaView from '@/views/CrearRutaView.vue'
 import RutaDetalleView from '@/views/RutaDetalleView.vue'
+import GuardadosView from '@/views/GuardadosView.vue'
 import { useUsuarioStore } from '@/stores/usuario'
 
 declare module 'vue-router' {
@@ -108,6 +109,12 @@ export const routes: RouteRecordRaw[] = [
     meta: { breadcrumb: 'Moderación de eventos', requiresAuth: true, requiresAdmin: true },
   },
 
+  {
+    path: '/guardados',
+    name: 'Guardados',
+    component: GuardadosView,
+    meta: { breadcrumb: 'Guardados' },
+  },
   {
     path: '/profile',
     name: 'User Profile',

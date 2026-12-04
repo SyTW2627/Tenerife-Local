@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { nextTick } from 'vue'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { useUsuarioStore } from '@/stores/usuario'
+import { useFavoritosStore } from '@/stores/favoritos'
 import Header from '../Header.vue'
 
 describe('Header', () => {
@@ -136,5 +137,19 @@ describe('Header', () => {
     window.dispatchEvent(new Event('scroll'))
     await nextTick()
     expect(wrapper.get('header').classes()).not.toContain('is-scrolled')
+  })
+
+  it('ofrece un acceso a Guardados con el número de elementos fuera del menú', async () => {
+    expect(wrapper.get('.saved-link').attributes('href')).toBe('/guardados')
+    expect(wrapper.get('.saved-link').attributes('aria-label')).toBe('Guardados: 0 elementos')
+    expect(wrapper.find('.saved-count').exists()).toBe(false)
+    expect(wrapper.get('nav').find('.saved-link').exists()).toBe(false)
+
+    useFavoritosStore(pinia).guardar({ tipo: 'lugar', id: 'teide', titulo: 'Teide' })
+    await nextTick()
+
+    expect(wrapper.get('.saved-count').text()).toBe('1')
+    expect(wrapper.get('.saved-link').attributes('aria-label')).toBe('Guardados: 1 elemento')
+    useFavoritosStore(pinia).quitar('lugar', 'teide')
   })
 })

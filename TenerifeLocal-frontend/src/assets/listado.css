@@ -241,6 +241,14 @@
   letter-spacing: -0.04em;
 }
 
+/* Botón "Guardar para después" sobre la portada, por encima del enlace que cubre la tarjeta */
+.card-fav {
+  position: absolute;
+  top: 0.75rem;
+  right: 0.75rem;
+  z-index: 2;
+}
+
 .card-tag {
   position: absolute;
   top: 0.9rem;
