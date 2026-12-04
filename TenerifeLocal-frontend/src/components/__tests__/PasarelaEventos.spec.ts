@@ -1,5 +1,6 @@
 import { createPinia, setActivePinia } from 'pinia'
 import { flushPromises, mount } from '@vue/test-utils'
+import { nextTick } from 'vue'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import PasarelaEventos from '../PasarelaEventos.vue'
 
@@ -94,5 +95,76 @@ describe('PasarelaEventos', () => {
     expect(wrapper.find('.pasarela-eventos__tarjeta a[href="/eventos/evento-dos"]').exists()).toBe(
       true,
     )
+  })
+
+  it('se maneja con el teclado y anuncia el cambio de forma breve', async () => {
+    const wrapper = montarPasarela()
+    await flushPromises()
+
+    const anuncio = wrapper.get('[aria-live="polite"]')
+    expect(anuncio.text()).toBe('Evento 1 de 2: Concierto en la plaza')
+
+    await wrapper.get('.pasarela-eventos').trigger('keydown', { key: 'ArrowRight' })
+    expect(wrapper.get('h3').text()).toBe('Fiesta del pueblo')
+    expect(anuncio.text()).toBe('Evento 2 de 2: Fiesta del pueblo')
+
+    await wrapper.get('.pasarela-eventos').trigger('keydown', { key: 'Home' })
+    expect(wrapper.get('h3').text()).toBe('Concierto en la plaza')
+  })
+
+  it('etiqueta controles, diapositiva e indicadores para lectores de pantalla', async () => {
+    const wrapper = montarPasarela()
+    await flushPromises()
+
+    const ventana = wrapper.get('.pasarela-viewport')
+    expect(wrapper.get('[aria-label="Siguiente evento"]').attributes('aria-controls')).toBe(
+      ventana.attributes('id'),
+    )
+    const tarjeta = wrapper.get('.pasarela-eventos__tarjeta')
+    expect(tarjeta.attributes('role')).toBe('group')
+    expect(tarjeta.attributes('aria-roledescription')).toBe('diapositiva')
+    expect(tarjeta.attributes('aria-label')).toBe('1 de 2')
+
+    const indicadores = wrapper.findAll('.indicadores button')
+    expect(indicadores.map((b) => b.attributes('aria-label'))).toEqual([
+      'Mostrar evento 1: Concierto en la plaza',
+      'Mostrar evento 2: Fiesta del pueblo',
+    ])
+    await indicadores[1]!.trigger('click')
+    expect(indicadores[1]!.attributes('aria-current')).toBe('true')
+    expect(indicadores[0]!.attributes('aria-current')).toBeUndefined()
+    expect(wrapper.get('h3').text()).toBe('Fiesta del pueblo')
+  })
+
+  it('cambia de evento al deslizar en pantallas táctiles', async () => {
+    const wrapper = montarPasarela()
+    await flushPromises()
+
+    const ventana = wrapper.get('.pasarela-viewport').element
+    const puntero = (tipo: string, clientX: number, clientY: number) =>
+      ventana.dispatchEvent(
+        new PointerEvent(tipo, { clientX, clientY, pointerType: 'touch', bubbles: true }),
+      )
+    puntero('pointerdown', 220, 0)
+    puntero('pointerup', 90, 8)
+    await nextTick()
+    expect(wrapper.get('h3').text()).toBe('Fiesta del pueblo')
+  })
+
+  it('ofrece reintentar si falla la carga y enlaza al listado si no hay eventos', async () => {
+    get.mockRejectedValueOnce(new Error('Sin conexión')).mockResolvedValueOnce({ data: eventos })
+    const wrapper = montarPasarela()
+    await flushPromises()
+
+    const alerta = wrapper.get('[role="alert"]')
+    expect(alerta.text()).toContain('Sin conexión')
+    await alerta.get('button').trigger('click')
+    await flushPromises()
+    expect(wrapper.get('h3').text()).toBe('Concierto en la plaza')
+
+    get.mockResolvedValue({ data: [eventos[0]] })
+    const vacia = montarPasarela()
+    await flushPromises()
+    expect(vacia.get('.estado a').attributes('href')).toBe('/eventos')
   })
 })

@@ -18,6 +18,7 @@
 .calendario-mes {
   position: relative;
   color: #ffffff;
+  overflow-wrap: anywhere;
 }
 
 .calendario-semana {
@@ -84,6 +85,10 @@
   font-weight: 600;
 }
 
+.pasarela-eventos__datos > div {
+  min-width: 0;
+}
+
 .pasarela-eventos__acciones {
   display: flex;
   flex-wrap: wrap;
@@ -99,4 +104,24 @@
 
 .pasarela-eventos__enlace:hover {
   color: var(--color-primary);
+}
+
+@media (max-width: 720px) {
+  .pasarela-eventos__calendario {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: flex-start;
+    gap: 0.25rem 0.75rem;
+    min-height: 0;
+    padding: 1.25rem 1.5rem;
+  }
+
+  .calendario-semana {
+    flex-basis: 100%;
+  }
+
+  .calendario-dia {
+    font-size: 4rem;
+  }
 }

@@ -3,6 +3,7 @@ import { computed, onMounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import api from '@/api'
 import SkeletonLoader from '@/components/SkeletonLoader.vue'
+import { usePasarela } from '@/composables/usePasarela'
 import { useLugaresStore, type Lugar } from '@/stores/lugares'
 
 interface ResumenLugar {
@@ -34,12 +35,26 @@ function esResumenLugar(value: unknown): value is ResumenLugar {
 
 const lugaresStore = useLugaresStore()
 const seleccionados = ref<LugarEnPasarela[]>([])
-const indiceActual = ref(0)
 const seleccionAleatoria = ref(false)
 const cargando = ref(true)
 const error = ref<string | null>(null)
 
+const { indiceActual, direccion, posicion, irA, siguiente, anterior, alPulsarTecla, gestos } =
+  usePasarela(computed(() => seleccionados.value.length))
+
 const lugarActual = computed(() => seleccionados.value[indiceActual.value])
+
+// Imágenes que fallaron al cargar: se sustituyen por la portada ilustrada
+const imagenesFallidas = ref(new Set<string>())
+
+function imagenPortada(lugar: Lugar) {
+  const url = lugar.imagenes?.find((imagen) => imagen.trim())
+  return url && !imagenesFallidas.value.has(url) ? url : null
+}
+
+function marcarImagenFallida(url: string) {
+  imagenesFallidas.value = new Set(imagenesFallidas.value).add(url)
+}
 
 function mezclar<T>(elementos: T[]): T[] {
   const resultado = [...elementos]
@@ -101,12 +116,6 @@ async function cargarPasarela() {
   }
 }
 
-function cambiarLugar(direccion: number) {
-  const total = seleccionados.value.length
-  if (total === 0) return
-  indiceActual.value = (indiceActual.value + direccion + total) % total
-}
-
 function estrellas(promedio: number): string {
   const llenas = Math.round(promedio)
   return `${'★'.repeat(llenas)}${'☆'.repeat(5 - llenas)}`
@@ -116,7 +125,12 @@ onMounted(cargarPasarela)
 </script>
 
 <template>
-  <section class="pasarela" aria-labelledby="pasarela-titulo">
+  <section
+    class="pasarela"
+    aria-labelledby="pasarela-titulo"
+    aria-roledescription="carrusel"
+    @keydown="alPulsarTecla"
+  >
     <header class="pasarela-heading">
       <div>
         <p class="eyebrow">
@@ -132,13 +146,25 @@ onMounted(cargarPasarela)
 
       <div v-if="!cargando && !error && seleccionados.length > 1" class="controles">
         <span class="contador" aria-hidden="true">
-          {{ String(indiceActual + 1).padStart(2, '0') }}
-          <span>/ {{ String(seleccionados.length).padStart(2, '0') }}</span>
+          {{ posicion.actual }}
+          <span>/ {{ posicion.total }}</span>
         </span>
-        <button class="control" type="button" aria-label="Lugar anterior" @click="cambiarLugar(-1)">
+        <button
+          class="control"
+          type="button"
+          aria-label="Lugar anterior"
+          aria-controls="pasarela-lugares-ventana"
+          @click="anterior"
+        >
           <span aria-hidden="true">←</span>
         </button>
-        <button class="control" type="button" aria-label="Siguiente lugar" @click="cambiarLugar(1)">
+        <button
+          class="control"
+          type="button"
+          aria-label="Siguiente lugar"
+          aria-controls="pasarela-lugares-ventana"
+          @click="siguiente"
+        >
           <span aria-hidden="true">→</span>
         </button>
       </div>
@@ -148,69 +174,105 @@ onMounted(cargarPasarela)
 
     <div v-else-if="error" class="estado error" role="alert">
       <p>No se pudo cargar la pasarela: {{ error }}</p>
-      <button type="button" @click="cargarPasarela">Intentar de nuevo</button>
+      <button type="button" class="btn btn-primary" @click="cargarPasarela">
+        Intentar de nuevo
+      </button>
     </div>
 
-    <p v-else-if="seleccionados.length === 0" class="estado">Todavía no hay lugares disponibles.</p>
+    <div v-else-if="seleccionados.length === 0" class="estado">
+      <p>Todavía no hay lugares disponibles.</p>
+      <RouterLink to="/lugares" class="btn btn-secondary">Explorar lugares</RouterLink>
+    </div>
 
-    <div v-else class="contenido-pasarela" aria-live="polite">
-      <Transition name="cambio" mode="out-in">
-        <article v-if="lugarActual" :key="lugarActual.lugar._id" class="lugar-card pasarela-card">
-          <div
-            class="pasarela-cover"
-            :class="`cover-${lugarActual.lugar.etiquetaVisual}`"
-            aria-hidden="true"
+    <div v-else class="contenido-pasarela">
+      <!-- Anuncio breve del cambio (en lugar de leer la tarjeta completa) -->
+      <p class="sr-only" aria-live="polite" aria-atomic="true">
+        <template v-if="lugarActual">
+          Lugar {{ indiceActual + 1 }} de {{ seleccionados.length }}: {{ lugarActual.lugar.nombre }}
+        </template>
+      </p>
+
+      <div id="pasarela-lugares-ventana" class="pasarela-viewport" v-bind="gestos">
+        <Transition :name="`cambio-${direccion}`">
+          <article
+            v-if="lugarActual"
+            :key="lugarActual.lugar._id"
+            class="lugar-card pasarela-card"
+            role="group"
+            aria-roledescription="diapositiva"
+            :aria-label="`${indiceActual + 1} de ${seleccionados.length}`"
           >
-            <img
-              v-if="lugarActual.lugar.imagenes?.[0]"
-              :src="lugarActual.lugar.imagenes[0]"
-              alt=""
-            />
-            <span v-else class="contour" />
-            <span class="cover-numero">{{ String(indiceActual + 1).padStart(2, '0') }}</span>
-            <span class="cover-etiqueta">
-              {{ lugarActual.lugar.etiquetaVisual === 'rojo' ? 'Imprescindible' : 'Joya local' }}
-            </span>
-          </div>
-
-          <div class="pasarela-info">
-            <p class="posicion">
-              {{
-                seleccionAleatoria
-                  ? 'Selección aleatoria'
-                  : `Lugar ${indiceActual + 1} de los mejor valorados`
-              }}
-            </p>
-            <h3>{{ lugarActual.lugar.nombre }}</h3>
-            <p class="descripcion">{{ lugarActual.lugar.descripcion }}</p>
-            <div v-if="lugarActual.resumen" class="valoracion">
-              <span
-                class="estrellas"
-                :aria-label="`${lugarActual.resumen.promedio.toFixed(1)} de 5 estrellas`"
-              >
-                {{ estrellas(lugarActual.resumen.promedio) }}
-              </span>
-              <span>
-                {{ lugarActual.resumen.promedio.toFixed(1) }} / 5 · {{ lugarActual.resumen.total }}
-                {{ lugarActual.resumen.total === 1 ? 'reseña' : 'reseñas' }}
+            <div
+              class="pasarela-cover"
+              :class="[
+                `cover-${lugarActual.lugar.etiquetaVisual}`,
+                { 'con-imagen': imagenPortada(lugarActual.lugar) },
+              ]"
+              aria-hidden="true"
+            >
+              <img
+                v-if="imagenPortada(lugarActual.lugar)"
+                :src="imagenPortada(lugarActual.lugar)!"
+                alt=""
+                @error="marcarImagenFallida(imagenPortada(lugarActual.lugar)!)"
+              />
+              <span v-else class="contour" />
+              <span class="cover-numero">{{ posicion.actual }}</span>
+              <span class="cover-etiqueta">
+                {{ lugarActual.lugar.etiquetaVisual === 'rojo' ? 'Imprescindible' : 'Joya local' }}
               </span>
             </div>
-            <p v-else class="sin-resenas">Aún no tiene reseñas.</p>
-            <RouterLink :to="`/lugares/${lugarActual.lugar._id}`" class="btn btn-primary ver-lugar">
-              Ver lugar <span aria-hidden="true">→</span>
-            </RouterLink>
-          </div>
-        </article>
-      </Transition>
+
+            <div class="pasarela-info">
+              <p class="posicion">
+                {{
+                  seleccionAleatoria
+                    ? 'Selección aleatoria'
+                    : `Lugar ${indiceActual + 1} de los mejor valorados`
+                }}
+              </p>
+              <h3>{{ lugarActual.lugar.nombre }}</h3>
+              <p class="descripcion">{{ lugarActual.lugar.descripcion }}</p>
+              <div v-if="lugarActual.resumen" class="valoracion">
+                <span
+                  class="estrellas"
+                  role="img"
+                  :aria-label="`${lugarActual.resumen.promedio.toFixed(1)} de 5 estrellas`"
+                >
+                  {{ estrellas(lugarActual.resumen.promedio) }}
+                </span>
+                <span>
+                  {{ lugarActual.resumen.promedio.toFixed(1) }} / 5 ·
+                  {{ lugarActual.resumen.total }}
+                  {{ lugarActual.resumen.total === 1 ? 'reseña' : 'reseñas' }}
+                </span>
+              </div>
+              <p v-else class="sin-resenas">Aún no tiene reseñas.</p>
+              <div class="acciones">
+                <RouterLink
+                  :to="`/lugares/${lugarActual.lugar._id}`"
+                  class="btn btn-primary ver-lugar"
+                >
+                  Ver lugar <span aria-hidden="true">→</span>
+                </RouterLink>
+                <RouterLink to="/lugares" class="ver-todos link-arrow">
+                  Ver todos los lugares <span aria-hidden="true">→</span>
+                </RouterLink>
+              </div>
+            </div>
+          </article>
+        </Transition>
+      </div>
 
       <nav v-if="seleccionados.length > 1" class="indicadores" aria-label="Lugares destacados">
         <button
-          v-for="(_, indice) in seleccionados"
-          :key="indice"
+          v-for="(item, indice) in seleccionados"
+          :key="item.lugar._id"
           type="button"
-          :aria-label="`Mostrar lugar ${indice + 1}`"
+          aria-controls="pasarela-lugares-ventana"
+          :aria-label="`Mostrar lugar ${indice + 1}: ${item.lugar.nombre}`"
           :aria-current="indice === indiceActual ? 'true' : undefined"
-          @click="indiceActual = indice"
+          @click="irA(indice)"
         />
       </nav>
     </div>
@@ -227,6 +289,17 @@ onMounted(cargarPasarela)
 .cover-turquesa {
   background: linear-gradient(140deg, #cfe9e6 0%, #7fbdb8 100%);
   color: rgb(14 78 74 / 30%);
+}
+
+/* Sin foto, el numeral toma el tono oscuro de la etiqueta para contrastar con la portada clara */
+.cover-rojo:not(.con-imagen) .cover-numero {
+  color: var(--color-tag-must);
+  text-shadow: none;
+}
+
+.cover-turquesa:not(.con-imagen) .cover-numero {
+  color: var(--color-tag-gem);
+  text-shadow: none;
 }
 
 .pasarela-info h3 {
@@ -271,7 +344,21 @@ onMounted(cargarPasarela)
   font-size: var(--text-sm);
 }
 
-.ver-lugar {
+.acciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.5rem;
   margin-top: 1.5rem;
+}
+
+.ver-todos {
+  color: var(--color-ink);
+  font-size: var(--text-sm);
+  font-weight: 700;
+}
+
+.ver-todos:hover {
+  color: var(--color-primary);
 }
 </style>

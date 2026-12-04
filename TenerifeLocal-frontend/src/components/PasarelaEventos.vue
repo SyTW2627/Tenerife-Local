@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted } from 'vue'
 import { RouterLink } from 'vue-router'
 import { useEventosStore, type Evento } from '@/stores/eventos'
 import SkeletonLoader from '@/components/SkeletonLoader.vue'
+import { usePasarela } from '@/composables/usePasarela'
 
 const eventosStore = useEventosStore()
-const indiceActual = ref(0)
 const ahora = Date.now()
 
 const eventosProximos = computed(() =>
@@ -19,13 +19,10 @@ const eventosProximos = computed(() =>
     .slice(0, 3),
 )
 
-const eventoActual = computed(() => eventosProximos.value[indiceActual.value])
+const { indiceActual, direccion, posicion, irA, siguiente, anterior, alPulsarTecla, gestos } =
+  usePasarela(computed(() => eventosProximos.value.length))
 
-function cambiarEvento(direccion: number) {
-  const total = eventosProximos.value.length
-  if (total === 0) return
-  indiceActual.value = (indiceActual.value + direccion + total) % total
-}
+const eventoActual = computed(() => eventosProximos.value[indiceActual.value])
 
 function formatearFecha(fecha: string) {
   const fechaEvento = new Date(fecha)
@@ -65,7 +62,12 @@ onMounted(() => eventosStore.obtenerEventos())
 </script>
 
 <template>
-  <section class="pasarela pasarela-eventos" aria-labelledby="pasarela-eventos-titulo">
+  <section
+    class="pasarela pasarela-eventos"
+    aria-labelledby="pasarela-eventos-titulo"
+    aria-roledescription="carrusel"
+    @keydown="alPulsarTecla"
+  >
     <header class="pasarela-heading">
       <div>
         <p class="eyebrow"><span class="section-index" aria-hidden="true">02</span> Agenda local</p>
@@ -78,14 +80,15 @@ onMounted(() => eventosStore.obtenerEventos())
         class="controles"
       >
         <span class="contador" aria-hidden="true">
-          {{ String(indiceActual + 1).padStart(2, '0') }}
-          <span>/ {{ String(eventosProximos.length).padStart(2, '0') }}</span>
+          {{ posicion.actual }}
+          <span>/ {{ posicion.total }}</span>
         </span>
         <button
           class="control pasarela-eventos__control"
           type="button"
           aria-label="Evento anterior"
-          @click="cambiarEvento(-1)"
+          aria-controls="pasarela-eventos-ventana"
+          @click="anterior"
         >
           <span aria-hidden="true">←</span>
         </button>
@@ -93,7 +96,8 @@ onMounted(() => eventosStore.obtenerEventos())
           class="control pasarela-eventos__control"
           type="button"
           aria-label="Siguiente evento"
-          @click="cambiarEvento(1)"
+          aria-controls="pasarela-eventos-ventana"
+          @click="siguiente"
         >
           <span aria-hidden="true">→</span>
         </button>
@@ -108,66 +112,80 @@ onMounted(() => eventosStore.obtenerEventos())
 
     <div v-else-if="eventosStore.error" class="estado error" role="alert">
       <p>No se pudieron cargar los eventos: {{ eventosStore.error }}</p>
-      <button type="button" @click="eventosStore.obtenerEventos()">Intentar de nuevo</button>
+      <button type="button" class="btn btn-primary" @click="eventosStore.obtenerEventos()">
+        Intentar de nuevo
+      </button>
     </div>
 
     <div v-else-if="eventosProximos.length === 0" class="estado">
-      No hay eventos próximos por el momento.
-      <RouterLink to="/eventos">Explorar todos los eventos</RouterLink>
+      <p>No hay eventos próximos por el momento.</p>
+      <RouterLink to="/eventos" class="btn btn-secondary">Explorar todos los eventos</RouterLink>
     </div>
 
-    <div v-else class="pasarela-eventos__contenido" aria-live="polite">
-      <Transition name="cambio" mode="out-in">
-        <article
-          v-if="eventoActual"
-          :key="eventoActual._id"
-          class="pasarela-card pasarela-eventos__tarjeta"
-        >
-          <div class="pasarela-cover pasarela-eventos__calendario" aria-hidden="true">
-            <span class="contour" />
-            <template v-if="partesFecha(eventoActual.fechaInicio)">
-              <span class="calendario-semana">{{
-                partesFecha(eventoActual.fechaInicio)!.semana
-              }}</span>
-              <span class="calendario-dia">{{ partesFecha(eventoActual.fechaInicio)!.dia }}</span>
-              <span class="calendario-mes">
-                {{ partesFecha(eventoActual.fechaInicio)!.mes }}
-                {{ partesFecha(eventoActual.fechaInicio)!.anio }}
-              </span>
-            </template>
-          </div>
+    <div v-else class="pasarela-eventos__contenido">
+      <p class="sr-only" aria-live="polite" aria-atomic="true">
+        <template v-if="eventoActual">
+          Evento {{ indiceActual + 1 }} de {{ eventosProximos.length }}: {{ eventoActual.titulo }}
+        </template>
+      </p>
 
-          <div class="pasarela-info">
-            <p class="posicion">
-              {{ indiceActual + 1 }} de {{ eventosProximos.length }} próximos eventos
-            </p>
-            <span v-if="eventoActual.tipo" class="pasarela-eventos__tipo">
-              {{ eventoActual.tipo }}
-            </span>
-            <h3>{{ eventoActual.titulo }}</h3>
-            <dl class="pasarela-eventos__datos">
-              <div>
-                <dt>Cuándo</dt>
-                <dd class="pasarela-eventos__fecha">{{ rangoFechas(eventoActual) }}</dd>
-              </div>
-              <div>
-                <dt>Dónde</dt>
-                <dd class="pasarela-eventos__lugar">
-                  {{ nombreLugar(eventoActual.lugarReferencia) }}
-                </dd>
-              </div>
-            </dl>
-            <div class="pasarela-eventos__acciones">
-              <RouterLink class="btn btn-primary" :to="`/eventos/${eventoActual._id}`">
-                Ver evento <span aria-hidden="true">→</span>
-              </RouterLink>
-              <RouterLink class="pasarela-eventos__enlace link-arrow" to="/eventos">
-                Ver todos los eventos <span aria-hidden="true">→</span>
-              </RouterLink>
+      <div id="pasarela-eventos-ventana" class="pasarela-viewport" v-bind="gestos">
+        <Transition :name="`cambio-${direccion}`">
+          <article
+            v-if="eventoActual"
+            :key="eventoActual._id"
+            class="pasarela-card pasarela-eventos__tarjeta"
+            role="group"
+            aria-roledescription="diapositiva"
+            :aria-label="`${indiceActual + 1} de ${eventosProximos.length}`"
+          >
+            <div class="pasarela-cover pasarela-eventos__calendario" aria-hidden="true">
+              <span class="contour" />
+              <template v-if="partesFecha(eventoActual.fechaInicio)">
+                <span class="calendario-semana">{{
+                  partesFecha(eventoActual.fechaInicio)!.semana
+                }}</span>
+                <span class="calendario-dia">{{ partesFecha(eventoActual.fechaInicio)!.dia }}</span>
+                <span class="calendario-mes">
+                  {{ partesFecha(eventoActual.fechaInicio)!.mes }}
+                  {{ partesFecha(eventoActual.fechaInicio)!.anio }}
+                </span>
+              </template>
+              <span v-else class="calendario-mes">Fecha por confirmar</span>
             </div>
-          </div>
-        </article>
-      </Transition>
+
+            <div class="pasarela-info">
+              <p class="posicion">
+                {{ indiceActual + 1 }} de {{ eventosProximos.length }} próximos eventos
+              </p>
+              <span v-if="eventoActual.tipo" class="pasarela-eventos__tipo">
+                {{ eventoActual.tipo }}
+              </span>
+              <h3>{{ eventoActual.titulo }}</h3>
+              <dl class="pasarela-eventos__datos">
+                <div>
+                  <dt>Cuándo</dt>
+                  <dd class="pasarela-eventos__fecha">{{ rangoFechas(eventoActual) }}</dd>
+                </div>
+                <div>
+                  <dt>Dónde</dt>
+                  <dd class="pasarela-eventos__lugar">
+                    {{ nombreLugar(eventoActual.lugarReferencia) }}
+                  </dd>
+                </div>
+              </dl>
+              <div class="pasarela-eventos__acciones">
+                <RouterLink class="btn btn-primary" :to="`/eventos/${eventoActual._id}`">
+                  Ver evento <span aria-hidden="true">→</span>
+                </RouterLink>
+                <RouterLink class="pasarela-eventos__enlace link-arrow" to="/eventos">
+                  Ver todos los eventos <span aria-hidden="true">→</span>
+                </RouterLink>
+              </div>
+            </div>
+          </article>
+        </Transition>
+      </div>
 
       <nav
         v-if="eventosProximos.length > 1"
@@ -175,12 +193,13 @@ onMounted(() => eventosStore.obtenerEventos())
         aria-label="Eventos próximos"
       >
         <button
-          v-for="(_, indice) in eventosProximos"
-          :key="indice"
+          v-for="(evento, indice) in eventosProximos"
+          :key="evento._id"
           type="button"
-          :aria-label="`Mostrar evento ${indice + 1}`"
+          aria-controls="pasarela-eventos-ventana"
+          :aria-label="`Mostrar evento ${indice + 1}: ${evento.titulo}`"
           :aria-current="indice === indiceActual ? 'true' : undefined"
-          @click="indiceActual = indice"
+          @click="irA(indice)"
         />
       </nav>
     </div>
