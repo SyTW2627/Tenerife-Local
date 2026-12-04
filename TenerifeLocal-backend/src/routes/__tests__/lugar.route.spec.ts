@@ -224,4 +224,44 @@ describe('GET /api/lugares/:id/similares y /recomendados', () => {
     expect(recomendados.body[0]).toMatchObject({ nombre: 'Centro histórico', afinidad: 100 });
     expect(recomendados.body.map((lugar: { _id: string }) => lugar._id)).toContain(String(otro._id));
   });
+
+  it('cruza presupuesto y accesibilidad del lugar con perfilViajero en /recomendados', async () => {
+    const viajero = await Usuario.create({
+      nombre: 'Accesible y Económico',
+      email: 'presupuesto@lugar.test',
+      password: 'secreto',
+      perfilViajero: {
+        gustos: ['Cultura'],
+        presupuesto: 'bajo',
+        nivelMovilidad: 'reducida'
+      }
+    });
+    const tokenViajero = jwt.sign({ id: String(viajero._id), rol: 'user' }, JWT_SECRET);
+
+    await crearLugar({
+      nombre: 'Auditorio Caro',
+      categorias: ['Cultura'],
+      presupuesto: 'alto',
+      accesibilidad: 'alta'
+    });
+    await crearLugar({
+      nombre: 'Ruta Inaccesible',
+      categorias: ['Cultura'],
+      presupuesto: 'bajo',
+      accesibilidad: 'baja'
+    });
+    await crearLugar({
+      nombre: 'Plaza Accesible',
+      categorias: ['Cultura'],
+      presupuesto: 'bajo',
+      accesibilidad: 'alta'
+    });
+
+    const res = await request(app).get('/api/lugares/recomendados').set(auth(tokenViajero));
+
+    expect(res.status).toBe(200);
+    expect(res.body[0].nombre).toBe('Plaza Accesible');
+    expect(res.body[0].afinidad).toBeGreaterThan(res.body[1].afinidad);
+    expect(res.body[res.body.length - 1].nombre).toBe('Ruta Inaccesible');
+  });
 });
