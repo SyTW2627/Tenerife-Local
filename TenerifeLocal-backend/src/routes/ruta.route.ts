@@ -10,7 +10,8 @@ import {
   obtenerPerfilUsuario,
   obtenerLugaresCandidatos,
   obtenerEventosEnRango,
-  diaADate
+  diaADate,
+  reloj
 } from '../services/ruta.service';
 
 export const rutaRouter = Router();
@@ -20,7 +21,9 @@ rutaRouter.post('/generar', verificarToken, async (req: AuthRequest, res) => {
   try {
     const { fechaInicio, fechaFin, titulo, gustos, guardar } = req.body ?? {};
 
-    const validacion = validarFechasRuta(fechaInicio, fechaFin);
+    // Se bloquean fechas pasadas (hora de Canarias) y empezar hoy cuando ya es tarde
+    const ahora = reloj.ahora();
+    const validacion = validarFechasRuta(fechaInicio, fechaFin, { ahora });
     if (!validacion.ok) {
       return res.status(400).json({ message: validacion.error });
     }
@@ -40,7 +43,7 @@ rutaRouter.post('/generar', verificarToken, async (req: AuthRequest, res) => {
       obtenerEventosEnRango(validacion.inicio, validacion.fin)
     ]);
 
-    const dias = generarItinerario({ dias: validacion.dias, lugares, eventos, perfil: perfilAplicado });
+    const dias = generarItinerario({ dias: validacion.dias, lugares, eventos, perfil: perfilAplicado, ahora });
 
     const ruta = new Ruta({
       usuario: req.usuario!.id,

@@ -34,6 +34,8 @@ const editando = ref(false)
 const estadoGuardado = ref('')
 const errorEdicion = ref<string | null>(null)
 const diasPrevios = ref<DiaRuta[] | null>(null)
+/** Cada día debe conservar al menos una parada (SCRUM-119) */
+const AVISO_UNICA_PARADA = 'Es la única parada del día: cada día necesita al menos una.'
 const paradaAQuitar = ref<{ dia: number; indice: number } | null>(null)
 const confirmandoRestaurar = ref(false)
 const horario = ref<{ dia: number; indice: number; inicio: string; fin: string } | null>(null)
@@ -542,7 +544,8 @@ async function eliminar() {
                     <span class="sr-only">Mover «{{ actividad.titulo }}» a otro día</span>
                     <select
                       class="edit-dia-select"
-                      :disabled="rutasStore.guardando"
+                      :disabled="rutasStore.guardando || dia.actividades.length <= 1"
+                      :title="dia.actividades.length <= 1 ? AVISO_UNICA_PARADA : undefined"
                       @change="moverOtroDia(diaIndex, index, $event)"
                     >
                       <option value="">Mover a…</option>
@@ -565,7 +568,8 @@ async function eliminar() {
                   <button
                     type="button"
                     class="text-button text-button-danger edit-quitar"
-                    :disabled="rutasStore.guardando"
+                    :disabled="rutasStore.guardando || dia.actividades.length <= 1"
+                    :title="dia.actividades.length <= 1 ? AVISO_UNICA_PARADA : undefined"
                     aria-haspopup="dialog"
                     @click="pedirQuitar(diaIndex, index)"
                   >

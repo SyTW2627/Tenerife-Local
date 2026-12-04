@@ -309,11 +309,15 @@ describe('RutasView · presentación mejorada', () => {
 
 describe('CrearRutaView', () => {
   afterEach(() => {
+    vi.useRealTimers()
     vi.restoreAllMocks()
   })
 
   beforeEach(() => {
     vi.resetAllMocks()
+    // "Hoy" fijo (4 dic 2026, 12:00 en Canarias): las fechas de los tests no caducan
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-12-04T12:00:00.000Z'))
   })
 
   it('muestra el mensaje del backend cuando no se puede generar la ruta', async () => {
@@ -331,6 +335,56 @@ describe('CrearRutaView', () => {
       titulo: undefined,
     })
     expect(wrapper.get('[role="alert"]').text()).toContain('El rango de fechas no es válido.')
+  })
+
+  it('los selectores no ofrecen días pasados ni más de 14 días (SCRUM-119)', async () => {
+    const { wrapper } = await montarVista(CrearRutaView, '/rutas/nueva')
+    const [inicio, fin] = wrapper.findAll('input[type="date"]')
+
+    expect(inicio!.attributes('min')).toBe('2026-12-04')
+    await inicio!.setValue('2026-12-10')
+    expect(fin!.attributes('min')).toBe('2026-12-10')
+    expect(fin!.attributes('max')).toBe('2026-12-23')
+  })
+
+  it('bloquea una fecha pasada sin llamar al backend', async () => {
+    const { wrapper } = await montarVista(CrearRutaView, '/rutas/nueva')
+
+    await wrapper.get('input[type="date"]').setValue('2026-12-03')
+    await wrapper.findAll('input[type="date"]')[1]!.setValue('2026-12-05')
+    await wrapper.get('form').trigger('submit')
+    await flushPromises()
+
+    expect(api.post).not.toHaveBeenCalled()
+    expect(wrapper.get('[role="alert"]').text()).toContain('no puede ser anterior a hoy')
+  })
+
+  it('permite empezar hoy y envía las fechas tal cual, sin desfases de zona horaria', async () => {
+    vi.mocked(api.post).mockResolvedValue(respuesta({ ...ruta, _id: 'nueva' }))
+    const { wrapper, router } = await montarVista(CrearRutaView, '/rutas/nueva')
+
+    await wrapper.get('input[type="date"]').setValue('2026-12-04')
+    await wrapper.findAll('input[type="date"]')[1]!.setValue('2026-12-04')
+    await wrapper.get('form').trigger('submit')
+    await flushPromises()
+
+    expect(api.post).toHaveBeenCalledWith('/rutas/generar', {
+      fechaInicio: '2026-12-04',
+      fechaFin: '2026-12-04',
+      titulo: undefined,
+    })
+    expect(router.currentRoute.value.params.id).toBe('nueva')
+  })
+
+  it('ajusta la fecha de fin si queda antes del nuevo inicio', async () => {
+    const { wrapper } = await montarVista(CrearRutaView, '/rutas/nueva')
+    const [inicio, fin] = wrapper.findAll('input[type="date"]')
+
+    await inicio!.setValue('2026-12-05')
+    await fin!.setValue('2026-12-06')
+    await inicio!.setValue('2026-12-09')
+
+    expect((fin!.element as HTMLInputElement).value).toBe('2026-12-09')
   })
 })
 

@@ -8,6 +8,7 @@ import {
   moverADia,
   moverParada,
   quitarParada,
+  esUltimaParadaDelDia,
 } from '../edicionRuta'
 
 const parada = (titulo: string, horaInicio: string, horaFin: string): ActividadRuta => ({
@@ -107,5 +108,39 @@ describe('edicionRuta', () => {
       'Se solapa con «Teide», que termina a las 12:00.',
     )
     expect(() => editarHorario(dias(), 0, 1, '13:00', '15:00')).toThrow('Se solapa con «Masca»')
+  })
+})
+
+describe('edicionRuta · sin días vacíos (SCRUM-119)', () => {
+  const dosDias = (): DiaRuta[] => [
+    {
+      diaNumero: 1,
+      fecha: '2026-12-07T12:00:00.000Z',
+      actividades: [parada('Teide', '09:00', '12:00')],
+    },
+    {
+      diaNumero: 2,
+      fecha: '2026-12-08T12:00:00.000Z',
+      actividades: [parada('Anaga', '10:00', '13:00'), parada('Masca', '15:00', '16:30')],
+    },
+  ]
+
+  it('no permite quitar la única parada de un día', () => {
+    expect(() => quitarParada(dosDias(), 0, 0)).toThrow(ErrorEdicion)
+    expect(() => quitarParada(dosDias(), 0, 0)).toThrow('única parada del día 1')
+    expect(quitarParada(dosDias(), 1, 0)[1]!.actividades).toHaveLength(1)
+  })
+
+  it('no permite mover a otro día la única parada de un día', () => {
+    expect(() => moverADia(dosDias(), 0, 0, 1)).toThrow(
+      'No se puede mover la única parada del día 1',
+    )
+    const resultado = moverADia(dosDias(), 1, 1, 0)
+    expect(resultado.map((d) => d.actividades.length)).toEqual([2, 1])
+  })
+
+  it('esUltimaParadaDelDia indica cuándo un día se quedaría vacío', () => {
+    expect(esUltimaParadaDelDia(dosDias(), 0)).toBe(true)
+    expect(esUltimaParadaDelDia(dosDias(), 1)).toBe(false)
   })
 })

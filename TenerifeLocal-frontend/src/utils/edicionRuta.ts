@@ -45,6 +45,19 @@ function comprobarPosicion(dias: DiaRuta[], dia: number, indice: number) {
   return actividad
 }
 
+/** Un día no puede quedarse sin paradas al quitar o mover la última (SCRUM-119) */
+export function esUltimaParadaDelDia(dias: DiaRuta[], dia: number) {
+  return (dias[dia]?.actividades.length ?? 0) <= 1
+}
+
+function impedirDiaVacio(dias: DiaRuta[], dia: number, accion: string) {
+  if (esUltimaParadaDelDia(dias, dia)) {
+    throw new ErrorEdicion(
+      `No se puede ${accion} la única parada del día ${dias[dia]!.diaNumero}: cada día de la ruta necesita al menos una.`,
+    )
+  }
+}
+
 /**
  * Reasigna horarios a una nueva ordenación: empieza a la hora de la primera parada
  * original y respeta los huecos por posición y la duración de cada parada.
@@ -93,6 +106,7 @@ export function moverADia(dias: DiaRuta[], dia: number, indice: number, diaDesti
   const actividad = comprobarPosicion(dias, dia, indice)
   if (!dias[diaDestino]) throw new ErrorEdicion('El día de destino no existe.')
   if (diaDestino === dia) return dias
+  impedirDiaVacio(dias, dia, 'mover')
 
   const copia = copiarDias(dias)
   copia[dia]!.actividades.splice(indice, 1)
@@ -112,9 +126,10 @@ export function moverADia(dias: DiaRuta[], dia: number, indice: number, diaDesti
   return copia
 }
 
-/** Quita una parada; el resto mantiene su horario (queda tiempo libre) */
+/** Quita una parada; el resto mantiene su horario (queda tiempo libre). Nunca deja el día vacío */
 export function quitarParada(dias: DiaRuta[], dia: number, indice: number) {
   comprobarPosicion(dias, dia, indice)
+  impedirDiaVacio(dias, dia, 'quitar')
   const copia = copiarDias(dias)
   copia[dia]!.actividades.splice(indice, 1)
   return copia

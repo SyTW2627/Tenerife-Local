@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 import { useRutasStore } from '@/stores/rutas'
+import { MAX_DIAS_RUTA, limitesFechas, validarRangoRuta } from '@/utils/fechasRuta'
 
 const router = useRouter()
 const rutasStore = useRutasStore()
@@ -9,8 +10,25 @@ const fechaInicio = ref('')
 const fechaFin = ref('')
 const titulo = ref('')
 
+// Los selectores no ofrecen días pasados ni rutas de más de MAX_DIAS_RUTA días
+const limites = computed(() => limitesFechas(fechaInicio.value))
+
+// Si la fecha de fin queda fuera del rango al cambiar el inicio, se ajusta sola
+watch(fechaInicio, () => {
+  if (!fechaFin.value) return
+  const { minFin, maxFin } = limites.value
+  if (fechaFin.value < minFin) fechaFin.value = minFin
+  else if (fechaFin.value > maxFin) fechaFin.value = maxFin
+})
+
 async function generar() {
   rutasStore.error = null
+  // El navegador puede saltarse min/max (teclado, autocompletado): se valida igualmente
+  const errorFechas = validarRangoRuta(fechaInicio.value, fechaFin.value)
+  if (errorFechas) {
+    rutasStore.error = errorFechas
+    return
+  }
   try {
     const ruta = await rutasStore.generarRuta({
       fechaInicio: fechaInicio.value,
@@ -41,13 +59,30 @@ async function generar() {
 
       <label>
         Fecha de inicio
-        <input v-model="fechaInicio" type="date" required />
+        <input
+          v-model="fechaInicio"
+          type="date"
+          required
+          :min="limites.minInicio"
+          aria-describedby="ayuda-fechas"
+        />
       </label>
 
       <label>
         Fecha de fin
-        <input v-model="fechaFin" type="date" required />
+        <input
+          v-model="fechaFin"
+          type="date"
+          required
+          :min="limites.minFin"
+          :max="limites.maxFin"
+          aria-describedby="ayuda-fechas"
+        />
       </label>
+
+      <p id="ayuda-fechas" class="ayuda">
+        Desde hoy (hora de Canarias) y hasta {{ MAX_DIAS_RUTA }} días de duración.
+      </p>
 
       <p v-if="rutasStore.error" class="error" role="alert">{{ rutasStore.error }}</p>
 
@@ -149,6 +184,12 @@ h1 {
 
 .route-form button:disabled {
   cursor: wait;
+}
+
+.ayuda {
+  margin: -0.4rem 0 0;
+  color: var(--color-muted);
+  font-size: var(--text-sm);
 }
 
 .error {

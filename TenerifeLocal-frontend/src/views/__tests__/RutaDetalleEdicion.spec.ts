@@ -110,6 +110,23 @@ describe('RutaDetalleView · edición de paradas', () => {
     vi.restoreAllMocks()
   })
 
+  it('no deja quitar ni mover la única parada de un día (SCRUM-119)', async () => {
+    wrapper = await montar()
+    await editar(wrapper)
+
+    const quitar = wrapper.findAll('.edit-quitar')
+    const moverDia = wrapper.findAll('.edit-dia-select')
+    // Día 1: 3 paradas (índices 0-2) · Día 2: 1 parada (índice 3)
+    expect(quitar.map((b) => b.attributes('disabled') !== undefined)).toEqual([
+      false,
+      false,
+      false,
+      true,
+    ])
+    expect(moverDia[3]!.attributes('disabled')).toBeDefined()
+    expect(quitar[3]!.attributes('title')).toContain('única parada del día')
+  })
+
   it('los controles solo aparecen en modo edición', async () => {
     wrapper = await montar()
     expect(wrapper.find('.edit-controls').exists()).toBe(false)

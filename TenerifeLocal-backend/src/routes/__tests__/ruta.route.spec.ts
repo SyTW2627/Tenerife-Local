@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeAll, afterAll, beforeEach } from 'vitest';
+import { describe, it, expect, beforeAll, afterAll, beforeEach, afterEach } from 'vitest';
 import express from 'express';
 import request from 'supertest';
 import mongoose from 'mongoose';
@@ -9,6 +9,7 @@ import { Usuario } from '../../models/usuario.model';
 import { Lugar } from '../../models/lugar.model';
 import { Evento } from '../../models/evento.model';
 import { Ruta } from '../../models/ruta.model';
+import { reloj } from '../../services/ruta.service';
 
 // Mismo secreto que usa auth.middleware.ts
 const JWT_SECRET = process.env.JWT_SECRET || 'fallback_secret';
@@ -24,12 +25,19 @@ let tokenOtro: string;
 
 const auth = (t: string) => ({ Authorization: `Bearer ${t}` });
 
+// Se fija "hoy" (jueves 4 de diciembre de 2026, 12:00 en Canarias) para que las fechas de
+// los tests no caduquen al bloquear las fechas pasadas (SCRUM-119)
+const AHORA_TESTS = new Date('2026-12-04T12:00:00.000Z');
+const relojOriginal = reloj.ahora;
+
 beforeAll(async () => {
+  reloj.ahora = () => AHORA_TESTS;
   mongo = await MongoMemoryServer.create();
   await mongoose.connect(mongo.getUri());
 });
 
 afterAll(async () => {
+  reloj.ahora = relojOriginal;
   await mongoose.disconnect();
   await mongo.stop();
 });
@@ -238,5 +246,49 @@ describe('DELETE /api/rutas/:id', () => {
     expect(await Ruta.countDocuments()).toBe(0);
 
     expect((await request(app).delete(`/api/rutas/${id}`).set(auth(token))).status).toBe(404);
+  });
+});
+
+describe('POST /api/rutas/generar · fechas pasadas y días vacíos (SCRUM-119)', () => {
+  afterEach(() => {
+    reloj.ahora = () => AHORA_TESTS;
+  });
+
+  it('rechaza fechas de inicio anteriores a hoy (hora de Canarias) con un mensaje claro', async () => {
+    const res = await generar({ fechaInicio: '2026-12-03', fechaFin: '2026-12-05' });
+    expect(res.status).toBe(400);
+    expect(res.body.message).toContain('anterior a hoy (2026-12-04)');
+    expect(await Ruta.countDocuments()).toBe(0);
+  });
+
+  it('permite empezar hoy y no programa nada antes de ahora + 30 min', async () => {
+    const res = await generar({ fechaInicio: '2026-12-04', fechaFin: '2026-12-04' });
+    expect(res.status).toBe(201);
+    const inicios = res.body.dias[0].actividades.map((a: any) => a.horaInicio);
+    expect(inicios.length).toBeGreaterThan(0);
+    expect(inicios.every((h: string) => h >= '12:30')).toBe(true);
+  });
+
+  it('no permite empezar hoy cuando ya es demasiado tarde', async () => {
+    reloj.ahora = () => new Date('2026-12-04T20:30:00.000Z');
+    const hoy = await generar({ fechaInicio: '2026-12-04', fechaFin: '2026-12-05' });
+    const manana = await generar({ fechaInicio: '2026-12-05', fechaFin: '2026-12-05' });
+    expect(hoy.status).toBe(400);
+    expect(hoy.body.message).toContain('a partir de mañana');
+    expect(manana.status).toBe(201);
+  });
+
+  it('usa el día de Canarias y no el UTC del servidor (sin desfase en verano)', async () => {
+    // 23:30 UTC del 10 de julio = 00:30 del 11 de julio en Canarias
+    reloj.ahora = () => new Date('2027-07-10T23:30:00.000Z');
+    expect((await generar({ fechaInicio: '2027-07-10', fechaFin: '2027-07-10' })).status).toBe(400);
+    expect((await generar({ fechaInicio: '2027-07-11', fechaFin: '2027-07-11', guardar: false })).status).toBe(200);
+  });
+
+  it('ninguna jornada guardada queda vacía aunque haya más días que lugares', async () => {
+    const res = await generar({ fechaInicio: '2026-12-07', fechaFin: '2026-12-13' });
+    expect(res.status).toBe(201);
+    expect(res.body.dias).toHaveLength(7);
+    for (const dia of res.body.dias) expect(dia.actividades.length).toBeGreaterThan(0);
   });
 });
