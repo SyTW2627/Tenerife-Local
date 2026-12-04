@@ -108,12 +108,13 @@ async function eliminar() {
       </ul>
 
       <section v-for="dia in rutasStore.rutaActual.dias" :key="dia.diaNumero" class="day-card">
-        <header class="day-heading">
-          <span class="day-number" aria-hidden="true">{{ dia.diaNumero }}</span>
-          <h2>
-            Día {{ dia.diaNumero }} <span class="day-date">· {{ formatearFecha(dia.fecha) }}</span>
-          </h2>
-        </header>
+      <header class="day-heading">
+       <span class="day-number" aria-hidden="true">{{ dia.diaNumero }}</span>
+       <h2>
+         Día {{ dia.diaNumero }} <span class="day-date">· {{ formatearFecha(dia.fecha) }}</span>
+       </h2>
+       <span v-if="dia.zona" class="day-zone">🗺️ Zona {{ dia.zona }}</span>
+     </header>
 
         <ol v-if="dia.actividades.length" class="timeline">
           <li
@@ -331,6 +332,16 @@ async function eliminar() {
   font-family: var(--font-sans);
   font-size: var(--text-sm);
   font-weight: 500;
+}
+
+.day-zone {
+  margin-left: auto;
+  padding: 0.25rem 0.75rem;
+  border-radius: var(--radius-pill);
+  background: var(--color-primary-soft);
+  color: var(--color-primary-active);
+  font-size: var(--text-xs);
+  font-weight: 700;
 }
 
 /* ---------- Línea temporal ---------- */

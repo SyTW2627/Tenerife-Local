@@ -18,6 +18,7 @@ export interface DiaRuta {
   diaNumero: number
   fecha: string
   actividades: ActividadRuta[]
+  zona?: string
 }
 
 export interface Ruta {

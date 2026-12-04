@@ -3,7 +3,7 @@ import { ref } from 'vue'
 import { isAxiosError } from 'axios'
 import { RouterLink } from 'vue-router'
 import api from '@/api'
-import { CATEGORIAS_TAXONOMIA, type CategoriaTaxonomia } from '@/constants/taxonomia'
+import { CATEGORIAS_TAXONOMIA, type CategoriaTaxonomia, ZONAS_TENERIFE, type ZonaTenerife } from '@/constants/taxonomia'
 
 const categoriasDisponibles = CATEGORIAS_TAXONOMIA
 
@@ -15,6 +15,7 @@ const direccion = ref('')
 const horarioApertura = ref('')
 const horarioCierre = ref('')
 const tiempoEstimadoVisita = ref<number | null>(null)
+const zona = ref<ZonaTenerife | ''>('')
 
 const enviando = ref(false)
 const mensajeExito = ref('')
@@ -32,6 +33,7 @@ async function enviarLugar() {
       etiquetaVisual: etiquetaVisual.value,
       categorias: categorias.value,
       direccion: direccion.value.trim() || undefined,
+      zona: zona.value || undefined,
     }
 
     if (horarioApertura.value || horarioCierre.value || tiempoEstimadoVisita.value) {
@@ -53,6 +55,7 @@ async function enviarLugar() {
     horarioApertura.value = ''
     horarioCierre.value = ''
     tiempoEstimadoVisita.value = null
+    zona.value = ''
   } catch (error) {
     mensajeError.value = isAxiosError<{ message?: string }>(error)
       ? (error.response?.data?.message ?? 'No se pudo enviar el lugar.')
@@ -119,6 +122,14 @@ async function enviarLugar() {
         </div>
 
         <div class="field">
+          <label for="zona">Zona de la isla</label>
+          <select id="zona" v-model="zona">
+            <option value="">Selecciona una zona (opcional)</option>
+            <option v-for="z in ZONAS_TENERIFE" :key="z" :value="z">{{ z }}</option>
+          </select>
+        </div>
+
+        <div class="field">
           <label for="direccion">Dirección o zona (opcional)</label>
           <input id="direccion" v-model="direccion" type="text" placeholder="Ej: Taganana, Santa Cruz" />
         </div>
@@ -160,7 +171,7 @@ h1 { margin: 0 0 0.5rem; font-size: 1.9rem; color: var(--color-ink); }
 .lugar-form { display: grid; gap: 1.2rem; }
 .field { display: flex; flex-direction: column; gap: 0.4rem; }
 .field > label { font-size: 0.85rem; font-weight: 600; color: var(--color-text); }
-input[type="text"], input[type="time"], input[type="number"], textarea {
+input[type="text"], input[type="time"], input[type="number"], select, textarea {
   padding: 0.7rem 0.85rem; border: 1px solid var(--color-border); border-radius: 8px; font: inherit; font-size: 0.92rem;
 }
 .radio-group, .chips-group { display: flex; flex-wrap: wrap; gap: 0.75rem; }

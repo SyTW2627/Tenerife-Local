@@ -23,6 +23,9 @@ export const ETIQUETAS_COMPANIA: Record<Compania, string> = {
 const SET_CATEGORIAS = new Set<string>(CATEGORIAS_TAXONOMIA)
 const SET_COMPANIA = new Set<string>(OPCIONES_COMPANIA)
 
+export const ZONAS_TENERIFE = ['Norte', 'Sur', 'Anaga', 'Teide', 'Oeste'] as const
+export type ZonaTenerife = (typeof ZONAS_TENERIFE)[number]
+
 const MAPA_COMPANIA_LEGACY: Record<string, Compania> = {
   Soltero: 'solo',
   'Solo/a': 'solo',
