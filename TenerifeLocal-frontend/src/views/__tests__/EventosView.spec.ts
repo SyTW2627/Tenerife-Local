@@ -1,11 +1,13 @@
-import { mount, flushPromises } from '@vue/test-utils'
+import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AxiosResponse } from 'axios'
 import api from '@/api'
 import type { Evento } from '@/stores/eventos'
 import { useUsuarioStore } from '@/stores/usuario'
 import EventosView from '../EventosView.vue'
+
+enableAutoUnmount(afterEach)
 
 vi.mock('@/api', () => ({
   default: {
@@ -316,9 +318,20 @@ describe('EventosView', () => {
     await wrapper.get('.btn-filtros').trigger('click')
     expect(wrapper.find('.filtros-panel').exists()).toBe(true)
 
-    await wrapper.get('#filtro-periodo').setValue('proximos')
-    await wrapper.get('#filtro-tipo').setValue('festividad')
-    await wrapper.get('#filtro-orden').setValue('valoracion')
+    const botonChip = (grupoAria: string, texto: string) =>
+      wrapper
+        .get(`[aria-label="${grupoAria}"]`)
+        .findAll('button')
+        .find((b) => b.text().trim() === texto)!
+
+    await botonChip('Filtrar por periodo', 'Próximos').trigger('click')
+    await botonChip('Filtrar por tipo de evento', 'Festividad').trigger('click')
+
+    await wrapper.get('#filtro-orden').trigger('click')
+    await wrapper
+      .findAll('[role="option"]')
+      .find((b) => b.text().includes('Mayor valoración'))!
+      .trigger('click')
     await flushPromises()
 
     expect(api.get).toHaveBeenLastCalledWith('/eventos', {
