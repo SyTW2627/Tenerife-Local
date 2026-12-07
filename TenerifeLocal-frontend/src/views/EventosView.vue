@@ -1,43 +1,140 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useEventosStore, type PeriodoEvento, type TipoEvento } from '@/stores/eventos'
 import SkeletonLoader from '@/components/SkeletonLoader.vue'
 import BotonFavorito from '@/components/BotonFavorito.vue'
 import { favoritoDeEvento } from '@/stores/favoritos'
 import ValoracionResumen from '@/components/ValoracionResumen.vue'
+import CustomSelect, { type OpcionSelect } from '@/components/CustomSelect.vue'
 import { RouterLink } from 'vue-router'
 import { useUsuarioStore } from '@/stores/usuario'
 import { useLugaresStore } from '@/stores/lugares'
 import api from '@/api'
 
+const OPCIONES_PERIODO: { value: PeriodoEvento; label: string }[] = [
+  { value: 'todos', label: 'Todos' },
+  { value: 'proximos', label: 'Próximos' },
+  { value: 'pasados', label: 'Pasados' },
+]
+
+const OPCIONES_TIPO: { value: TipoEvento | ''; label: string }[] = [
+  { value: '', label: 'Todos los tipos' },
+  { value: 'festividad', label: 'Festividad' },
+  { value: 'actividad cultural', label: 'Actividad cultural' },
+  { value: 'evento local', label: 'Evento local' },
+  { value: 'evento deportivo', label: 'Evento deportivo' },
+  { value: 'gastronomía', label: 'Gastronomía' },
+]
+
+const OPCIONES_ORDEN: OpcionSelect[] = [
+  { value: '', label: 'Fecha (Por defecto)' },
+  { value: 'valoracion', label: 'Mayor valoración ★' },
+  { value: 'resenas', label: 'Más comentados' },
+]
+
 const usuarioStore = useUsuarioStore()
 const eventosStore = useEventosStore()
 const lugaresStore = useLugaresStore()
 
-// Caché local: ID de lugar → nombre, para IDs que llegan sin poblar como string
 const lugarNombresCache = ref(new Map<string, string>())
-
-// Caché reactiva: eventId → nombre del lugar resuelto desde GET /eventos/:id
-// Se activa cuando el aggregate devuelve lugarReferencia:null (tipo mismatch ObjectId/string)
 const lugarPorEventoReactivo = ref<Record<string, string>>({})
 
-// Variables reactivas de búsqueda y filtros
 const textoBusqueda = ref('')
 const mostrarFiltros = ref(false)
 const ordenSeleccionado = ref('')
 const tipoSeleccionado = ref<TipoEvento | ''>('')
 const periodoSeleccionado = ref<PeriodoEvento>('todos')
 
+let debounceTimer: ReturnType<typeof setTimeout> | null = null
+
+const cantidadFiltrosPanel = computed(() => {
+  let total = 0
+  if (periodoSeleccionado.value !== 'todos') total++
+  if (tipoSeleccionado.value) total++
+  if (ordenSeleccionado.value) total++
+  return total
+})
+
+const hayFiltrosActivos = computed(
+  () => textoBusqueda.value.trim() !== '' || cantidadFiltrosPanel.value > 0,
+)
+
+const chipsActivos = computed(() => {
+  const chips: { key: string; label: string; quitar: () => void }[] = []
+  if (periodoSeleccionado.value !== 'todos') {
+    const opt = OPCIONES_PERIODO.find((o) => o.value === periodoSeleccionado.value)
+    if (opt) {
+      chips.push({
+        key: 'periodo',
+        label: `Cuándo: ${opt.label}`,
+        quitar: () => {
+          periodoSeleccionado.value = 'todos'
+          buscar()
+        },
+      })
+    }
+  }
+  if (tipoSeleccionado.value) {
+    const opt = OPCIONES_TIPO.find((o) => o.value === tipoSeleccionado.value)
+    if (opt) {
+      chips.push({
+        key: 'tipo',
+        label: opt.label,
+        quitar: () => {
+          tipoSeleccionado.value = ''
+          buscar()
+        },
+      })
+    }
+  }
+  if (ordenSeleccionado.value) {
+    const opt = OPCIONES_ORDEN.find((o) => o.value === ordenSeleccionado.value)
+    if (opt) {
+      chips.push({
+        key: 'orden',
+        label: `Orden: ${opt.label}`,
+        quitar: () => {
+          ordenSeleccionado.value = ''
+          buscar()
+        },
+      })
+    }
+  }
+  return chips
+})
+
 const buscar = () => {
+  if (debounceTimer) {
+    clearTimeout(debounceTimer)
+    debounceTimer = null
+  }
   eventosStore.obtenerEventos(
-    textoBusqueda.value,
+    textoBusqueda.value.trim(),
     ordenSeleccionado.value,
     tipoSeleccionado.value,
     periodoSeleccionado.value,
   )
 }
 
+function seleccionarPeriodo(p: PeriodoEvento) {
+  periodoSeleccionado.value = p
+  buscar()
+}
+
+function seleccionarTipo(t: TipoEvento | '') {
+  tipoSeleccionado.value = tipoSeleccionado.value === t ? '' : t
+  buscar()
+}
+
+watch(textoBusqueda, () => {
+  if (debounceTimer) clearTimeout(debounceTimer)
+  debounceTimer = setTimeout(() => {
+    buscar()
+  }, 300)
+})
+
 const limpiarFiltros = () => {
+  if (debounceTimer) clearTimeout(debounceTimer)
   textoBusqueda.value = ''
   ordenSeleccionado.value = ''
   tipoSeleccionado.value = ''
@@ -60,7 +157,6 @@ function formatearFecha(fecha: string) {
   }).format(fechaEvento)
 }
 
-// Día y mes para la portada tipo calendario de cada tarjeta
 function partesFecha(fecha: string) {
   const d = new Date(fecha)
   if (Number.isNaN(d.getTime())) return null
@@ -74,7 +170,6 @@ function nombreLugar(
 ): string | null {
   if (typeof lugar === 'object' && lugar !== null) return lugar.nombre
   if (typeof lugar === 'string' && lugar) {
-    // El aggregate devolvió el ID sin poblar: buscar en store y en caché
     const desdeStore = lugaresStore.lugares.find((l) => l._id === lugar)
     if (desdeStore) return desdeStore.nombre
     return lugarNombresCache.value.get(lugar) ?? null
@@ -82,7 +177,6 @@ function nombreLugar(
   return null
 }
 
-// Resuelve en paralelo los IDs de lugar que aún no están en store ni caché
 async function resolverIdsLugar(ids: string[]) {
   const pendientes = [...new Set(ids)].filter(
     (id) => !lugaresStore.lugares.some((l) => l._id === id) && !lugarNombresCache.value.has(id),
@@ -94,14 +188,12 @@ async function resolverIdsLugar(ids: string[]) {
         const res = await api.get<{ nombre: string }>(`/lugares/${id}`)
         if (res.data?.nombre) lugarNombresCache.value.set(id, res.data.nombre)
       } catch {
-        // Si el lugar no existe o hay error, dejamos el id sin resolver (mostrará '—')
+        // Si el lugar no existe o hay error, se mostrará '—'
       }
     }),
   )
 }
 
-// Para eventos donde el aggregate devuelve lugarReferencia:null, consulta GET /eventos/:id
-// (misma fuente que EventoView.vue) y almacena el nombre en caché reactiva.
 async function completarLugaresAusentes(eventIds: string[]) {
   const pendientes = [...new Set(eventIds)].filter((id) => !(id in lugarPorEventoReactivo.value))
   if (pendientes.length === 0) return
@@ -124,18 +216,18 @@ async function completarLugaresAusentes(eventIds: string[]) {
 
 onMounted(() => eventosStore.obtenerEventos())
 
-// Cuando el listado cambia, resolvemos lugares pendientes
+onUnmounted(() => {
+  if (debounceTimer) clearTimeout(debounceTimer)
+})
+
 watch(
   () => eventosStore.eventos,
   (eventos) => {
-    // Caso A: lugarReferencia llega como string (ID ObjectId no poblado)
     const idsString = eventos
       .map((e) => e.lugarReferencia)
       .filter((l): l is string => typeof l === 'string' && Boolean(l))
     if (idsString.length > 0) resolverIdsLugar(idsString)
 
-    // Caso B: lugarReferencia llega null (lookup del aggregate falló)
-    // → completar con el detalle del evento (mismo endpoint que EventoView)
     const idsNulos = eventos.filter((e) => !e.lugarReferencia).map((e) => e._id)
     if (idsNulos.length > 0) completarLugaresAusentes(idsNulos)
   },
@@ -154,13 +246,6 @@ interface EventoRecomendado {
 }
 
 const recomendados = ref<EventoRecomendado[]>([])
-const hayFiltrosActivos = computed(
-  () =>
-    textoBusqueda.value.trim() !== '' ||
-    ordenSeleccionado.value !== '' ||
-    tipoSeleccionado.value !== '' ||
-    periodoSeleccionado.value !== 'todos',
-)
 
 async function cargarRecomendados() {
   if (!usuarioStore.usuario) {
@@ -171,12 +256,10 @@ async function cargarRecomendados() {
   try {
     const res = await api.get<EventoRecomendado[]>('/eventos/recomendados')
     recomendados.value = Array.isArray(res.data) ? res.data : []
-    // Resolver IDs string en recomendados (misma lógica que el listado principal)
     const idsString = recomendados.value
       .map((r) => r.lugarReferencia)
       .filter((l): l is string => typeof l === 'string' && Boolean(l))
     if (idsString.length > 0) resolverIdsLugar(idsString)
-    // Recomendados con lugarReferencia:null → completar desde detalle
     const idsNulos = recomendados.value.filter((r) => !r.lugarReferencia).map((r) => r._id)
     if (idsNulos.length > 0) completarLugaresAusentes(idsNulos)
   } catch {
@@ -212,11 +295,13 @@ watch(() => usuarioStore.usuario, cargarRecomendados, { immediate: true })
         </RouterLink>
       </div>
     </header>
+
     <!-- Banner decorativo de sección -->
     <div class="page-banner" aria-hidden="true">
       <span class="banner-contour" />
       <span class="banner-label">📅 Agenda cultural de Tenerife</span>
     </div>
+
     <!-- SECCIÓN EVENTOS RECOMENDADOS PARA TI -->
     <section
       v-if="usuarioStore.usuario && !hayFiltrosActivos && recomendados.length > 0"
@@ -259,6 +344,7 @@ watch(() => usuarioStore.usuario, cargarRecomendados, { immediate: true })
       </ul>
     </section>
 
+    <!-- BUSCADOR Y FILTROS -->
     <div class="buscador-container">
       <div class="search-box">
         <input
@@ -271,49 +357,137 @@ watch(() => usuarioStore.usuario, cargarRecomendados, { immediate: true })
         <button
           type="button"
           class="btn-filtros"
+          :class="{ 'con-activos': cantidadFiltrosPanel > 0 }"
           :aria-expanded="mostrarFiltros"
           @click="mostrarFiltros = !mostrarFiltros"
         >
-          Filtros <span class="icono-flecha">{{ mostrarFiltros ? '▲' : '▼' }}</span>
-        </button>
-        <button v-if="hayFiltrosActivos" type="button" class="btn-limpiar" @click="limpiarFiltros">
-          ✕ Limpiar filtros
+          <svg
+            width="15"
+            height="15"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.2"
+            stroke-linecap="round"
+            aria-hidden="true"
+          >
+            <path d="M4 6h16M7 12h10M10 18h4" />
+          </svg>
+          <span>Filtros</span>
+          <span v-if="cantidadFiltrosPanel > 0" class="filtros-badge">
+            {{ cantidadFiltrosPanel }}
+          </span>
+          <svg
+            class="icono-flecha"
+            width="13"
+            height="13"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.3"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="m6 9 6 6 6-6" />
+          </svg>
         </button>
       </div>
 
-      <div v-if="mostrarFiltros" class="filtros-panel">
-        <div class="filtro-grupo">
-          <label for="filtro-periodo">Cuándo:</label>
-          <select id="filtro-periodo" v-model="periodoSeleccionado" @change="buscar">
-            <option value="todos">Todos los eventos</option>
-            <option value="proximos">Próximos</option>
-            <option value="pasados">Pasados</option>
-          </select>
-        </div>
-
-        <div class="filtro-grupo">
-          <label for="filtro-tipo">Tipo:</label>
-          <select id="filtro-tipo" v-model="tipoSeleccionado" @change="buscar">
-            <option value="">Todos los tipos</option>
-            <option value="festividad">Festividad</option>
-            <option value="actividad cultural">Actividad cultural</option>
-            <option value="evento local">Evento local</option>
-            <option value="evento deportivo">Evento deportivo</option>
-            <option value="gastronomía">Gastronomía</option>
-          </select>
-        </div>
-
-        <div class="filtro-grupo">
-          <label for="filtro-orden">Ordenar por:</label>
-          <select id="filtro-orden" v-model="ordenSeleccionado" @change="buscar">
-            <option value="">Fecha (Por defecto)</option>
-            <option value="valoracion">Mayor valoración (⭐)</option>
-            <option value="resenas">Más comentados (💬)</option>
-          </select>
-        </div>
+      <!-- CHIPS DE FILTROS ACTIVOS -->
+      <div v-if="!mostrarFiltros && chipsActivos.length > 0" class="filtros-activos-bar">
+        <button
+          v-for="chip in chipsActivos"
+          :key="chip.key"
+          type="button"
+          class="active-filter-chip"
+          @click="chip.quitar"
+        >
+          <span>{{ chip.label }}</span>
+          <span class="active-chip-x" aria-hidden="true">✕</span>
+        </button>
       </div>
+
+      <!-- PANEL DESPLEGABLE MODERNO -->
+      <Transition name="panel-reveal">
+        <div v-if="mostrarFiltros" class="filtros-panel">
+          <div class="filtros-secciones">
+            <!-- Cuándo -->
+            <div class="filtro-bloque">
+              <span class="filtro-titulo">Cuándo</span>
+              <div class="chips-row" role="group" aria-label="Filtrar por periodo">
+                <button
+                  v-for="p in OPCIONES_PERIODO"
+                  :key="p.value"
+                  type="button"
+                  class="filter-chip"
+                  :class="{ activo: periodoSeleccionado === p.value }"
+                  :aria-pressed="periodoSeleccionado === p.value"
+                  @click="seleccionarPeriodo(p.value)"
+                >
+                  {{ p.label }}
+                </button>
+              </div>
+            </div>
+
+            <!-- Tipo -->
+            <div class="filtro-bloque filtro-bloque--ancho">
+              <span class="filtro-titulo">Tipo de evento</span>
+              <div class="chips-row" role="group" aria-label="Filtrar por tipo de evento">
+                <button
+                  v-for="t in OPCIONES_TIPO"
+                  :key="t.value"
+                  type="button"
+                  class="filter-chip"
+                  :class="{ activo: tipoSeleccionado === t.value }"
+                  :aria-pressed="tipoSeleccionado === t.value"
+                  @click="seleccionarTipo(t.value)"
+                >
+                  {{ t.label }}
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="filtros-footer-row">
+            <div class="filtros-footer-left">
+              <div class="filtro-orden">
+                <span class="filtro-titulo">Ordenar por</span>
+                <CustomSelect
+                  id="filtro-orden"
+                  v-model="ordenSeleccionado"
+                  :options="OPCIONES_ORDEN"
+                  aria-label="Ordenar eventos por"
+                  @change="buscar"
+                />
+              </div>
+            </div>
+
+            <button
+              v-if="hayFiltrosActivos"
+              type="button"
+              class="btn-restablecer-panel"
+              @click="limpiarFiltros"
+            >
+              Restablecer todo
+            </button>
+          </div>
+        </div>
+      </Transition>
     </div>
     <!-- FIN DEL BUSCADOR -->
+
+    <!-- BARRA DE RESUMEN Y LIMPIAR FILTROS -->
+    <div v-if="!eventosStore.cargando && !eventosStore.error" class="resultados-bar">
+      <p class="resultados-count">
+        {{ eventosStore.eventos.length }}
+        {{ eventosStore.eventos.length === 1 ? 'evento encontrado' : 'eventos encontrados' }}
+      </p>
+
+      <button v-if="hayFiltrosActivos" type="button" class="btn-limpiar" @click="limpiarFiltros">
+        ✕ Limpiar filtros
+      </button>
+    </div>
 
     <SkeletonLoader
       v-if="eventosStore.cargando"
@@ -327,9 +501,12 @@ watch(() => usuarioStore.usuario, cargarRecomendados, { immediate: true })
       <button type="button" @click="eventosStore.obtenerEventos()">Intentar de nuevo</button>
     </div>
 
-    <p v-else-if="eventosStore.eventos.length === 0" class="status-message">
-      No se encontraron eventos con esos filtros.
-    </p>
+    <div v-else-if="eventosStore.eventos.length === 0" class="status-message empty-state">
+      <p>No se encontraron eventos con esos filtros.</p>
+      <button v-if="hayFiltrosActivos" type="button" class="btn-limpiar" @click="limpiarFiltros">
+        Ver todos los eventos
+      </button>
+    </div>
 
     <ul v-else class="places-grid">
       <li
@@ -388,7 +565,6 @@ watch(() => usuarioStore.usuario, cargarRecomendados, { immediate: true })
               </dd>
             </div>
           </dl>
-          <!-- Resumen compacto: el componente completo de reseñas vive en el detalle -->
           <div class="card-footer">
             <ValoracionResumen
               :promedio="evento.promedioValoracion"

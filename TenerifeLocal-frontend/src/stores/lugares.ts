@@ -25,6 +25,12 @@ export interface Lugar {
   accesibilidad?: AccesibilidadLugar
 }
 
+export interface FiltrosLugares {
+  zona?: ZonaTenerife | ''
+  presupuesto?: Presupuesto | ''
+  accesibilidad?: AccesibilidadLugar | ''
+}
+
 function esLugar(value: unknown): value is Lugar {
   if (typeof value !== 'object' || value === null) return false
 
@@ -43,8 +49,12 @@ export const useLugaresStore = defineStore('lugares', () => {
   const cargando = ref(false)
   const error = ref<string | null>(null)
 
-  // Modificamos la función para aceptar los filtros de búsqueda
-  async function obtenerLugares(texto = '', categorias: string[] = [], orden = '') {
+  async function obtenerLugares(
+    texto = '',
+    categorias: string[] = [],
+    orden = '',
+    filtros: FiltrosLugares = {},
+  ) {
     cargando.value = true
     error.value = null
 
@@ -52,10 +62,13 @@ export const useLugaresStore = defineStore('lugares', () => {
       const params: Record<string, string> = {}
       if (texto) params.texto = texto
       if (categorias.length > 0) params.gustos = categorias.join(',')
-      if (orden) params.orden = orden // <-- Pasamos el nuevo parámetro
+      if (orden) params.orden = orden
+      if (filtros.zona) params.zona = filtros.zona
+      if (filtros.presupuesto) params.presupuesto = filtros.presupuesto
+      if (filtros.accesibilidad) params.accesibilidad = filtros.accesibilidad
 
       const respuesta = await api.get<unknown>('/lugares', { params })
-      
+
       if (!Array.isArray(respuesta.data) || !respuesta.data.every(esLugar)) {
         throw new Error('La API no devolvió una lista válida de lugares. Revisa el proxy /api.')
       }

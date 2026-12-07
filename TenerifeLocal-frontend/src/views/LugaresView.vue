@@ -7,6 +7,15 @@ import SkeletonLoader from '@/components/SkeletonLoader.vue'
 import BotonFavorito from '@/components/BotonFavorito.vue'
 import { favoritoDeLugar } from '@/stores/favoritos'
 import ValoracionResumen from '@/components/ValoracionResumen.vue'
+import CustomSelect, { type OpcionSelect } from '@/components/CustomSelect.vue'
+import {
+  ZONAS_TENERIFE,
+  OPCIONES_PRESUPUESTO,
+  OPCIONES_ACCESIBILIDAD,
+  type ZonaTenerife,
+  type Presupuesto,
+  type AccesibilidadLugar,
+} from '@/constants/taxonomia'
 import api from '@/api'
 
 interface LugarRecomendado {
@@ -20,18 +29,37 @@ interface LugarRecomendado {
   promedioValoracion: number
 }
 
+const OPCIONES_ORDEN: OpcionSelect[] = [
+  { value: '', label: 'Destacados (Por defecto)' },
+  { value: 'valoracion', label: 'Mayor valoración ★' },
+  { value: 'resenas', label: 'Más comentados' },
+]
+
+const LABEL_PRESUPUESTO_CHIP: Record<Presupuesto, string> = {
+  bajo: '€ Económico',
+  medio: '€€ Medio',
+  alto: '€€€ Alto',
+}
+
+const LABEL_ACCESIBILIDAD_CHIP: Record<AccesibilidadLugar, string> = {
+  alta: '♿ Alta',
+  media: 'Media',
+  baja: 'Terreno exigente',
+}
+
 const lugaresStore = useLugaresStore()
 const usuarioStore = useUsuarioStore()
 
-// Variables reactivas
 const textoBusqueda = ref('')
 const usarMisGustos = ref(false)
 const mostrarFiltros = ref(false)
 const ordenSeleccionado = ref('')
+const zonaSeleccionada = ref<ZonaTenerife | ''>('')
+const presupuestoSeleccionado = ref<Presupuesto | ''>('')
+const accesibilidadSeleccionada = ref<AccesibilidadLugar | ''>('')
 
 const recomendados = ref<LugarRecomendado[]>([])
 const cargandoRecomendados = ref(false)
-
 const imagenesFallidas = ref<Record<string, boolean>>({})
 
 function imagenPrincipal(imagenes?: string[]) {
@@ -43,12 +71,78 @@ function marcarImagenFallida(url: string) {
   imagenesFallidas.value = { ...imagenesFallidas.value, [url]: true }
 }
 
-// Temporizador para el debounce
 let debounceTimer: ReturnType<typeof setTimeout> | null = null
 
-// Detecta si el usuario ha aplicado algún filtro
-const hayFiltrosActivos = computed(() => {
-  return textoBusqueda.value.trim() !== '' || usarMisGustos.value || ordenSeleccionado.value !== ''
+const cantidadFiltrosPanel = computed(() => {
+  let total = 0
+  if (zonaSeleccionada.value) total++
+  if (presupuestoSeleccionado.value) total++
+  if (accesibilidadSeleccionada.value) total++
+  if (ordenSeleccionado.value) total++
+  if (usarMisGustos.value) total++
+  return total
+})
+
+const hayFiltrosActivos = computed(
+  () => textoBusqueda.value.trim() !== '' || cantidadFiltrosPanel.value > 0,
+)
+
+const chipsActivos = computed(() => {
+  const chips: { key: string; label: string; quitar: () => void }[] = []
+  if (zonaSeleccionada.value) {
+    chips.push({
+      key: 'zona',
+      label: `Zona: ${zonaSeleccionada.value}`,
+      quitar: () => {
+        zonaSeleccionada.value = ''
+        buscar()
+      },
+    })
+  }
+  if (presupuestoSeleccionado.value) {
+    chips.push({
+      key: 'presupuesto',
+      label: LABEL_PRESUPUESTO_CHIP[presupuestoSeleccionado.value],
+      quitar: () => {
+        presupuestoSeleccionado.value = ''
+        buscar()
+      },
+    })
+  }
+  if (accesibilidadSeleccionada.value) {
+    chips.push({
+      key: 'accesibilidad',
+      label: `Accesibilidad: ${LABEL_ACCESIBILIDAD_CHIP[accesibilidadSeleccionada.value]}`,
+      quitar: () => {
+        accesibilidadSeleccionada.value = ''
+        buscar()
+      },
+    })
+  }
+  if (usarMisGustos.value) {
+    chips.push({
+      key: 'gustos',
+      label: '✨ Mis gustos',
+      quitar: () => {
+        usarMisGustos.value = false
+        buscar()
+      },
+    })
+  }
+  if (ordenSeleccionado.value) {
+    const opt = OPCIONES_ORDEN.find((o) => o.value === ordenSeleccionado.value)
+    if (opt) {
+      chips.push({
+        key: 'orden',
+        label: `Orden: ${opt.label}`,
+        quitar: () => {
+          ordenSeleccionado.value = ''
+          buscar()
+        },
+      })
+    }
+  }
+  return chips
 })
 
 const buscar = () => {
@@ -62,10 +156,33 @@ const buscar = () => {
     categoriasFiltro = usuarioStore.usuario.perfilViajero.gustos
   }
 
-  lugaresStore.obtenerLugares(textoBusqueda.value.trim(), categoriasFiltro, ordenSeleccionado.value)
+  lugaresStore.obtenerLugares(
+    textoBusqueda.value.trim(),
+    categoriasFiltro,
+    ordenSeleccionado.value,
+    {
+      zona: zonaSeleccionada.value,
+      presupuesto: presupuestoSeleccionado.value,
+      accesibilidad: accesibilidadSeleccionada.value,
+    },
+  )
 }
 
-// Búsqueda automática con debounce de 300ms al escribir
+function seleccionarZona(zona: ZonaTenerife | '') {
+  zonaSeleccionada.value = zonaSeleccionada.value === zona ? '' : zona
+  buscar()
+}
+
+function seleccionarPresupuesto(p: Presupuesto | '') {
+  presupuestoSeleccionado.value = presupuestoSeleccionado.value === p ? '' : p
+  buscar()
+}
+
+function seleccionarAccesibilidad(a: AccesibilidadLugar | '') {
+  accesibilidadSeleccionada.value = accesibilidadSeleccionada.value === a ? '' : a
+  buscar()
+}
+
 watch(textoBusqueda, () => {
   if (debounceTimer) clearTimeout(debounceTimer)
   debounceTimer = setTimeout(() => {
@@ -73,12 +190,14 @@ watch(textoBusqueda, () => {
   }, 300)
 })
 
-// Resetea todos los filtros de golpe
 const limpiarFiltros = () => {
   if (debounceTimer) clearTimeout(debounceTimer)
   textoBusqueda.value = ''
   usarMisGustos.value = false
   ordenSeleccionado.value = ''
+  zonaSeleccionada.value = ''
+  presupuestoSeleccionado.value = ''
+  accesibilidadSeleccionada.value = ''
   buscar()
 }
 
@@ -131,11 +250,13 @@ onUnmounted(() => {
         </RouterLink>
       </div>
     </header>
+
     <!-- Banner decorativo de sección -->
     <div class="page-banner" aria-hidden="true">
       <span class="banner-contour" />
       <span class="banner-label">🗺 Rincones únicos de la isla</span>
     </div>
+
     <!-- RECOMENDADOS PARA TI -->
     <section
       v-if="usuarioStore.usuario && !hayFiltrosActivos && recomendados.length > 0"
@@ -192,6 +313,7 @@ onUnmounted(() => {
         </li>
       </ul>
     </section>
+
     <!-- INICIO DEL BUSCADOR -->
     <div class="buscador-container">
       <div class="search-box">
@@ -202,38 +324,186 @@ onUnmounted(() => {
           placeholder="Busca playas, parques, museos..."
         />
         <button type="button" class="btn-buscar" @click="buscar">Buscar</button>
-        <!-- Botón para alternar el panel de filtros -->
         <button
           type="button"
           class="btn-filtros"
+          :class="{ 'con-activos': cantidadFiltrosPanel > 0 }"
           :aria-expanded="mostrarFiltros"
           @click="mostrarFiltros = !mostrarFiltros"
         >
-          Filtros <span class="icono-flecha">{{ mostrarFiltros ? '▲' : '▼' }}</span>
+          <svg
+            width="15"
+            height="15"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.2"
+            stroke-linecap="round"
+            aria-hidden="true"
+          >
+            <path d="M4 6h16M7 12h10M10 18h4" />
+          </svg>
+          <span>Filtros</span>
+          <span v-if="cantidadFiltrosPanel > 0" class="filtros-badge">
+            {{ cantidadFiltrosPanel }}
+          </span>
+          <svg
+            class="icono-flecha"
+            width="13"
+            height="13"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.3"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="m6 9 6 6 6-6" />
+          </svg>
         </button>
       </div>
 
-      <!-- PANEL DESPLEGABLE -->
-      <div v-if="mostrarFiltros" class="filtros-panel">
-        <div class="filtro-grupo">
-          <label for="filtro-orden-lugares">Ordenar por:</label>
-          <select id="filtro-orden-lugares" v-model="ordenSeleccionado" @change="buscar">
-            <option value="">Destacados (Por defecto)</option>
-            <option value="valoracion">Mayor valoración (⭐)</option>
-            <option value="resenas">Más comentados (💬)</option>
-          </select>
-        </div>
-
-        <!-- Opción de gustos (movida aquí dentro y condicionada a estar logueado) -->
-        <label v-if="usuarioStore.usuario" class="toggle-gustos">
-          <input type="checkbox" v-model="usarMisGustos" @change="buscar" />
-          <span class="vibe-text"
-            >✨ Filtrar según mis gustos ({{
-              usuarioStore.usuario.perfilViajero?.gustos?.length || 0
-            }})</span
-          >
-        </label>
+      <!-- CHIPS DE FILTROS ACTIVOS (siempre visibles al plegar) -->
+      <div v-if="!mostrarFiltros && chipsActivos.length > 0" class="filtros-activos-bar">
+        <button
+          v-for="chip in chipsActivos"
+          :key="chip.key"
+          type="button"
+          class="active-filter-chip"
+          @click="chip.quitar"
+        >
+          <span>{{ chip.label }}</span>
+          <span class="active-chip-x" aria-hidden="true">✕</span>
+        </button>
       </div>
+
+      <!-- PANEL DESPLEGABLE MODERNO -->
+      <Transition name="panel-reveal">
+        <div v-if="mostrarFiltros" class="filtros-panel">
+          <div class="filtros-secciones">
+            <!-- Zona de la isla -->
+            <div class="filtro-bloque filtro-bloque--ancho">
+              <span class="filtro-titulo">Zona de la isla</span>
+              <div class="chips-row" role="group" aria-label="Filtrar por zona">
+                <button
+                  type="button"
+                  class="filter-chip"
+                  :class="{ activo: zonaSeleccionada === '' }"
+                  :aria-pressed="zonaSeleccionada === ''"
+                  @click="seleccionarZona('')"
+                >
+                  Toda la isla
+                </button>
+                <button
+                  v-for="zona in ZONAS_TENERIFE"
+                  :key="zona"
+                  type="button"
+                  class="filter-chip"
+                  :class="{ activo: zonaSeleccionada === zona }"
+                  :aria-pressed="zonaSeleccionada === zona"
+                  @click="seleccionarZona(zona)"
+                >
+                  {{ zona }}
+                </button>
+              </div>
+            </div>
+
+            <!-- Presupuesto -->
+            <div class="filtro-bloque">
+              <span class="filtro-titulo">Presupuesto</span>
+              <div class="chips-row" role="group" aria-label="Filtrar por presupuesto">
+                <button
+                  type="button"
+                  class="filter-chip"
+                  :class="{ activo: presupuestoSeleccionado === '' }"
+                  :aria-pressed="presupuestoSeleccionado === ''"
+                  @click="seleccionarPresupuesto('')"
+                >
+                  Cualquiera
+                </button>
+                <button
+                  v-for="p in OPCIONES_PRESUPUESTO"
+                  :key="p"
+                  type="button"
+                  class="filter-chip"
+                  :class="{ activo: presupuestoSeleccionado === p }"
+                  :aria-pressed="presupuestoSeleccionado === p"
+                  @click="seleccionarPresupuesto(p)"
+                >
+                  {{ LABEL_PRESUPUESTO_CHIP[p] }}
+                </button>
+              </div>
+            </div>
+
+            <!-- Accesibilidad -->
+            <div class="filtro-bloque">
+              <span class="filtro-titulo">Accesibilidad</span>
+              <div class="chips-row" role="group" aria-label="Filtrar por accesibilidad">
+                <button
+                  type="button"
+                  class="filter-chip"
+                  :class="{ activo: accesibilidadSeleccionada === '' }"
+                  :aria-pressed="accesibilidadSeleccionada === ''"
+                  @click="seleccionarAccesibilidad('')"
+                >
+                  Cualquiera
+                </button>
+                <button
+                  v-for="a in OPCIONES_ACCESIBILIDAD"
+                  :key="a"
+                  type="button"
+                  class="filter-chip"
+                  :class="{ activo: accesibilidadSeleccionada === a }"
+                  :aria-pressed="accesibilidadSeleccionada === a"
+                  @click="seleccionarAccesibilidad(a)"
+                >
+                  {{ LABEL_ACCESIBILIDAD_CHIP[a] }}
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="filtros-footer-row">
+            <div class="filtros-footer-left">
+              <div class="filtro-orden">
+                <span class="filtro-titulo">Ordenar por</span>
+                <CustomSelect
+                  id="filtro-orden-lugares"
+                  v-model="ordenSeleccionado"
+                  :options="OPCIONES_ORDEN"
+                  aria-label="Ordenar lugares por"
+                  @change="buscar"
+                />
+              </div>
+
+              <label
+                v-if="usuarioStore.usuario"
+                class="switch-gustos"
+                :class="{ activo: usarMisGustos }"
+              >
+                <input type="checkbox" v-model="usarMisGustos" @change="buscar" />
+                <span class="switch-track" aria-hidden="true">
+                  <span class="switch-thumb" />
+                </span>
+                <span>✨ Solo mis gustos</span>
+                <span class="switch-count">
+                  {{ usuarioStore.usuario.perfilViajero?.gustos?.length || 0 }}
+                </span>
+              </label>
+            </div>
+
+            <button
+              v-if="hayFiltrosActivos"
+              type="button"
+              class="btn-restablecer-panel"
+              @click="limpiarFiltros"
+            >
+              Restablecer todo
+            </button>
+          </div>
+        </div>
+      </Transition>
     </div>
     <!-- FIN DEL BUSCADOR -->
 
@@ -286,7 +556,6 @@ onUnmounted(() => {
         </span>
 
         <div class="card-body">
-          <!-- Categorías como antetítulo -->
           <div v-if="lugar.categorias && lugar.categorias.length" class="lugar-categorias">
             <span v-for="cat in lugar.categorias.slice(0, 4)" :key="cat" class="cat-badge">{{
               cat
@@ -313,7 +582,6 @@ onUnmounted(() => {
             </div>
           </dl>
 
-          <!-- Resumen compacto: el componente completo de reseñas vive en el detalle -->
           <div class="card-footer">
             <ValoracionResumen
               :promedio="lugar.promedioValoracion"
