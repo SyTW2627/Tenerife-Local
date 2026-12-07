@@ -5,6 +5,9 @@ import { Usuario } from "../models/usuario.model";
 import { Evento } from "../models/evento.model";
 import { verificarToken, soloAdmin, type AuthRequest } from "../middlewares/auth.middleware";
 import {
+  ZONAS_TENERIFE,
+  OPCIONES_PRESUPUESTO,
+  OPCIONES_ACCESIBILIDAD,
   filtrarCategoriasValidas,
   normalizarPerfilLectura,
   exprFactorPresupuesto,
@@ -33,9 +36,9 @@ function crearRegexSinTildes(texto: string): string {
 // GET / - Público: Solo devuelve lugares aprobados (o antiguos sin campo estado)
 lugarRouter.get("/", async (req, res) => {
     try {
-        const { texto, gustos, orden } = req.query;
+        const { texto, gustos, orden, zona, presupuesto, accesibilidad } = req.query;
 
-        // Usamos $and para combinar el filtro de estado con el $or de búsqueda por texto
+        // Usamos $and para combinar el filtro de estado con el$or de búsqueda por texto
         const condiciones: any[] = [
             {
                 $or: [
@@ -50,9 +53,9 @@ lugarRouter.get("/", async (req, res) => {
             const patron = crearRegexSinTildes(texto);
             condiciones.push({
                 $or: [
-                    { nombre: { $regex: patron, $options: 'i' } },
-                    { descripcion: { $regex: patron, $options: 'i' } },
-                    { categorias: { $regex: patron, $options: 'i' } }
+                    { nombre: { $regex: patron,$options: 'i' } },
+                    { descripcion: { $regex: patron,$options: 'i' } },
+                    { categorias: { $regex: patron,$options: 'i' } }
                 ]
             });
         }
@@ -65,6 +68,25 @@ lugarRouter.get("/", async (req, res) => {
             if (gustosArray.length > 0) {
                 condiciones.push({ categorias: { $in: gustosArray } });
             }
+        }
+
+        // 3. Filtros por zona, presupuesto y accesibilidad
+        if (typeof zona === 'string' && (ZONAS_TENERIFE as readonly string[]).includes(zona.trim())) {
+            condiciones.push({ zona: zona.trim() });
+        }
+
+        if (
+            typeof presupuesto === 'string' &&
+            (OPCIONES_PRESUPUESTO as readonly string[]).includes(presupuesto.trim())
+        ) {
+            condiciones.push({ presupuesto: presupuesto.trim() });
+        }
+
+        if (
+            typeof accesibilidad === 'string' &&
+            (OPCIONES_ACCESIBILIDAD as readonly string[]).includes(accesibilidad.trim())
+        ) {
+            condiciones.push({ accesibilidad: accesibilidad.trim() });
         }
 
         const filtro = { $and: condiciones };
