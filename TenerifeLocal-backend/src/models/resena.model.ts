@@ -33,4 +33,6 @@ const resenaSchema = new mongoose.Schema({
 // Índice compuesto para acelerar las búsquedas cuando filtremos las reseñas de un lugar/evento concreto
 resenaSchema.index({ referenciaId: 1, tipoReferencia: 1 });
 
+resenaSchema.index({ usuario: 1, createdAt: -1 });
+
 export const Resena = mongoose.model('Resena', resenaSchema);
