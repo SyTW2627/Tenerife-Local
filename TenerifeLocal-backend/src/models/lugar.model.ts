@@ -59,4 +59,6 @@ const lugarSchema = new Schema({
   strict: false
 });
 
+lugarSchema.index({ creadoPor: 1, createdAt: -1 });
+
 export const Lugar = mongoose.model<ILugar>('Lugar', lugarSchema);

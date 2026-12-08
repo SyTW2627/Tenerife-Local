@@ -41,4 +41,6 @@ const eventoSchema = new Schema({
   }
 }, { timestamps: true, strict: false });
 
+eventoSchema.index({ creadoPor: 1, createdAt: -1 });
+
 export const Evento = mongoose.model<IEvento>('Evento', eventoSchema);
