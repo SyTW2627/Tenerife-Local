@@ -7,6 +7,7 @@ export interface SeedEvento {
   fechaInicio: string; // Formato ISO YYYY-MM-DD
   fechaFin: string;    // Formato ISO YYYY-MM-DD
   lugarNombre: string; // Debe coincidir exactamente con el nombre en lugares.data.ts
+  imagenes: string[];
 }
 
 export const EVENTOS_SEED: SeedEvento[] = [
@@ -19,7 +20,8 @@ export const EVENTOS_SEED: SeedEvento[] = [
     tipo: 'evento deportivo',
     fechaInicio: '2026-12-01',
     fechaFin: '2026-12-02',
-    lugarNombre: 'Playa de Las Américas (La Izquierda)'
+    lugarNombre: 'Playa de Las Américas (La Izquierda)',
+    imagenes: ['/img/eventos/spring-surfest-americas-1.jpg']
   },
   {
     titulo: 'III Feria Insular de Voluntariado',
@@ -27,7 +29,8 @@ export const EVENTOS_SEED: SeedEvento[] = [
     tipo: 'evento local',
     fechaInicio: '2026-12-01',
     fechaFin: '2026-12-01',
-    lugarNombre: 'Parque García Sanabria (Santa Cruz)'
+    lugarNombre: 'Parque García Sanabria (Santa Cruz)',
+    imagenes: ['/img/eventos/feria-voluntariado-1.jpg']
   },
   {
     titulo: 'Premios Canarios de la Música 2026',
@@ -35,7 +38,8 @@ export const EVENTOS_SEED: SeedEvento[] = [
     tipo: 'actividad cultural',
     fechaInicio: '2026-12-02',
     fechaFin: '2026-12-02',
-    lugarNombre: 'Teatro Leal (La Laguna)'
+    lugarNombre: 'Teatro Leal (La Laguna)',
+    imagenes: ['/img/eventos/premios-canarios-musica-1.jpeg']
   },
   {
     titulo: 'Noche de Comedia: Solo Palique',
@@ -43,7 +47,8 @@ export const EVENTOS_SEED: SeedEvento[] = [
     tipo: 'evento local',
     fechaInicio: '2026-12-02',
     fechaFin: '2026-12-02',
-    lugarNombre: 'La Bowie (La Laguna)'
+    lugarNombre: 'La Bowie (La Laguna)',
+    imagenes: ['/img/eventos/solo-palique-noche-1.jpg']
   },
   {
     titulo: 'Festival de Folclore de Arona',
@@ -51,7 +56,8 @@ export const EVENTOS_SEED: SeedEvento[] = [
     tipo: 'actividad cultural',
     fechaInicio: '2026-12-03',
     fechaFin: '2026-12-03',
-    lugarNombre: 'Casco y Paseo de Los Cristianos (Arona)'
+    lugarNombre: 'Casco y Paseo de Los Cristianos (Arona)',
+    imagenes: ['/img/eventos/folclore-arona-1.jpg']
   },
   {
     titulo: 'Concierto Acústico de José Ignacio Lapido',
@@ -59,7 +65,8 @@ export const EVENTOS_SEED: SeedEvento[] = [
     tipo: 'actividad cultural',
     fechaInicio: '2026-12-03',
     fechaFin: '2026-12-03',
-    lugarNombre: 'Puerto Pesquero de Las Galletas (Arona)'
+    lugarNombre: 'Puerto Pesquero de Las Galletas (Arona)',
+    imagenes: ['/img/eventos/concierto-acústico-ignacio-1.jpg']
   },
   {
     titulo: 'XXI Gospel Canarias Festival: Cinque Cullar',
@@ -67,7 +74,8 @@ export const EVENTOS_SEED: SeedEvento[] = [
     tipo: 'actividad cultural',
     fechaInicio: '2026-12-04',
     fechaFin: '2026-12-04',
-    lugarNombre: 'Teatro Leal (La Laguna)'
+    lugarNombre: 'Teatro Leal (La Laguna)',
+    imagenes: ['/img/eventos/gospel-festival-canarias-1.jpg']
   },
   {
     titulo: 'Torneo Bocha Silva VIII de Futevolei',
@@ -75,7 +83,8 @@ export const EVENTOS_SEED: SeedEvento[] = [
     tipo: 'evento deportivo',
     fechaInicio: '2026-12-04',
     fechaFin: '2026-12-04',
-    lugarNombre: 'Casco y Paseo de Los Cristianos (Arona)'
+    lugarNombre: 'Casco y Paseo de Los Cristianos (Arona)',
+    imagenes: ['/img/eventos/torneo-bocha-futevolei-1.jpg']
   },
   {
     titulo: 'K42 Canarias Anaga Marathon 2026',
@@ -83,7 +92,8 @@ export const EVENTOS_SEED: SeedEvento[] = [
     tipo: 'evento deportivo',
     fechaInicio: '2026-12-04',
     fechaFin: '2026-12-06',
-    lugarNombre: 'Parque Rural de Anaga'
+    lugarNombre: 'Parque Rural de Anaga',
+    imagenes: ['/img/eventos/k42-canarias-1.jpg']
   },
   {
     titulo: 'CD Tenerife vs CD Eldense (LaLiga Hypermotion)',
@@ -91,7 +101,8 @@ export const EVENTOS_SEED: SeedEvento[] = [
     tipo: 'evento deportivo',
     fechaInicio: '2026-12-05',
     fechaFin: '2026-12-05',
-    lugarNombre: 'Estadio Heliodoro Rodríguez López'
+    lugarNombre: 'Estadio Heliodoro Rodríguez López',
+    imagenes: ['/img/eventos/tenerife-eldense-1.jpg']
   },
   {
     titulo: 'Festival Vientos del Atlántico',
@@ -99,7 +110,8 @@ export const EVENTOS_SEED: SeedEvento[] = [
     tipo: 'actividad cultural',
     fechaInicio: '2026-12-05',
     fechaFin: '2026-12-05',
-    lugarNombre: 'Ex-Convento de Santo Domingo (La Laguna)'
+    lugarNombre: 'Ex-Convento de Santo Domingo (La Laguna)',
+    imagenes: ['/img/eventos/festival-viento-atlantico-1.jpg']
   },
   {
     titulo: 'Belén de la Fundación CajaCanarias 2026',
@@ -107,7 +119,8 @@ export const EVENTOS_SEED: SeedEvento[] = [
     tipo: 'festividad',
     fechaInicio: '2026-12-05',
     fechaFin: '2027-01-05',
-    lugarNombre: 'Plaza de España y Alameda (Santa Cruz)'
+    lugarNombre: 'Plaza de España y Alameda (Santa Cruz)',
+    imagenes: ['/img/eventos/belen-fundacion-canaria-1.jpg']
   },
   {
     titulo: 'Radar Keroxen: Gaf y la Estrella de la Muerte',
@@ -115,7 +128,8 @@ export const EVENTOS_SEED: SeedEvento[] = [
     tipo: 'actividad cultural',
     fechaInicio: '2026-12-08',
     fechaFin: '2026-12-08',
-    lugarNombre: 'Teatro Leal (La Laguna)'
+    lugarNombre: 'Teatro Leal (La Laguna)',
+    imagenes: ['/img/eventos/radar-keroxen-1.jpg']
   },
   {
     titulo: 'LVI Certamen de Belenes de Santa Cruz',
@@ -123,7 +137,8 @@ export const EVENTOS_SEED: SeedEvento[] = [
     tipo: 'festividad',
     fechaInicio: '2026-12-10',
     fechaFin: '2027-01-06',
-    lugarNombre: 'Plaza de España y Alameda (Santa Cruz)'
+    lugarNombre: 'Plaza de España y Alameda (Santa Cruz)',
+    imagenes: ['/img/eventos/belenes-santa-cruz-1.jpg']
   },
   {
     titulo: 'Canto de Divinos y Belén de El Barranco',
@@ -131,7 +146,8 @@ export const EVENTOS_SEED: SeedEvento[] = [
     tipo: 'festividad',
     fechaInicio: '2026-12-11',
     fechaFin: '2026-12-11',
-    lugarNombre: 'Casco Histórico de Adeje y Barranco del Infierno'
+    lugarNombre: 'Casco Histórico de Adeje y Barranco del Infierno',
+    imagenes: ['/img/eventos/canto-belen-1.jpg']
   },
   {
     titulo: 'III Cross Navideño Puerto de la Cruz',
@@ -139,7 +155,8 @@ export const EVENTOS_SEED: SeedEvento[] = [
     tipo: 'evento deportivo',
     fechaInicio: '2026-12-12',
     fechaFin: '2026-12-12',
-    lugarNombre: 'Barrio de La Ranilla y Costa de Puerto de la Cruz'
+    lugarNombre: 'Barrio de La Ranilla y Costa de Puerto de la Cruz',
+    imagenes: ['/img/eventos/cross-navideño-puerto-de-la-cruz-1.jpg']
   },
   {
     titulo: 'Tenerife GastroNavidad Market Fest 2026',
@@ -147,7 +164,8 @@ export const EVENTOS_SEED: SeedEvento[] = [
     tipo: 'gastronomía',
     fechaInicio: '2026-12-12',
     fechaFin: '2027-01-06',
-    lugarNombre: 'Plaza de España y Alameda (Santa Cruz)'
+    lugarNombre: 'Plaza de España y Alameda (Santa Cruz)',
+    imagenes: ['/img/eventos/gastro-navidad-canarias-1.jpg']
   },
   {
     titulo: 'Los Sabandeños cantan a la Navidad en Adeje',
@@ -155,7 +173,8 @@ export const EVENTOS_SEED: SeedEvento[] = [
     tipo: 'actividad cultural',
     fechaInicio: '2026-12-12',
     fechaFin: '2026-12-12',
-    lugarNombre: 'Auditorio de Adeje'
+    lugarNombre: 'Auditorio de Adeje',
+    imagenes: ['/img/eventos/sabandenos-adeje-1.jpg']
   },
   {
     titulo: 'Chimaque Trail Santa Úrsula',
@@ -163,7 +182,8 @@ export const EVENTOS_SEED: SeedEvento[] = [
     tipo: 'evento deportivo',
     fechaInicio: '2026-12-13',
     fechaFin: '2026-12-13',
-    lugarNombre: 'Mirador de La Quinta y Medianías de Santa Úrsula'
+    lugarNombre: 'Mirador de La Quinta y Medianías de Santa Úrsula',
+    imagenes: ['/img/eventos/chimaque-trail-1.jpg']
   },
   {
     titulo: 'Mercadillo de Navidad en el Bosque de Las Nieves',
@@ -171,7 +191,8 @@ export const EVENTOS_SEED: SeedEvento[] = [
     tipo: 'evento local',
     fechaInicio: '2026-12-13',
     fechaFin: '2026-12-13',
-    lugarNombre: 'Casco Histórico de Adeje y Barranco del Infierno'
+    lugarNombre: 'Casco Histórico de Adeje y Barranco del Infierno',
+    imagenes: ['/img/eventos/mercadillo-navidad-las-nieves-1.jpg']
   },
   {
     titulo: 'Arona Folk Fest 2026',
@@ -179,7 +200,8 @@ export const EVENTOS_SEED: SeedEvento[] = [
     tipo: 'actividad cultural',
     fechaInicio: '2026-12-17',
     fechaFin: '2026-12-17',
-    lugarNombre: 'Casco y Paseo de Los Cristianos (Arona)'
+    lugarNombre: 'Casco y Paseo de Los Cristianos (Arona)',
+    imagenes: ['/img/eventos/arona-folk-fest-1.jpg']
   },
   {
     titulo: 'IV Trail El Pinalete (La Guancha)',
@@ -187,7 +209,8 @@ export const EVENTOS_SEED: SeedEvento[] = [
     tipo: 'evento deportivo',
     fechaInicio: '2026-12-19',
     fechaFin: '2026-12-19',
-    lugarNombre: 'Charco del Viento y Costa de La Guancha'
+    lugarNombre: 'Charco del Viento y Costa de La Guancha',
+    imagenes: ['/img/eventos/iv-trail-pinalete-guancha-1.jpg']
   },
   {
     titulo: 'Concierto de Góspel "Voices of Soul"',
@@ -195,7 +218,8 @@ export const EVENTOS_SEED: SeedEvento[] = [
     tipo: 'actividad cultural',
     fechaInicio: '2026-12-19',
     fechaFin: '2026-12-19',
-    lugarNombre: 'Auditorio de Adeje'
+    lugarNombre: 'Auditorio de Adeje',
+    imagenes: ['/img/eventos/gospel-voice-soul-1.jpg']
   },
   {
     titulo: 'XXXVI Media Maratón Ciudad de Tacoronte',
@@ -203,7 +227,8 @@ export const EVENTOS_SEED: SeedEvento[] = [
     tipo: 'evento deportivo',
     fechaInicio: '2026-12-20',
     fechaFin: '2026-12-20',
-    lugarNombre: 'Mercado del Agricultor de Tacoronte'
+    lugarNombre: 'Mercado del Agricultor de Tacoronte',
+    imagenes: ['/img/eventos/media-maraton-tacoronte-1.jpg']
   },
   {
     titulo: 'CD Tenerife vs Real Oviedo (LaLiga Hypermotion)',
@@ -211,7 +236,8 @@ export const EVENTOS_SEED: SeedEvento[] = [
     tipo: 'evento deportivo',
     fechaInicio: '2026-12-20',
     fechaFin: '2026-12-20',
-    lugarNombre: 'Estadio Heliodoro Rodríguez López'
+    lugarNombre: 'Estadio Heliodoro Rodríguez López',
+    imagenes: ['/img/eventos/tenerife-oviedo-1.jpg']
   },
   {
     titulo: 'Isla Baja Trail Los Silos',
@@ -219,7 +245,8 @@ export const EVENTOS_SEED: SeedEvento[] = [
     tipo: 'evento deportivo',
     fechaInicio: '2026-12-22',
     fechaFin: '2026-12-22',
-    lugarNombre: 'Charco de La Araña y Casco de Los Silos'
+    lugarNombre: 'Charco de La Araña y Casco de Los Silos',
+    imagenes: ['/img/eventos/isla-baja-trail-silos-1.jpg']
   },
   {
     titulo: 'Concierto de Navidad de Puertos de Tenerife 2026',
@@ -227,7 +254,8 @@ export const EVENTOS_SEED: SeedEvento[] = [
     tipo: 'actividad cultural',
     fechaInicio: '2026-12-25',
     fechaFin: '2026-12-25',
-    lugarNombre: 'Plaza de España y Alameda (Santa Cruz)'
+    lugarNombre: 'Plaza de España y Alameda (Santa Cruz)',
+    imagenes: ['/img/eventos/concierto-navidad-puerto-santa-cruz-1.jpg']
   },
   {
     titulo: 'XIII San Silvestre Candelaria',
@@ -235,7 +263,8 @@ export const EVENTOS_SEED: SeedEvento[] = [
     tipo: 'evento deportivo',
     fechaInicio: '2026-12-26',
     fechaFin: '2026-12-26',
-    lugarNombre: 'Basílica y Paseo Marítimo de Candelaria'
+    lugarNombre: 'Basílica y Paseo Marítimo de Candelaria',
+    imagenes: ['/img/eventos/san-silvestre-calendaria-1.jpg']
   },
   {
     titulo: 'El Fantasma de la Ópera (Teatro Musical)',
@@ -243,7 +272,8 @@ export const EVENTOS_SEED: SeedEvento[] = [
     tipo: 'actividad cultural',
     fechaInicio: '2026-12-26',
     fechaFin: '2027-01-03',
-    lugarNombre: 'Auditorio de Tenerife Adán Martín'
+    lugarNombre: 'Auditorio de Tenerife Adán Martín',
+    imagenes: ['/img/eventos/fantasma-opera-teatro-1.jpg']
   },
   {
     titulo: 'San Silvestre Lagunera 2026',
@@ -251,7 +281,8 @@ export const EVENTOS_SEED: SeedEvento[] = [
     tipo: 'evento deportivo',
     fechaInicio: '2026-12-31',
     fechaFin: '2026-12-31',
-    lugarNombre: 'Plaza del Cristo y Casco Histórico de La Laguna'
+    lugarNombre: 'Plaza del Cristo y Casco Histórico de La Laguna',
+    imagenes: ['/img/eventos/san-silvestre-laguna-1.jpg']
   },
   {
     titulo: 'San Silvestre Garachico 2026',
@@ -259,7 +290,8 @@ export const EVENTOS_SEED: SeedEvento[] = [
     tipo: 'evento deportivo',
     fechaInicio: '2026-12-31',
     fechaFin: '2026-12-31',
-    lugarNombre: 'Piscinas Naturales de El Caletón y Casco de Garachico'
+    lugarNombre: 'Piscinas Naturales de El Caletón y Casco de Garachico',
+    imagenes: ['/img/eventos/san-silvestre-garachico-1.jpg']
   },
   {
     titulo: 'San Silvestre Trail Arico',
@@ -267,7 +299,8 @@ export const EVENTOS_SEED: SeedEvento[] = [
     tipo: 'evento deportivo',
     fechaInicio: '2026-12-31',
     fechaFin: '2026-12-31',
-    lugarNombre: 'Pueblo Pesquero de Tajao y Costa de Arico'
+    lugarNombre: 'Pueblo Pesquero de Tajao y Costa de Arico',
+    imagenes: ['/img/eventos/trial-arico-1.jpg']
   },
 
   // ==========================================
@@ -279,7 +312,8 @@ export const EVENTOS_SEED: SeedEvento[] = [
     tipo: 'gastronomía',
     fechaInicio: '2027-01-02',
     fechaFin: '2027-01-03',
-    lugarNombre: 'Mercado del Agricultor de Tacoronte'
+    lugarNombre: 'Mercado del Agricultor de Tacoronte',
+    imagenes: ['/img/eventos/mercadillo-agricultor-tacoronte-1.jpg']
   },
   {
     titulo: 'Gran Roscón de Reyes de La Orotava',
@@ -287,7 +321,8 @@ export const EVENTOS_SEED: SeedEvento[] = [
     tipo: 'gastronomía',
     fechaInicio: '2027-01-04',
     fechaFin: '2027-01-04',
-    lugarNombre: 'Casco Histórico y Jardines de La Orotava'
+    lugarNombre: 'Casco Histórico y Jardines de La Orotava',
+    imagenes: ['/img/eventos/gran-roscon-orotava-1.jpeg']
   },
   {
     titulo: 'Cabalgata de los Reyes Magos de La Orotava',
@@ -295,7 +330,8 @@ export const EVENTOS_SEED: SeedEvento[] = [
     tipo: 'festividad',
     fechaInicio: '2027-01-05',
     fechaFin: '2027-01-05',
-    lugarNombre: 'Casco Histórico y Jardines de La Orotava'
+    lugarNombre: 'Casco Histórico y Jardines de La Orotava',
+    imagenes: ['/img/eventos/cabalgata-reyes-orotava-1.jpg']
   },
   {
     titulo: '43º Festival Internacional de Música de Canarias (FIMC)',
@@ -303,7 +339,8 @@ export const EVENTOS_SEED: SeedEvento[] = [
     tipo: 'actividad cultural',
     fechaInicio: '2027-01-09',
     fechaFin: '2027-02-04',
-    lugarNombre: 'Auditorio de Tenerife Adán Martín'
+    lugarNombre: 'Auditorio de Tenerife Adán Martín',
+    imagenes: ['/img/eventos/43-festival-internacional-musica.jpg']
   },
   {
     titulo: 'Tenerguera Trail (El Molledo)',
@@ -311,7 +348,8 @@ export const EVENTOS_SEED: SeedEvento[] = [
     tipo: 'evento deportivo',
     fechaInicio: '2027-01-10',
     fechaFin: '2027-01-10',
-    lugarNombre: 'Valle de Santiago del Teide y Sendero de los Almendros'
+    lugarNombre: 'Valle de Santiago del Teide y Sendero de los Almendros',
+    imagenes: ['/img/eventos/trail-terneguera-1.jpg']
   },
   {
     titulo: 'Fiestas de San Antonio Abad en Arona',
@@ -319,7 +357,8 @@ export const EVENTOS_SEED: SeedEvento[] = [
     tipo: 'festividad',
     fechaInicio: '2027-01-14',
     fechaFin: '2027-01-17',
-    lugarNombre: 'Casco Histórico de Arona'
+    lugarNombre: 'Casco Histórico de Arona',
+    imagenes: ['/img/eventos/romeria-san-antonio-abad-arona-1.jpg']
   },
   {
     titulo: 'Mercadillo de Productos Locales de Buenavista del Norte',
@@ -327,7 +366,8 @@ export const EVENTOS_SEED: SeedEvento[] = [
     tipo: 'gastronomía',
     fechaInicio: '2027-01-16',
     fechaFin: '2027-01-16',
-    lugarNombre: 'Restaurante El Burgado y Costa de Buenavista del Norte'
+    lugarNombre: 'Restaurante El Burgado y Costa de Buenavista del Norte',
+    imagenes: ['/img/eventos/mercadillo-buenavista-1.jpg']
   },
   {
     titulo: 'Gala Inaugural Carnaval de Puerto de la Cruz 2027',
@@ -335,7 +375,8 @@ export const EVENTOS_SEED: SeedEvento[] = [
     tipo: 'festividad',
     fechaInicio: '2027-01-20',
     fechaFin: '2027-01-20',
-    lugarNombre: 'Barrio de La Ranilla y Costa de Puerto de la Cruz'
+    lugarNombre: 'Barrio de La Ranilla y Costa de Puerto de la Cruz',
+    imagenes: ['/img/eventos/carnaval-puerto-de-la-cruz-1.jpg']
   },
   {
     titulo: 'Romería y Festividad de San Sebastián en Adeje',
@@ -343,7 +384,8 @@ export const EVENTOS_SEED: SeedEvento[] = [
     tipo: 'festividad',
     fechaInicio: '2027-01-20',
     fechaFin: '2027-01-20',
-    lugarNombre: 'La Caleta de Adeje'
+    lugarNombre: 'La Caleta de Adeje',
+    imagenes: ['/img/eventos/romeria-san-sebastian-adeje-1.jpg']
   },
   {
     titulo: 'Gala Inaugural Carnaval de Santa Cruz de Tenerife 2027',
@@ -351,7 +393,8 @@ export const EVENTOS_SEED: SeedEvento[] = [
     tipo: 'festividad',
     fechaInicio: '2027-01-22',
     fechaFin: '2027-01-22',
-    lugarNombre: 'Plaza de España y Alameda (Santa Cruz)'
+    lugarNombre: 'Plaza de España y Alameda (Santa Cruz)',
+    imagenes: ['/img/eventos/gala-inaugural-carnaval-santa-cruz-1.jpg']
   },
   {
     titulo: 'XIII Carrera Solidaria 5K Descubriendo Fasnia',
@@ -359,7 +402,8 @@ export const EVENTOS_SEED: SeedEvento[] = [
     tipo: 'evento deportivo',
     fechaInicio: '2027-01-23',
     fechaFin: '2027-01-23',
-    lugarNombre: 'Sendero de Los Roques de Fasnia'
+    lugarNombre: 'Sendero de Los Roques de Fasnia',
+    imagenes: ['/img/eventos/carrera-solidaria-fasnia-1.jpg']
   },
   {
     titulo: 'Ruta del Almendro en Flor 2027',
@@ -367,7 +411,8 @@ export const EVENTOS_SEED: SeedEvento[] = [
     tipo: 'evento local',
     fechaInicio: '2027-01-23',
     fechaFin: '2027-02-21',
-    lugarNombre: 'Valle de Santiago del Teide y Sendero de los Almendros'
+    lugarNombre: 'Valle de Santiago del Teide y Sendero de los Almendros',
+    imagenes: ['/img/eventos/ruta-almendro-flor-1.jpg']
   },
   {
     titulo: 'Carrera de Montaña Guía de Isora',
@@ -375,7 +420,8 @@ export const EVENTOS_SEED: SeedEvento[] = [
     tipo: 'evento deportivo',
     fechaInicio: '2027-01-24',
     fechaFin: '2027-01-24',
-    lugarNombre: 'Casco Histórico de Guía de Isora y Barranco de Erques'
+    lugarNombre: 'Casco Histórico de Guía de Isora y Barranco de Erques',
+    imagenes: ['/img/eventos/carrera-montana-guia-isora-1.jpeg']
   },
   {
     titulo: 'Hovik Keuchkerian: "Grito"',
@@ -383,6 +429,7 @@ export const EVENTOS_SEED: SeedEvento[] = [
     tipo: 'actividad cultural',
     fechaInicio: '2027-01-24',
     fechaFin: '2027-01-24',
-    lugarNombre: 'Teatro Leal (La Laguna)'
+    lugarNombre: 'Teatro Leal (La Laguna)',
+    imagenes: ['/img/eventos/hovik-grito-1.jpg']
   }
 ];
