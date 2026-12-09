@@ -240,9 +240,21 @@ interface EventoRecomendado {
   tipo?: string
   fechaInicio: string
   fechaFin: string
+  imagenes?: string[]
   lugarReferencia?: { _id: string; nombre: string } | string | null
   afinidad: number
   promedioValoracion?: number
+}
+
+const imagenesFallidas = ref<Record<string, boolean>>({})
+
+function imagenPrincipal(imagenes?: string[]) {
+  if (!imagenes?.length) return null
+  return imagenes.find((url) => url.trim() && !imagenesFallidas.value[url]) ?? null
+}
+
+function marcarImagenFallida(url: string) {
+  imagenesFallidas.value = { ...imagenesFallidas.value, [url]: true }
 }
 
 const recomendados = ref<EventoRecomendado[]>([])
@@ -315,6 +327,18 @@ watch(() => usuarioStore.usuario, cargarRecomendados, { immediate: true })
 
       <ul class="recomendados-grid">
         <li v-for="rec in recomendados" :key="rec._id" class="rec-card">
+          <RouterLink
+            v-if="imagenPrincipal(rec.imagenes)"
+            :to="`/eventos/${rec._id}`"
+            class="card-media rec-media"
+          >
+            <img
+              :src="imagenPrincipal(rec.imagenes)!"
+              :alt="rec.titulo"
+              loading="lazy"
+              @error="marcarImagenFallida(imagenPrincipal(rec.imagenes)!)"
+            />
+          </RouterLink>
           <div class="rec-top">
             <span class="afinidad-badge" :class="{ 'badge-proximo': rec.afinidad <= 0 }">
               {{ rec.afinidad > 0 ? `${rec.afinidad}% compatible` : 'Próximo evento' }}
@@ -516,8 +540,19 @@ watch(() => usuarioStore.usuario, cargarRecomendados, { immediate: true })
         :class="{ 'evento-pasado': esEventoPasado(evento.fechaFin) }"
         :style="{ '--i': Math.min(indice, 8) }"
       >
-        <div class="card-cover cover-evento" aria-hidden="true">
-          <span class="contour" />
+        <div
+          class="card-cover cover-evento"
+          :class="{ 'con-imagen': Boolean(imagenPrincipal(evento.imagenes)) }"
+          aria-hidden="true"
+        >
+          <img
+            v-if="imagenPrincipal(evento.imagenes)"
+            :src="imagenPrincipal(evento.imagenes)!"
+            alt=""
+            loading="lazy"
+            @error="marcarImagenFallida(imagenPrincipal(evento.imagenes)!)"
+          />
+          <span v-else class="contour" />
           <span v-if="partesFecha(evento.fechaInicio)" class="cover-fecha">
             <span class="cover-dia">{{ partesFecha(evento.fechaInicio)!.dia }}</span>
             <span class="cover-mes">{{ partesFecha(evento.fechaInicio)!.mes }}</span>
@@ -606,8 +641,10 @@ watch(() => usuarioStore.usuario, cargarRecomendados, { immediate: true })
 }
 
 .cover-evento {
+  position: relative;
   display: flex;
   align-items: flex-end;
+  overflow: hidden;
   padding: 0 1.25rem 0.9rem;
   background:
     radial-gradient(ellipse at 90% 0%, rgb(226 89 43 / 32%), transparent 60%),
@@ -615,12 +652,40 @@ watch(() => usuarioStore.usuario, cargarRecomendados, { immediate: true })
   color: rgb(255 255 255 / 9%);
 }
 
+.cover-evento img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform var(--transition-slow);
+}
+
+.place-card:hover .cover-evento img {
+  transform: scale(1.04);
+}
+
+.cover-evento.con-imagen::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: linear-gradient(
+    to top,
+    rgb(12 26 33 / 82%) 0%,
+    rgb(12 26 33 / 28%) 55%,
+    rgb(12 26 33 / 22%) 100%
+  );
+}
+
 .cover-fecha {
   position: relative;
+  z-index: 2;
   display: flex;
   align-items: baseline;
   gap: 0.5rem;
   color: #ffffff;
+  text-shadow: 0 2px 10px rgb(0 0 0 / 35%);
 }
 
 .cover-dia {

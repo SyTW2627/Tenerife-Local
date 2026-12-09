@@ -23,6 +23,7 @@ interface EventoDetalle {
   tipo?: 'festividad' | 'actividad cultural' | 'evento local' | 'evento deportivo' | 'gastronomía'
   fechaInicio: string
   fechaFin: string
+  imagenes?: string[]
   lugarReferencia?: LugarAsociado | string | null
 }
 
@@ -32,8 +33,20 @@ interface EventoSimilar {
   tipo?: string
   fechaInicio: string
   fechaFin: string
+  imagenes?: string[]
   lugarReferencia?: { _id: string; nombre: string } | null
   promedioValoracion?: number
+}
+
+const imagenesFallidas = ref<Record<string, boolean>>({})
+
+function imagenPrincipal(imagenes?: string[]) {
+  if (!imagenes?.length) return null
+  return imagenes.find((url) => url.trim() && !imagenesFallidas.value[url]) ?? null
+}
+
+function marcarImagenFallida(url: string) {
+  imagenesFallidas.value = { ...imagenesFallidas.value, [url]: true }
 }
 
 const route = useRoute()
@@ -179,6 +192,13 @@ const promedio = computed(() => {
 
       <div class="detail-layout">
         <div class="main-column">
+          <figure v-if="imagenPrincipal(evento.imagenes)" class="event-hero-media">
+            <img
+              :src="imagenPrincipal(evento.imagenes)!"
+              :alt="evento.titulo"
+              @error="marcarImagenFallida(imagenPrincipal(evento.imagenes)!)"
+            />
+          </figure>
           <section v-if="lugarAsociado?.categorias?.length" class="detail-section">
             <h2>Temática relacionada</h2>
             <div class="categories">
@@ -261,6 +281,18 @@ const promedio = computed(() => {
         <h2>Eventos similares</h2>
         <ul class="similar-grid">
           <li v-for="sim in similares" :key="sim._id" class="similar-card">
+            <RouterLink
+              v-if="imagenPrincipal(sim.imagenes)"
+              :to="`/eventos/${sim._id}`"
+              class="similar-media"
+            >
+              <img
+                :src="imagenPrincipal(sim.imagenes)!"
+                :alt="sim.titulo"
+                loading="lazy"
+                @error="marcarImagenFallida(imagenPrincipal(sim.imagenes)!)"
+              />
+            </RouterLink>
             <div class="similar-top">
               <span v-if="sim.tipo" class="event-tag-sm">{{ sim.tipo }}</span>
               <span
@@ -649,5 +681,40 @@ h1 {
   .heading-badges {
     margin-top: 0;
   }
+}
+
+.event-hero-media {
+  margin: 0 0 1.75rem;
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-muted);
+  box-shadow: var(--shadow-sm);
+}
+
+.event-hero-media img {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  max-height: 400px;
+  object-fit: cover;
+}
+
+.similar-media {
+  display: block;
+  margin: -1.25rem -1.25rem 0.9rem;
+  overflow: hidden;
+  border-radius: 0.9rem 0.9rem 0 0;
+  background: var(--color-surface-muted);
+}
+
+.similar-media img {
+  width: 100%;
+  height: 150px;
+  object-fit: cover;
+  transition: transform var(--transition-slow);
+}
+
+.similar-card:hover .similar-media img {
+  transform: scale(1.04);
 }
 </style>

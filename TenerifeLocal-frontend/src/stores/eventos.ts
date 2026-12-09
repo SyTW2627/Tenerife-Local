@@ -11,6 +11,7 @@ export interface Evento {
   tipo?: TipoEvento
   fechaInicio: string
   fechaFin: string
+  imagenes?: string[]
   lugarReferencia?: string | { _id: string; nombre: string } | null
   cantidadResenas?: number
   promedioValoracion?: number
