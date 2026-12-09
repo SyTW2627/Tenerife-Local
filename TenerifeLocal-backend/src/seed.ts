@@ -79,6 +79,7 @@ const ejecutarSeed = async () => {
             fechaInicio: new Date(`${eventoData.fechaInicio}T00:00:00.000Z`),
             fechaFin: new Date(`${eventoData.fechaFin}T23:59:59.000Z`),
             lugarReferencia: lugarId,
+            imagenes: eventoData.imagenes ?? [],
             estado: 'aprobado'
           }
         },
