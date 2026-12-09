@@ -15,6 +15,7 @@ export interface IEvento extends Document {
   fechaInicio: Date;
   fechaFin: Date;
   lugarReferencia?: mongoose.Types.ObjectId;
+  imagenes?: string[];
   estado: EstadoEvento;
   creadoPor?: mongoose.Types.ObjectId;
 }
@@ -29,6 +30,7 @@ const eventoSchema = new Schema({
   fechaInicio: { type: Date, required: true, index: true },
   fechaFin: { type: Date, required: true, index: true },
   lugarReferencia: { type: Schema.Types.ObjectId, ref: 'Lugar' },
+  imagenes: { type: [String], default: [] },
   estado: {
     type: String,
     enum: ['pendiente', 'aprobado', 'rechazado'],
