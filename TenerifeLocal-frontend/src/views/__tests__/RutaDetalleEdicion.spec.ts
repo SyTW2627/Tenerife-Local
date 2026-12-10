@@ -7,6 +7,8 @@ import api from '@/api'
 import { reiniciarDeteccionEndpointEdicion, type Ruta } from '@/stores/rutas'
 import * as exportar from '@/utils/exportarRuta'
 import RutaDetalleView from '../RutaDetalleView.vue'
+import { nextTick } from 'vue'
+import CustomTimePicker from '@/components/CustomTimePicker.vue'
 
 vi.mock('@/api', () => ({
   default: { get: vi.fn(), patch: vi.fn(), delete: vi.fn() },
@@ -219,15 +221,19 @@ describe('RutaDetalleView · edición de paradas', () => {
     await wrapper.findAll('.edit-horario')[1]!.trigger('click')
 
     const form = wrapper.get('.edit-horario-form')
-    await form.get('.hora-inicio').setValue('11:00')
+    const [horaInicio, horaFin] = wrapper.findAllComponents(CustomTimePicker)
+
+    horaInicio!.vm.$emit('update:modelValue', '11:00')
+    await nextTick()
     await form.trigger('submit')
     expect(form.get('[role="alert"]').text()).toBe(
       'Se solapa con «Teide», que termina a las 12:00.',
     )
     expect(api.patch).not.toHaveBeenCalled()
 
-    await form.get('.hora-inicio').setValue('12:15')
-    await form.get('.hora-fin').setValue('14:00')
+    horaInicio!.vm.$emit('update:modelValue', '12:15')
+    horaFin!.vm.$emit('update:modelValue', '14:00')
+    await nextTick()
     await form.trigger('submit')
     await flushPromises()
     expect(horasDia(wrapper, 0)[1]).toBe('12:15–14:00')

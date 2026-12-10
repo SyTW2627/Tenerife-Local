@@ -1,7 +1,6 @@
 import type { AxiosResponse } from 'axios'
 import { createPinia, setActivePinia } from 'pinia'
 import { flushPromises, mount } from '@vue/test-utils'
-import type { Component } from 'vue'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import api from '@/api'
@@ -9,6 +8,8 @@ import type { Ruta } from '@/stores/rutas'
 import CrearRutaView from '../CrearRutaView.vue'
 import RutaDetalleView from '../RutaDetalleView.vue'
 import RutasView from '../RutasView.vue'
+import { nextTick, type Component } from 'vue'
+import CustomDatePicker from '@/components/CustomDatePicker.vue'
 
 vi.mock('@/api', () => ({
   default: {
@@ -324,8 +325,10 @@ describe('CrearRutaView', () => {
     vi.mocked(api.post).mockRejectedValue(new Error('El rango de fechas no es válido.'))
     const { wrapper } = await montarVista(CrearRutaView, '/rutas/nueva')
 
-    await wrapper.get('input[type="date"]').setValue('2026-12-07')
-    await wrapper.findAll('input[type="date"]')[1]!.setValue('2026-12-08')
+    const [inicio, fin] = wrapper.findAllComponents(CustomDatePicker)
+    inicio!.vm.$emit('update:modelValue', '2026-12-07')
+    fin!.vm.$emit('update:modelValue', '2026-12-08')
+    await nextTick()
     await wrapper.get('form').trigger('submit')
     await flushPromises()
 
@@ -339,19 +342,22 @@ describe('CrearRutaView', () => {
 
   it('los selectores no ofrecen días pasados ni más de 14 días (SCRUM-119)', async () => {
     const { wrapper } = await montarVista(CrearRutaView, '/rutas/nueva')
-    const [inicio, fin] = wrapper.findAll('input[type="date"]')
+    const [inicio, fin] = wrapper.findAllComponents(CustomDatePicker)
 
-    expect(inicio!.attributes('min')).toBe('2026-12-04')
-    await inicio!.setValue('2026-12-10')
-    expect(fin!.attributes('min')).toBe('2026-12-10')
-    expect(fin!.attributes('max')).toBe('2026-12-23')
+    expect(inicio!.props('min')).toBe('2026-12-04')
+    inicio!.vm.$emit('update:modelValue', '2026-12-10')
+    await nextTick()
+    expect(fin!.props('min')).toBe('2026-12-10')
+    expect(fin!.props('max')).toBe('2026-12-23')
   })
 
   it('bloquea una fecha pasada sin llamar al backend', async () => {
     const { wrapper } = await montarVista(CrearRutaView, '/rutas/nueva')
 
-    await wrapper.get('input[type="date"]').setValue('2026-12-03')
-    await wrapper.findAll('input[type="date"]')[1]!.setValue('2026-12-05')
+    const [inicio, fin] = wrapper.findAllComponents(CustomDatePicker)
+    inicio!.vm.$emit('update:modelValue', '2026-12-03')
+    fin!.vm.$emit('update:modelValue', '2026-12-05')
+    await nextTick()
     await wrapper.get('form').trigger('submit')
     await flushPromises()
 
@@ -363,8 +369,10 @@ describe('CrearRutaView', () => {
     vi.mocked(api.post).mockResolvedValue(respuesta({ ...ruta, _id: 'nueva' }))
     const { wrapper, router } = await montarVista(CrearRutaView, '/rutas/nueva')
 
-    await wrapper.get('input[type="date"]').setValue('2026-12-04')
-    await wrapper.findAll('input[type="date"]')[1]!.setValue('2026-12-04')
+    const [inicio, fin] = wrapper.findAllComponents(CustomDatePicker)
+    inicio!.vm.$emit('update:modelValue', '2026-12-04')
+    fin!.vm.$emit('update:modelValue', '2026-12-04')
+    await nextTick()
     await wrapper.get('form').trigger('submit')
     await flushPromises()
 
@@ -378,13 +386,16 @@ describe('CrearRutaView', () => {
 
   it('ajusta la fecha de fin si queda antes del nuevo inicio', async () => {
     const { wrapper } = await montarVista(CrearRutaView, '/rutas/nueva')
-    const [inicio, fin] = wrapper.findAll('input[type="date"]')
+    const [inicio, fin] = wrapper.findAllComponents(CustomDatePicker)
 
-    await inicio!.setValue('2026-12-05')
-    await fin!.setValue('2026-12-06')
-    await inicio!.setValue('2026-12-09')
+    inicio!.vm.$emit('update:modelValue', '2026-12-05')
+    await nextTick()
+    fin!.vm.$emit('update:modelValue', '2026-12-06')
+    await nextTick()
+    inicio!.vm.$emit('update:modelValue', '2026-12-09')
+    await nextTick()
 
-    expect((fin!.element as HTMLInputElement).value).toBe('2026-12-09')
+    expect(fin!.props('modelValue')).toBe('2026-12-09')
   })
 })
 

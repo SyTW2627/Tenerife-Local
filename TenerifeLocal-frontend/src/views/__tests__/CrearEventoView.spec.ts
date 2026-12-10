@@ -1,7 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { nextTick } from 'vue'
 import { mount, flushPromises } from '@vue/test-utils'
 import type { AxiosResponse } from 'axios'
 import CrearEventoView from '../CrearEventoView.vue'
+import CustomDatePicker from '@/components/CustomDatePicker.vue'
 import api from '@/api'
 
 vi.mock('@/api', () => ({
@@ -25,9 +27,11 @@ describe('CrearEventoView', () => {
     })
     await flushPromises()
 
+    const [pickerInicio, pickerFin] = wrapper.findAllComponents(CustomDatePicker)
     await wrapper.find('#titulo').setValue('Romería de prueba')
-    await wrapper.find('#fechaInicio').setValue('2026-11-30')
-    await wrapper.find('#fechaFin').setValue('2026-11-29')
+    pickerInicio!.vm.$emit('update:modelValue', '2026-11-30')
+    pickerFin!.vm.$emit('update:modelValue', '2026-11-29')
+    await nextTick()
     await wrapper.find('form').trigger('submit.prevent')
 
     expect(wrapper.find('.alert-error').text()).toContain(
@@ -46,10 +50,12 @@ describe('CrearEventoView', () => {
     })
     await flushPromises()
 
+    const [pickerInicio, pickerFin] = wrapper.findAllComponents(CustomDatePicker)
     await wrapper.find('#titulo').setValue('Las Tablas de San Andrés')
     await wrapper.find('#tipo').setValue('festividad')
-    await wrapper.find('#fechaInicio').setValue('2026-11-29')
-    await wrapper.find('#fechaFin').setValue('2026-11-30')
+    pickerInicio!.vm.$emit('update:modelValue', '2026-11-29')
+    pickerFin!.vm.$emit('update:modelValue', '2026-11-30')
+    await nextTick()
     await wrapper.find('#lugar').setValue('lugar-1')
     await wrapper.find('form').trigger('submit.prevent')
     await flushPromises()
@@ -75,9 +81,11 @@ describe('CrearEventoView', () => {
     })
     await flushPromises()
 
+    const [pickerInicio, pickerFin] = wrapper.findAllComponents(CustomDatePicker)
     await wrapper.find('#titulo').setValue('Evento con error')
-    await wrapper.find('#fechaInicio').setValue('2026-11-29')
-    await wrapper.find('#fechaFin').setValue('2026-11-30')
+    pickerInicio!.vm.$emit('update:modelValue', '2026-11-29')
+    pickerFin!.vm.$emit('update:modelValue', '2026-11-30')
+    await nextTick()
     await wrapper.find('form').trigger('submit.prevent')
     await flushPromises()
 
