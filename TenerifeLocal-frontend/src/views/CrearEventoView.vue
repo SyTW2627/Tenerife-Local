@@ -4,6 +4,7 @@ import { isAxiosError } from 'axios'
 import { RouterLink } from 'vue-router'
 import api from '@/api'
 import SelectorImagen from '@/components/SelectorImagen.vue'
+import CustomDatePicker from '@/components/CustomDatePicker.vue'
 
 interface LugarSimple {
   _id: string
@@ -117,11 +118,16 @@ async function enviarEvento() {
         <div class="row-2">
           <div class="field">
             <label for="fechaInicio">Fecha de inicio *</label>
-            <input id="fechaInicio" v-model="fechaInicio" type="date" required />
+            <CustomDatePicker id="fechaInicio" v-model="fechaInicio" required />
           </div>
           <div class="field">
             <label for="fechaFin">Fecha de fin *</label>
-            <input id="fechaFin" v-model="fechaFin" type="date" required />
+            <CustomDatePicker
+              id="fechaFin"
+              v-model="fechaFin"
+              :min="fechaInicio || undefined"
+              required
+            />
           </div>
         </div>
 

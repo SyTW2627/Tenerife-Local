@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 import { useRutasStore } from '@/stores/rutas'
 import { MAX_DIAS_RUTA, limitesFechas, validarRangoRuta } from '@/utils/fechasRuta'
+import CustomDatePicker from '@/components/CustomDatePicker.vue'
 
 const router = useRouter()
 const rutasStore = useRutasStore()
@@ -23,7 +24,7 @@ watch(fechaInicio, () => {
 
 async function generar() {
   rutasStore.error = null
-  // El navegador puede saltarse min/max (teclado, autocompletado): se valida igualmente
+  // Validamos igualmente antes de enviar
   const errorFechas = validarRangoRuta(fechaInicio.value, fechaFin.value)
   if (errorFechas) {
     rutasStore.error = errorFechas
@@ -52,33 +53,39 @@ async function generar() {
     </p>
 
     <form class="route-form" @submit.prevent="generar">
-      <label>
-        Título (opcional)
-        <input v-model="titulo" type="text" maxlength="100" placeholder="Ej. Fin de semana en Tenerife" />
-      </label>
-
-      <label>
-        Fecha de inicio
+      <div class="field">
+        <label for="ruta-titulo">Título (opcional)</label>
         <input
+          id="ruta-titulo"
+          v-model="titulo"
+          type="text"
+          maxlength="100"
+          placeholder="Ej. Fin de semana en Tenerife"
+        />
+      </div>
+
+      <div class="field">
+        <label for="ruta-fecha-inicio">Fecha de inicio</label>
+        <CustomDatePicker
+          id="ruta-fecha-inicio"
           v-model="fechaInicio"
-          type="date"
-          required
           :min="limites.minInicio"
+          required
           aria-describedby="ayuda-fechas"
         />
-      </label>
+      </div>
 
-      <label>
-        Fecha de fin
-        <input
+      <div class="field">
+        <label for="ruta-fecha-fin">Fecha de fin</label>
+        <CustomDatePicker
+          id="ruta-fecha-fin"
           v-model="fechaFin"
-          type="date"
-          required
           :min="limites.minFin"
           :max="limites.maxFin"
+          required
           aria-describedby="ayuda-fechas"
         />
-      </label>
+      </div>
 
       <p id="ayuda-fechas" class="ayuda">
         Desde hoy (hora de Canarias) y hasta {{ MAX_DIAS_RUTA }} días de duración.
@@ -86,7 +93,7 @@ async function generar() {
 
       <p v-if="rutasStore.error" class="error" role="alert">{{ rutasStore.error }}</p>
 
-      <button type="submit" class="btn btn-primary" :disabled="rutasStore.cargando">
+      <button type="submit" class="btn btn-primary btn-submit" :disabled="rutasStore.cargando">
         {{ rutasStore.cargando ? 'Generando...' : 'Generar y guardar ruta' }}
       </button>
     </form>
@@ -147,15 +154,19 @@ h1 {
   box-shadow: var(--shadow-sm);
 }
 
-.route-form label {
+.field {
   display: grid;
   gap: 0.4rem;
+}
+
+.field label {
   color: var(--color-ink);
   font-size: var(--text-sm);
   font-weight: 700;
 }
 
-.route-form input {
+.route-form input,
+.field :deep(.picker-trigger) {
   min-height: 46px;
   padding: 0.65rem 0.9rem;
   border: 1px solid var(--color-border-strong);
@@ -169,20 +180,26 @@ h1 {
     box-shadow var(--transition-fast);
 }
 
-.route-form input:focus {
+.field :deep(.picker-trigger.vacio) {
+  color: var(--color-muted);
+}
+
+.route-form input:focus,
+.field :deep(.date-picker.abierto .picker-trigger),
+.field :deep(.picker-trigger:focus-visible) {
   border-color: var(--color-primary);
   outline: none;
   box-shadow: var(--focus-ring);
 }
 
-.route-form button {
+.btn-submit {
   justify-self: start;
   min-height: 48px;
   padding: 0.75rem 1.5rem;
   font-size: var(--text-base);
 }
 
-.route-form button:disabled {
+.btn-submit:disabled {
   cursor: wait;
 }
 

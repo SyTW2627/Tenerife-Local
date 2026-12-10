@@ -8,6 +8,7 @@ import { CATEGORIAS_TAXONOMIA, type CategoriaTaxonomia,
   ETIQUETAS_PRESUPUESTO, OPCIONES_ACCESIBILIDAD, ETIQUETAS_ACCESIBILIDAD, 
   type Presupuesto, type AccesibilidadLugar } from '@/constants/taxonomia'
 import SelectorImagen from '@/components/SelectorImagen.vue'
+import CustomTimePicker from '@/components/CustomTimePicker.vue'
 
 const categoriasDisponibles = CATEGORIAS_TAXONOMIA
 
@@ -182,11 +183,11 @@ async function enviarLugar() {
         <div class="row-3">
           <div class="field">
             <label for="apertura">Apertura</label>
-            <input id="apertura" v-model="horarioApertura" type="time" />
+            <CustomTimePicker id="apertura" v-model="horarioApertura" />
           </div>
           <div class="field">
             <label for="cierre">Cierre</label>
-            <input id="cierre" v-model="horarioCierre" type="time" />
+            <CustomTimePicker id="cierre" v-model="horarioCierre" />
           </div>
           <div class="field">
             <label for="tiempo">Tiempo (min)</label>

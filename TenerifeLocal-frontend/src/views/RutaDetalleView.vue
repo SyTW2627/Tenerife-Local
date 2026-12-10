@@ -20,6 +20,7 @@ import {
 } from '@/utils/exportarRuta'
 import { useRoute, useRouter, RouterLink } from 'vue-router'
 import { useRutasStore, type DiaRuta } from '@/stores/rutas'
+import CustomTimePicker from '@/components/CustomTimePicker.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -582,14 +583,24 @@ async function eliminar() {
                   class="edit-horario-form"
                   @submit.prevent="guardarHorario"
                 >
-                  <label>
-                    Inicio
-                    <input v-model="horario.inicio" type="time" required class="hora-inicio" />
-                  </label>
-                  <label>
-                    Fin
-                    <input v-model="horario.fin" type="time" required class="hora-fin" />
-                  </label>
+                  <div class="horario-field">
+                    <label :for="`hora-inicio-${diaIndex}-${index}`">Inicio</label>
+                    <CustomTimePicker
+                      :id="`hora-inicio-${diaIndex}-${index}`"
+                      v-model="horario.inicio"
+                      class="hora-inicio"
+                      required
+                    />
+                  </div>
+                  <div class="horario-field">
+                    <label :for="`hora-fin-${diaIndex}-${index}`">Fin</label>
+                    <CustomTimePicker
+                      :id="`hora-fin-${diaIndex}-${index}`"
+                      v-model="horario.fin"
+                      class="hora-fin"
+                      required
+                    />
+                  </div>
                   <button type="submit" class="btn btn-primary" :disabled="rutasStore.guardando">
                     Guardar
                   </button>
@@ -1197,22 +1208,23 @@ async function eliminar() {
   margin-top: 0.75rem;
 }
 
-.edit-horario-form label {
+.horario-field {
   display: grid;
-  gap: 0.2rem;
+  gap: 0.25rem;
+  width: 118px;
+}
+
+.horario-field label {
   color: var(--color-muted);
   font-size: var(--text-xs);
   font-weight: 700;
 }
 
-.edit-horario-form input {
+.horario-field :deep(.picker-trigger) {
   min-height: 38px;
-  padding: 0 0.6rem;
-  border: 1px solid var(--color-border-strong);
+  padding: 0.4rem 0.65rem;
+  border-color: var(--color-border-strong);
   border-radius: var(--radius-sm);
-  background: var(--color-surface);
-  color: var(--color-ink);
-  font: inherit;
 }
 
 .form-error {
