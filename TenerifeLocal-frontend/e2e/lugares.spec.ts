@@ -68,12 +68,15 @@ test('envía el filtro de valoración y el botón de limpiar restablece los filt
 
   await page.goto('/lugares')
   await page.getByRole('button', { name: /Filtros/ }).click()
-  await page.getByLabel('Ordenar por:').selectOption('valoracion')
+  await page.getByRole('button', { name: 'Ordenar lugares por' }).click()
+  await page.getByRole('option', { name: 'Mayor valoración ★' }).click()
 
   await expect(page.getByRole('heading', { name: 'Reserva del Pinar' })).toBeVisible()
-  expect(parametros?.get('orden')).toBe('valoracion')
+  await expect.poll(() => parametros?.get('orden')).toBe('valoracion')
 
   await page.getByRole('button', { name: /Limpiar filtros/ }).click()
-  await expect(page.getByLabel('Ordenar por:')).toHaveValue('')
+  await expect(page.getByRole('button', { name: 'Ordenar lugares por' })).toContainText(
+    'Destacados (Por defecto)',
+  )
   await expect.poll(() => parametros?.get('orden')).toBeNull()
 })

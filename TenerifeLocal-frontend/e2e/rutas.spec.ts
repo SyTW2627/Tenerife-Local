@@ -1,5 +1,17 @@
 import { expect, test, type Page } from '@playwright/test'
 
+function fechaLocalISO(desplazamientoDias = 0) {
+  const fecha = new Date()
+  fecha.setDate(fecha.getDate() + desplazamientoDias)
+  const anio = fecha.getFullYear()
+  const mes = String(fecha.getMonth() + 1).padStart(2, '0')
+  const dia = String(fecha.getDate()).padStart(2, '0')
+  return `${anio}-${mes}-${dia}`
+}
+
+const hoy = fechaLocalISO(0)
+const fechaFutura = fechaLocalISO(10)
+
 const usuario = {
   id: 'user-ruta',
   nombre: 'Ana Pérez',
@@ -12,13 +24,13 @@ const ruta = {
   _id: 'ruta-123',
   usuario: usuario.id,
   titulo: 'Fin de semana en Tenerife',
-  fechaInicio: '2026-12-07T12:00:00.000Z',
-  fechaFin: '2026-12-07T12:00:00.000Z',
+  fechaInicio: `${hoy}T12:00:00.000Z`,
+  fechaFin: `${hoy}T12:00:00.000Z`,
   gustosAplicados: ['Playa'],
   dias: [
     {
       diaNumero: 1,
-      fecha: '2026-12-07T12:00:00.000Z',
+      fecha: `${hoy}T12:00:00.000Z`,
       actividades: [
         {
           horaInicio: '10:00',
@@ -37,6 +49,13 @@ async function iniciarSesion(page: Page) {
     sessionStorage.setItem('token', 'token-de-prueba')
     sessionStorage.setItem('usuario', JSON.stringify(usuarioGuardado))
   }, usuario)
+}
+
+async function elegirHoyEnDatePicker(page: Page, etiqueta: string) {
+  await page.getByLabel(etiqueta).click()
+  const calendario = page.getByRole('dialog', { name: 'Seleccionar fecha' })
+  await expect(calendario).toBeVisible()
+  await calendario.getByRole('button', { name: 'Hoy' }).click()
 }
 
 test('genera una ruta y muestra su itinerario', async ({ page }) => {
@@ -61,16 +80,16 @@ test('genera una ruta y muestra su itinerario', async ({ page }) => {
 
   await page.goto('/rutas/nueva')
   await page.getByLabel('Título (opcional)').fill(ruta.titulo)
-  await page.getByLabel('Fecha de inicio').fill('2026-12-07')
-  await page.getByLabel('Fecha de fin').fill('2026-12-07')
+  await elegirHoyEnDatePicker(page, 'Fecha de inicio')
+  await elegirHoyEnDatePicker(page, 'Fecha de fin')
   await page.getByRole('button', { name: 'Generar y guardar ruta' }).click()
 
   await expect(page).toHaveURL(/\/rutas\/ruta-123$/)
   await expect(page.getByRole('heading', { name: ruta.titulo })).toBeVisible()
   await expect(page.getByRole('button', { name: /Playa de Benijo/ }).first()).toBeVisible()
   expect(datosEnviados).toEqual({
-    fechaInicio: '2026-12-07',
-    fechaFin: '2026-12-07',
+    fechaInicio: hoy,
+    fechaFin: hoy,
     titulo: ruta.titulo,
   })
 })
@@ -82,6 +101,8 @@ test('filtra las rutas y confirma la eliminación desde el detalle', async ({ pa
     ...ruta,
     _id: 'ruta-proxima',
     titulo: 'Escapada al norte',
+    fechaInicio: `${fechaFutura}T12:00:00.000Z`,
+    fechaFin: `${fechaFutura}T12:00:00.000Z`,
   }
   const pasada = {
     ...ruta,

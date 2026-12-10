@@ -112,7 +112,7 @@ test('busca un evento y publica una reseña', async ({ page }) => {
 });
 
 test('combina filtros de periodo y tipo y muestra el estado vacío', async ({ page }) => {
-  let parametros: URLSearchParams | null = null
+  let parametros = null as URLSearchParams | null
   await page.route('**/api/eventos**', async (route) => {
     parametros = new URL(route.request().url()).searchParams
     const periodo = parametros.get('periodo')
@@ -139,8 +139,14 @@ test('combina filtros de periodo y tipo y muestra el estado vacío', async ({ pa
 
   await page.goto('/eventos')
   await page.getByRole('button', { name: /Filtros/ }).click()
-  await page.getByLabel('Cuándo:').selectOption('pasados')
-  await page.getByLabel('Tipo:').selectOption('gastronomía')
+  await page
+    .getByRole('group', { name: 'Filtrar por periodo' })
+    .getByRole('button', { name: 'Pasados' })
+    .click()
+  await page
+    .getByRole('group', { name: 'Filtrar por tipo de evento' })
+    .getByRole('button', { name: 'Gastronomía' })
+    .click()
 
   await expect(page.getByText('No se encontraron eventos con esos filtros.')).toBeVisible()
   expect(parametros?.get('periodo')).toBe('pasados')
