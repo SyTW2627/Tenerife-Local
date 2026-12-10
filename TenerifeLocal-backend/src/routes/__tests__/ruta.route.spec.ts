@@ -1,15 +1,15 @@
-import { describe, it, expect, beforeAll, afterAll, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeAll, afterAll, beforeEach, afterEach, vi } from 'vitest';
 import express from 'express';
 import request from 'supertest';
 import mongoose from 'mongoose';
 import jwt from 'jsonwebtoken';
 import { MongoMemoryServer } from 'mongodb-memory-server';
 import { rutaRouter } from '../ruta.route';
+import { reloj } from '../../services/ruta.service';
 import { Usuario } from '../../models/usuario.model';
 import { Lugar } from '../../models/lugar.model';
 import { Evento } from '../../models/evento.model';
 import { Ruta } from '../../models/ruta.model';
-import { reloj } from '../../services/ruta.service';
 
 // Mismo secreto que usa auth.middleware.ts
 const JWT_SECRET = process.env.JWT_SECRET || 'fallback_secret';
@@ -43,6 +43,9 @@ afterAll(async () => {
 });
 
 beforeEach(async () => {
+  // Reloj fijo antes del 2026-12-07 para que los tests no caduquen al pasar los días
+  vi.spyOn(reloj, 'ahora').mockReturnValue(new Date('2026-12-04T12:00:00Z'));
+
   await Promise.all([Usuario.deleteMany({}), Lugar.deleteMany({}), Evento.deleteMany({}), Ruta.deleteMany({})]);
 
   const usuario = await Usuario.create({
@@ -73,6 +76,10 @@ beforeEach(async () => {
     { titulo: 'Evento pendiente', tipo: 'evento local', fechaInicio: new Date('2026-12-08T20:00:00Z'), fechaFin: new Date('2026-12-08T22:00:00Z'), estado: 'pendiente' },
     { titulo: 'Fuera de fechas', tipo: 'festividad', fechaInicio: new Date('2027-01-05T18:00:00Z'), fechaFin: new Date('2027-01-05T21:00:00Z'), estado: 'aprobado' }
   ]);
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
 });
 
 const generar = (body: object, t = token) =>
