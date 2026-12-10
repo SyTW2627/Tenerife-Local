@@ -182,6 +182,7 @@ describe('MapaRuta · mapa de calles con Leaflet', () => {
 
   beforeEach(() => {
     registro.reiniciar()
+    vi.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('sin red en test'))
   })
 
   afterEach(() => {

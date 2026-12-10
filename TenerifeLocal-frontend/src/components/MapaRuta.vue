@@ -21,6 +21,11 @@ import {
   separarSolapados,
   type ParadaMapa,
 } from '@/utils/geoTenerife'
+import {
+  formatearResumenCarretera,
+  obtenerRutaCarretera,
+  type RutaCarretera,
+} from '@/utils/rutaCarretera'
 
 const props = defineProps<{ dias: DiaRuta[] }>()
 
@@ -160,6 +165,10 @@ let marcadores = new Map<number, Leaflet.Marker>()
 /** Posición real de cada parada (los marcadores pueden desplazarse para no taparse) */
 let posicionesReales: { indice: number; latlng: [number, number] }[] = []
 let lineaRecorrido: Leaflet.Polyline | null = null
+const resumenCarretera = ref<string | null>(null)
+let rutaCarreteraActiva = false
+let controladorRuta: AbortController | null = null
+let solicitudRuta = 0
 let temporizadorTeselas: ReturnType<typeof setTimeout> | undefined
 let observador: ResizeObserver | null = null
 let desmontado = false
@@ -171,6 +180,10 @@ function reducirMovimiento() {
 }
 
 function destruirMapa() {
+  controladorRuta?.abort()
+  controladorRuta = null
+  rutaCarreteraActiva = false
+  resumenCarretera.value = null
   clearTimeout(temporizadorTeselas)
   observador?.disconnect()
   observador = null
@@ -290,9 +303,42 @@ function describirMarcador(marcador: Leaflet.Marker, p: ParadaMapa) {
   elemento.setAttribute('aria-pressed', String(parada.value === p.indice))
 }
 
+async function cargarRutaCarretera(puntos: [number, number][], miSolicitud: number) {
+  controladorRuta?.abort()
+  controladorRuta = new AbortController()
+
+  const resultado: RutaCarretera | null = await obtenerRutaCarretera(
+    puntos.map(([lat, lng]) => ({ lat, lng })),
+    controladorRuta.signal,
+  )
+
+  if (desmontado || miSolicitud !== solicitudRuta || !L || !mapa || !capaParadas || !resultado) {
+    return
+  }
+
+  rutaCarreteraActiva = true
+  resumenCarretera.value = formatearResumenCarretera(resultado)
+
+  lineaRecorrido?.remove()
+  lineaRecorrido = L.polyline(resultado.puntos, {
+    className: 'mapa-recorrido mapa-recorrido--carretera',
+    weight: 4,
+    interactive: false,
+  }).addTo(capaParadas)
+
+  const animate = !reducirMovimiento()
+  const limites = L.latLngBounds([...puntos, ...resultado.puntos])
+  mapa.fitBounds(limites, { padding: [36, 36], maxZoom: 14, animate })
+}
+
 /** Dibuja las paradas del día y ajusta la vista al recorrido (o a la isla si no hay) */
 function pintarParadas() {
   if (!L || !mapa || !capaParadas) return
+  controladorRuta?.abort()
+  const miSolicitud = ++solicitudRuta
+  rutaCarreteraActiva = false
+  resumenCarretera.value = null
+
   capaParadas.clearLayers()
   marcadores = new Map()
   lineaRecorrido = null
@@ -323,6 +369,7 @@ function pintarParadas() {
       dashArray: '6 7',
       interactive: false,
     }).addTo(capaParadas)
+    void cargarRutaCarretera(recorrido, miSolicitud)
   }
 
   const animate = !reducirMovimiento()
@@ -339,7 +386,8 @@ function pintarParadas() {
 /**
  * Paradas cercanas (p. ej. Loro Parque y el centro de la zona Norte) se tapan al ver el día
  * entero: se separan según su distancia EN PANTALLA y se recalcula con cada zoom, de modo
- * que al acercarse vuelven a su posición real. La línea sigue a los marcadores.
+ * que al acercarse vuelven a su posición real. Si aún se usa la línea recta de respaldo,
+ * sigue a los marcadores; si ya hay ruta por carretera, se mantiene intacta.
  */
 function separarMarcadores() {
   if (!L || !mapa || !posicionesReales.length) return
@@ -350,7 +398,9 @@ function separarMarcadores() {
   const separados = separarSolapados(enPantalla, { distancia: 30, radio: 20 })
   const nuevas = separados.map((s) => mapa!.layerPointToLatLng(L!.point(s.x, s.y)))
   separados.forEach((s, i) => marcadores.get(s.indice)?.setLatLng(nuevas[i]!))
-  lineaRecorrido?.setLatLngs(nuevas)
+  if (!rutaCarreteraActiva) {
+    lineaRecorrido?.setLatLngs(nuevas)
+  }
 }
 
 /** Refleja la selección en los marcadores y la acerca si quedaba fuera de la vista */
@@ -411,6 +461,7 @@ onBeforeUnmount(() => {
           Día {{ diaActual.diaNumero }}
           <template v-if="diaActual.zona"> · Zona {{ diaActual.zona }}</template>
           · {{ paradas.length }} {{ paradas.length === 1 ? 'parada' : 'paradas' }}
+          <template v-if="resumenCarretera"> · {{ resumenCarretera }}</template>
         </p>
       </div>
       <div v-if="dias.length > 1" class="mapa-dias" role="group" aria-label="Día del mapa">
@@ -723,6 +774,12 @@ onBeforeUnmount(() => {
   stroke-linecap: round;
   stroke-linejoin: round;
   stroke-opacity: 0.9;
+}
+
+.mapa-leaflet :deep(.mapa-recorrido--carretera) {
+  stroke: var(--color-primary);
+  stroke-opacity: 0.92;
+  filter: drop-shadow(0 1px 2px rgb(15 30 38 / 28%));
 }
 
 /* Teselas algo desaturadas para que destaquen las paradas y encajen con la paleta */
