@@ -8,6 +8,7 @@ import UserProfile from '@/views/UserProfile.vue'
 import RutasView from '@/views/RutasView.vue'
 import CrearRutaView from '@/views/CrearRutaView.vue'
 import RutaDetalleView from '@/views/RutaDetalleView.vue'
+import ResenasDetalleView from '@/views/ResenasDetalleView.vue'
 import appRouter, { routes } from '../index'
 
 describe('router', () => {
@@ -91,6 +92,24 @@ describe('router', () => {
     expect(router.currentRoute.value.path).toBe('/lugares/teide')
     expect(router.currentRoute.value.name).toBe('Lugar')
     expect(router.currentRoute.value.matched[0]?.components?.default).toBe(LugarView)
+  })
+
+  it('resolves review pages for places and events with their reference type', () => {
+    const lugar = router.getRoutes().find((route) => route.path === '/lugares/:id/resenas')
+    const evento = router.getRoutes().find((route) => route.path === '/eventos/:id/resenas')
+
+    expect(lugar).toMatchObject({
+      name: 'Resenas Lugar',
+      props: { default: { tipoReferencia: 'Lugar' } },
+      meta: { breadcrumb: 'Reseñas' },
+    })
+    expect(evento).toMatchObject({
+      name: 'Resenas Evento',
+      props: { default: { tipoReferencia: 'Evento' } },
+      meta: { breadcrumb: 'Reseñas' },
+    })
+    expect(lugar?.components?.default).toBe(ResenasDetalleView)
+    expect(evento?.components?.default).toBe(ResenasDetalleView)
   })
 
   it('resolves the route list, generator and detail as authenticated pages', async () => {
