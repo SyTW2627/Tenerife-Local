@@ -3,6 +3,7 @@ import mongoose from 'mongoose';
 import { Evento } from '../models/evento.model';
 import { Usuario } from '../models/usuario.model';
 import { verificarToken, soloAdmin, type AuthRequest } from '../middlewares/auth.middleware';
+import { eliminarImagenesSubidas } from './upload.route';
 import {
     normalizarPerfilLectura,
     exprFactorPresupuesto,
@@ -376,6 +377,10 @@ eventoRouter.patch('/:id/estado', verificarToken, soloAdmin, async (req: AuthReq
 
         if (!eventoActualizado) {
             return res.status(404).json({ message: 'Evento no encontrado' });
+        }
+
+        if (estado === 'rechazado') {
+            await eliminarImagenesSubidas(eventoActualizado.imagenes);
         }
 
         res.status(200).json({
