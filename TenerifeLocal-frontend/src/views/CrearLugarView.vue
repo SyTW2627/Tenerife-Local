@@ -7,6 +7,7 @@ import { CATEGORIAS_TAXONOMIA, type CategoriaTaxonomia,
   ZONAS_TENERIFE, type ZonaTenerife, OPCIONES_PRESUPUESTO, 
   ETIQUETAS_PRESUPUESTO, OPCIONES_ACCESIBILIDAD, ETIQUETAS_ACCESIBILIDAD, 
   type Presupuesto, type AccesibilidadLugar } from '@/constants/taxonomia'
+import SelectorImagen from '@/components/SelectorImagen.vue'
 
 const categoriasDisponibles = CATEGORIAS_TAXONOMIA
 
@@ -25,6 +26,8 @@ const accesibilidad = ref<AccesibilidadLugar | ''>('')
 const enviando = ref(false)
 const mensajeExito = ref('')
 const mensajeError = ref('')
+
+const archivoImagen = ref<File | null>(null)
 
 async function enviarLugar() {
   mensajeError.value = ''
@@ -51,6 +54,15 @@ async function enviarLugar() {
       }
     }
 
+    if (archivoImagen.value) {
+      const formData = new FormData()
+      formData.append('imagen', archivoImagen.value)
+      const uploadRes = await api.post<{ url: string }>('/uploads', formData, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+      })
+      payload.imagenes = [uploadRes.data.url]
+    }
+
     const res = await api.post<{ message: string }>('/lugares', payload)
     mensajeExito.value = res.data.message
 
@@ -65,6 +77,7 @@ async function enviarLugar() {
     zona.value = ''
     presupuesto.value = ''
     accesibilidad.value = ''
+    archivoImagen.value = null
   } catch (error) {
     mensajeError.value = isAxiosError<{ message?: string }>(error)
       ? (error.response?.data?.message ?? 'No se pudo enviar el lugar.')
@@ -178,6 +191,8 @@ async function enviarLugar() {
             <input id="tiempo" v-model.number="tiempoEstimadoVisita" type="number" min="5" placeholder="60" />
           </div>
         </div>
+
+        <SelectorImagen v-model="archivoImagen" label="Fotografía del lugar (opcional)" />
 
         <p v-if="mensajeError" class="alert alert-error" role="alert">{{ mensajeError }}</p>
 

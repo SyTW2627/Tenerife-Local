@@ -3,6 +3,7 @@ import { onMounted, ref } from 'vue'
 import { isAxiosError } from 'axios'
 import { RouterLink } from 'vue-router'
 import api from '@/api'
+import SelectorImagen from '@/components/SelectorImagen.vue'
 
 interface LugarSimple {
   _id: string
@@ -19,6 +20,7 @@ const lugares = ref<LugarSimple[]>([])
 const enviando = ref(false)
 const mensajeExito = ref('')
 const mensajeError = ref('')
+const archivoImagen = ref<File | null>(null)
 
 onMounted(async () => {
   try {
@@ -51,6 +53,15 @@ async function enviarEvento() {
       payload.lugarReferencia = lugarReferencia.value
     }
 
+    if (archivoImagen.value) {
+      const formData = new FormData()
+      formData.append('imagen', archivoImagen.value)
+      const uploadRes = await api.post<{ url: string }>('/uploads', formData, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+      })
+      payload.imagenes = [uploadRes.data.url]
+    }
+
     const res = await api.post<{ message: string }>('/eventos', payload)
     mensajeExito.value = res.data.message
 
@@ -59,6 +70,7 @@ async function enviarEvento() {
     fechaInicio.value = ''
     fechaFin.value = ''
     lugarReferencia.value = ''
+    archivoImagen.value = null
   } catch (error) {
     mensajeError.value = isAxiosError<{ message?: string }>(error)
       ? (error.response?.data?.message ?? 'No se pudo enviar el evento.')
@@ -120,6 +132,8 @@ async function enviarEvento() {
             </option>
           </select>
         </div>
+
+        <SelectorImagen v-model="archivoImagen" label="Fotografía del evento (opcional)" />
 
         <p v-if="mensajeError" class="alert alert-error" role="alert">{{ mensajeError }}</p>
 
