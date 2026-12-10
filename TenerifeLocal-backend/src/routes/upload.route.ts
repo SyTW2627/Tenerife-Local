@@ -10,88 +10,114 @@ export const uploadRouter = Router();
 
 export const UPLOADS_DIR = path.resolve(process.cwd(), 'uploads');
 const PREFIJO_PUBLICO = '/api/uploads/';
-const TAMANO_MAX_BYTES = 8 * 1024 * 1024; // 8 MB
+const MAX_IMAGENES = 5;
+const TAMANO_MAX_BYTES = 8 * 1024 * 1024; // 8 MB por imagen
 const MIMES_PERMITIDOS = new Set(['image/jpeg', 'image/png', 'image/webp']);
 
 const upload = multer({
   storage: multer.memoryStorage(),
-  limits: { fileSize: TAMANO_MAX_BYTES },
+  limits: {
+    fileSize: TAMANO_MAX_BYTES,
+    files: MAX_IMAGENES,
+  },
   fileFilter: (_req, file, cb) => {
     if (MIMES_PERMITIDOS.has(file.mimetype)) {
       cb(null, true);
     } else {
-      cb(new Error('Formato no admitido. Usa una imagen JPG, PNG o WebP.'));
+      cb(new Error('Formato no admitido. Usa solo imágenes JPG, PNG o WebP.'));
     }
   },
 });
 
 function manejarSubidaMulter(req: AuthRequest, res: Response, next: NextFunction) {
-  upload.single('imagen')(req, res, (err: unknown) => {
+  upload.array('imagenes', MAX_IMAGENES)(req, res, (err: unknown) => {
     if (!err) return next();
-    if (err instanceof multer.MulterError && err.code === 'LIMIT_FILE_SIZE') {
-      return res.status(400).json({ message: 'La imagen supera el máximo permitido de 8 MB.' });
+    if (err instanceof multer.MulterError) {
+      if (err.code === 'LIMIT_FILE_SIZE') {
+        return res.status(400).json({ message: 'Alguna imagen supera el máximo permitido de 8 MB.' });
+      }
+      if (err.code === 'LIMIT_FILE_COUNT' || err.code === 'LIMIT_UNEXPECTED_FILE') {
+        return res.status(400).json({ message: `Puedes subir un máximo de ${MAX_IMAGENES} imágenes.` });
+      }
     }
-    const mensaje = err instanceof Error ? err.message : 'No se pudo procesar el archivo.';
+    const mensaje = err instanceof Error ? err.message : 'No se pudieron procesar los archivos.';
     return res.status(400).json({ message: mensaje });
   });
 }
 
-// POST /api/uploads - Protegido: valida, adapta a <= 1280px y guarda como JPG optimizado
+// POST /api/uploads - Protegido: valida hasta 5 imágenes, adapta a <= 1280px y guarda como JPG
 uploadRouter.post('/', verificarToken, manejarSubidaMulter, async (req: AuthRequest, res) => {
   try {
-    if (!req.file) {
+    const archivos = Array.isArray(req.files) ? req.files : [];
+    if (archivos.length === 0) {
       return res.status(400).json({ message: 'No se ha recibido ninguna imagen.' });
     }
 
-    // 1. Corregimos la orientación EXIF del móvil antes de medir ancho y alto reales
-    let bufferOrientado: Buffer;
-    let meta: { width?: number; height?: number };
-    try {
-      bufferOrientado = await sharp(req.file.buffer).rotate().toBuffer();
-      meta = await sharp(bufferOrientado).metadata();
-    } catch {
-      return res.status(400).json({
-        message: 'El archivo no es una imagen válida o está dañado.',
-      });
-    }
+    // 1. Validamos y orientamos todas en memoria antes de escribir en disco
+    const buffersValidados: Buffer[] = [];
+    for (let i = 0; i < archivos.length; i++) {
+      const archivo = archivos[i]!;
+      let bufferOrientado: Buffer;
+      let meta: { width?: number; height?: number };
 
-    const ancho = meta.width ?? 0;
-    const alto = meta.height ?? 0;
-    const ladoLargo = Math.max(ancho, alto);
-    const ladoCorto = Math.min(ancho, alto);
+      try {
+        bufferOrientado = await sharp(archivo.buffer).rotate().toBuffer();
+        meta = await sharp(bufferOrientado).metadata();
+      } catch {
+        return res.status(400).json({
+          message: `El archivo "${archivo.originalname}" no es una imagen válida o está dañado.`,
+        });
+      }
 
-    if (ladoLargo < 600 || ladoCorto < 400) {
-      return res.status(400).json({
-        message: `La imagen es demasiado pequeña (${ancho}×${alto} px). Sube una foto de al menos 600 px en su lado más largo.`,
-      });
+      const ancho = meta.width ?? 0;
+      const alto = meta.height ?? 0;
+      const ladoLargo = Math.max(ancho, alto);
+      const ladoCorto = Math.min(ancho, alto);
+
+      if (ladoLargo < 600 || ladoCorto < 400) {
+        return res.status(400).json({
+          message: `La imagen "${archivo.originalname}" es demasiado pequeña (${ancho}×${alto} px). Mínimo 600 px en su lado más largo.`,
+        });
+      }
+
+      buffersValidados.push(bufferOrientado);
     }
 
     await fs.mkdir(UPLOADS_DIR, { recursive: true });
 
-    const nombreArchivo = `${Date.now()}-${crypto.randomUUID().slice(0, 8)}.jpg`;
-    const rutaDestino = path.join(UPLOADS_DIR, nombreArchivo);
+    // 2. Guardamos todas en paralelo (máx. 1280px sin agrandar las pequeñas)
+    const imagenesGuardadas = await Promise.all(
+      buffersValidados.map(async (buffer) => {
+        const nombreArchivo = `${Date.now()}-${crypto.randomUUID().slice(0, 8)}.jpg`;
+        const rutaDestino = path.join(UPLOADS_DIR, nombreArchivo);
 
-    // 2. Redimensiona a máx. 1280px sin agrandar las pequeñas; fondo blanco si venía PNG transparente
-    const resultado = await sharp(bufferOrientado)
-      .resize({
-        width: 1280,
-        height: 1280,
-        fit: 'inside',
-        withoutEnlargement: true,
-      })
-      .flatten({ background: '#ffffff' })
-      .jpeg({ quality: 82, mozjpeg: true })
-      .toFile(rutaDestino);
+        const resultado = await sharp(buffer)
+          .resize({
+            width: 1280,
+            height: 1280,
+            fit: 'inside',
+            withoutEnlargement: true,
+          })
+          .flatten({ background: '#ffffff' })
+          .jpeg({ quality: 82, mozjpeg: true })
+          .toFile(rutaDestino);
+
+        return {
+          url: `${PREFIJO_PUBLICO}${nombreArchivo}`,
+          width: resultado.width,
+          height: resultado.height,
+          orientacion: resultado.height > resultado.width ? 'vertical' : 'horizontal',
+        };
+      }),
+    );
 
     return res.status(201).json({
-      url: `${PREFIJO_PUBLICO}${nombreArchivo}`,
-      width: resultado.width,
-      height: resultado.height,
-      orientacion: resultado.height > resultado.width ? 'vertical' : 'horizontal',
+      urls: imagenesGuardadas.map((img) => img.url),
+      imagenes: imagenesGuardadas,
     });
   } catch (error) {
     return res.status(500).json({
-      message: error instanceof Error ? error.message : 'Error al guardar la imagen.',
+      message: error instanceof Error ? error.message : 'Error al guardar las imágenes.',
     });
   }
 });
