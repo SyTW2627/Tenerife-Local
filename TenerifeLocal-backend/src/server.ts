@@ -8,6 +8,7 @@ import { authRouter } from './routes/auth.route';
 import { eventoRouter } from './routes/evento.route.js';
 import { rutaRouter } from './routes/ruta.route';
 import { usuarioRouter } from './routes/usuario.route';
+import { uploadRouter, UPLOADS_DIR } from './routes/upload.route';
 
 
 dotenv.config();
@@ -30,6 +31,8 @@ app.use("/api/auth", authRouter);
 app.use('/api/eventos', eventoRouter);
 app.use('/api/rutas', rutaRouter);
 app.use('/api/usuarios', usuarioRouter);
+app.use('/api/uploads', express.static(UPLOADS_DIR));
+app.use('/api/uploads', uploadRouter);
 
 async function startServer() {
   try {

@@ -4,6 +4,7 @@ import { Lugar } from "../models/lugar.model";
 import { Usuario } from "../models/usuario.model";
 import { Evento } from "../models/evento.model";
 import { verificarToken, soloAdmin, type AuthRequest } from "../middlewares/auth.middleware";
+import { eliminarImagenesSubidas } from './upload.route';
 import {
   ZONAS_TENERIFE,
   OPCIONES_PRESUPUESTO,
@@ -345,6 +346,10 @@ lugarRouter.patch("/:id/estado", verificarToken, soloAdmin, async (req: AuthRequ
 
         if (!lugarActualizado) {
             return res.status(404).json({ message: "Lugar no encontrado" });
+        }
+
+        if (estado === 'rechazado') {
+            await eliminarImagenesSubidas(lugarActualizado.imagenes);
         }
 
         res.status(200).json({
