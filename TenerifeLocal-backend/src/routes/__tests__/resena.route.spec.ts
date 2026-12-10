@@ -67,7 +67,7 @@ describe('POST /api/resenas', () => {
 
     expect(res.status).toBe(201);
     expect(res.body).toMatchObject({
-      usuario: usuarioId,
+      usuario: { _id: usuarioId, nombre: 'Reseñadora' },
       referenciaId: lugarId,
       tipoReferencia: 'Lugar',
       puntuacion: 4,
