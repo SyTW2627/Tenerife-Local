@@ -38,9 +38,9 @@ resenaRouter.get('/resumen/lugares', async (_req, res) => {
 resenaRouter.get('/:tipo/:id', async (req, res) => {
   try {
     const { tipo, id } = req.params;
-    // Buscamos las reseñas y "poblamos" los datos del usuario para mostrar su nombre
     const resenas = await Resena.find({ tipoReferencia: tipo, referenciaId: id })
-                                .populate('usuario', 'nombre'); 
+      .populate('usuario', 'nombre')
+      .sort({ createdAt: -1 });
     res.json(resenas);
   } catch (error) {
     res.status(500).json({ message: 'Error al obtener las reseñas', error });
@@ -67,6 +67,7 @@ resenaRouter.post('/', async (req, res) => {
     });
 
     const resenaGuardada = await nuevaResena.save();
+    await resenaGuardada.populate('usuario', 'nombre');
     res.status(201).json(resenaGuardada);
   } catch (error: any) {
     console.error('ERROR COMPLETO EN CONSOLA:', error);
