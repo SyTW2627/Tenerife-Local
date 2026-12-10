@@ -1,48 +1,69 @@
 <script setup lang="ts">
-import { onUnmounted, ref, watch } from 'vue'
+import { computed, onUnmounted, ref, watch } from 'vue'
 
-const props = defineProps<{
-  modelValue: File | null
-  label?: string
-}>()
+interface ImagenPreview {
+  id: string
+  file: File
+  url: string
+  ancho: number
+  alto: number
+  esVertical: boolean
+}
+
+const props = withDefaults(
+  defineProps<{
+    modelValue: File[]
+    label?: string
+    max?: number
+  }>(),
+  {
+    max: 5,
+  },
+)
 
 const emit = defineEmits<{
-  'update:modelValue': [file: File | null]
+  'update:modelValue': [files: File[]]
 }>()
 
 const TIPOS_VALIDOS = ['image/jpeg', 'image/png', 'image/webp']
 const TAMANO_MAX_BYTES = 8 * 1024 * 1024
 
 const inputRef = ref<HTMLInputElement | null>(null)
-const previewUrl = ref<string | null>(null)
-const dimensiones = ref<{ ancho: number; alto: number } | null>(null)
-const esVertical = ref(false)
-const verCompleta = ref(false)
+const items = ref<ImagenPreview[]>([])
+const verCompletas = ref(false)
 const errorLocal = ref('')
 
-function limpiarPreview() {
-  if (previewUrl.value) {
-    URL.revokeObjectURL(previewUrl.value)
-    previewUrl.value = null
-  }
-  dimensiones.value = null
-  esVertical.value = false
-  verCompleta.value = false
+const restantes = computed(() => Math.max(0, props.max - items.value.length))
+const portadaEsVertical = computed(() => items.value[0]?.esVertical ?? false)
+
+function emitirArchivos() {
+  emit(
+    'update:modelValue',
+    items.value.map((item) => item.file),
+  )
 }
 
-// Si el padre resetea el formulario (modelValue -> null), limpiamos la vista previa
+function limpiarTodo() {
+  for (const item of items.value) {
+    URL.revokeObjectURL(item.url)
+  }
+  items.value = []
+  verCompletas.value = false
+  if (inputRef.value) inputRef.value.value = ''
+}
+
+// Si el formulario padre resetea el array a vacío tras enviar, limpiamos las previsualizaciones
 watch(
-  () => props.modelValue,
-  (nuevo) => {
-    if (!nuevo) {
-      limpiarPreview()
+  () => props.modelValue.length,
+  (len) => {
+    if (len === 0 && items.value.length > 0) {
+      limpiarTodo()
       errorLocal.value = ''
-      if (inputRef.value) inputRef.value.value = ''
     }
   },
 )
 
-onUnmounted(limpiarPreview)
+onUnmounted(limpiarTodo)
 
 function leerDimensiones(url: string): Promise<{ ancho: number; alto: number }> {
   return new Promise((resolve, reject) => {
@@ -56,99 +77,160 @@ function leerDimensiones(url: string): Promise<{ ancho: number; alto: number }> 
 async function alSeleccionar(evento: Event) {
   errorLocal.value = ''
   const input = evento.target as HTMLInputElement
-  const archivo = input.files?.[0]
-  if (!archivo) return
+  const seleccionados = Array.from(input.files ?? [])
+  input.value = ''
+  if (seleccionados.length === 0) return
 
-  if (!TIPOS_VALIDOS.includes(archivo.type)) {
-    errorLocal.value = 'Formato no admitido. Selecciona una imagen JPG, PNG o WebP.'
-    input.value = ''
-    return
+  const errores: string[] = []
+  const cupo = restantes.value
+
+  if (seleccionados.length > cupo) {
+    errores.push(
+      `Solo puedes subir hasta ${props.max} fotos (se procesarán las ${cupo} primeras que caben).`,
+    )
   }
 
-  if (archivo.size > TAMANO_MAX_BYTES) {
-    errorLocal.value = 'La imagen supera el máximo permitido de 8 MB.'
-    input.value = ''
-    return
-  }
+  const lote = seleccionados.slice(0, cupo)
+  const nuevos: ImagenPreview[] = []
 
-  const urlTemporal = URL.createObjectURL(archivo)
-  try {
-    const dims = await leerDimensiones(urlTemporal)
-    const ladoLargo = Math.max(dims.ancho, dims.alto)
-    const ladoCorto = Math.min(dims.ancho, dims.alto)
-
-    if (ladoLargo < 600 || ladoCorto < 400) {
-      URL.revokeObjectURL(urlTemporal)
-      errorLocal.value = `La imagen es demasiado pequeña (${dims.ancho}×${dims.alto} px). Usa una de al menos 600 px para que no se vea pixelada.`
-      input.value = ''
-      return
+  for (const archivo of lote) {
+    if (!TIPOS_VALIDOS.includes(archivo.type)) {
+      errores.push(`"${archivo.name}": formato no admitido (usa JPG, PNG o WebP).`)
+      continue
+    }
+    if (archivo.size > TAMANO_MAX_BYTES) {
+      errores.push(`"${archivo.name}": supera el máximo de 8 MB.`)
+      continue
     }
 
-    limpiarPreview()
-    previewUrl.value = urlTemporal
-    dimensiones.value = dims
-    esVertical.value = dims.alto > dims.ancho
-    emit('update:modelValue', archivo)
-  } catch {
-    URL.revokeObjectURL(urlTemporal)
-    errorLocal.value = 'No se pudo cargar la vista previa. Prueba con otro archivo.'
-    input.value = ''
+    const urlTemporal = URL.createObjectURL(archivo)
+    try {
+      const dims = await leerDimensiones(urlTemporal)
+      const ladoLargo = Math.max(dims.ancho, dims.alto)
+      const ladoCorto = Math.min(dims.ancho, dims.alto)
+
+      if (ladoLargo < 600 || ladoCorto < 400) {
+        URL.revokeObjectURL(urlTemporal)
+        errores.push(
+          `"${archivo.name}": resolución demasiado pequeña (${dims.ancho}×${dims.alto} px, mínimo 600 px).`,
+        )
+        continue
+      }
+
+      nuevos.push({
+        id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+        file: archivo,
+        url: urlTemporal,
+        ancho: dims.ancho,
+        alto: dims.alto,
+        esVertical: dims.alto > dims.ancho,
+      })
+    } catch {
+      URL.revokeObjectURL(urlTemporal)
+      errores.push(`"${archivo.name}": no se pudo leer la imagen.`)
+    }
+  }
+
+  if (nuevos.length > 0) {
+    items.value = [...items.value, ...nuevos]
+    emitirArchivos()
+  }
+
+  if (errores.length > 0) {
+    errorLocal.value = errores.join(' ')
   }
 }
 
-function quitarImagen() {
-  limpiarPreview()
+function quitarImagen(id: string) {
+  const objetivo = items.value.find((i) => i.id === id)
+  if (objetivo) URL.revokeObjectURL(objetivo.url)
+  items.value = items.value.filter((i) => i.id !== id)
   errorLocal.value = ''
-  if (inputRef.value) inputRef.value.value = ''
-  emit('update:modelValue', null)
+  emitirArchivos()
+}
+
+function hacerPortada(index: number) {
+  if (index <= 0 || index >= items.value.length) return
+  const copia = [...items.value]
+  const [elegida] = copia.splice(index, 1)
+  if (!elegida) return
+  copia.unshift(elegida)
+  items.value = copia
+  emitirArchivos()
 }
 </script>
 
 <template>
   <div class="selector-imagen">
-    <label for="input-imagen-propuesta" class="selector-label">
-      {{ label ?? 'Fotografía (opcional)' }}
-    </label>
+    <div class="selector-header">
+      <label for="input-imagen-propuesta" class="selector-label">
+        {{ label ?? `Fotografías (opcional, máx. ${max})` }}
+      </label>
+      <span class="contador">{{ items.length }} / {{ max }}</span>
+    </div>
 
-    <div v-if="!previewUrl" class="drop-box">
+    <div v-if="restantes > 0" class="drop-box" :class="{ compacto: items.length > 0 }">
       <input
         id="input-imagen-propuesta"
         ref="inputRef"
         type="file"
         accept="image/jpeg,image/png,image/webp"
+        multiple
         class="file-input"
         @change="alSeleccionar"
       />
-      <p class="drop-title">Haz clic para subir una foto desde tu dispositivo</p>
+      <p class="drop-title">
+        {{
+          items.length === 0
+            ? 'Haz clic para subir fotos desde tu dispositivo'
+            : `+ Añadir más fotos (puedes añadir ${restantes} más)`
+        }}
+      </p>
       <p class="drop-hint">
-        JPG, PNG o WebP (máx. 8 MB). Si supera los 1280 px, la optimizaremos automáticamente.
+        JPG, PNG o WebP (máx. 8 MB cada una). Se optimizarán automáticamente a máx. 1280 px.
       </p>
     </div>
 
-    <div v-else class="preview-card">
-      <div class="preview-frame" :class="{ 'modo-completa': verCompleta }">
-        <img :src="previewUrl" alt="Vista previa de la imagen seleccionada" />
+    <div v-if="items.length > 0" class="preview-wrapper">
+      <div class="preview-toolbar">
+        <span class="toolbar-info">La primera foto se usará como portada en el listado.</span>
+        <button type="button" class="btn-link" @click="verCompletas = !verCompletas">
+          {{ verCompletas ? 'Ver recorte de tarjeta' : 'Ver fotos completas' }}
+        </button>
       </div>
 
-      <div class="preview-meta">
-        <span v-if="dimensiones" class="meta-dims">
-          {{ dimensiones.ancho }} × {{ dimensiones.alto }} px
-          <template v-if="Math.max(dimensiones.ancho, dimensiones.alto) > 1280">
-            · Se ajustará a máx. 1280 px
-          </template>
-        </span>
+      <ul class="preview-grid">
+        <li v-for="(item, idx) in items" :key="item.id" class="preview-card">
+          <div class="preview-frame" :class="{ 'modo-completa': verCompletas }">
+            <img :src="item.url" :alt="`Vista previa ${idx + 1}`" />
+            <span v-if="idx === 0" class="badge-portada">Portada</span>
+            <span v-if="item.esVertical" class="badge-vertical">Vertical</span>
+          </div>
 
-        <div class="preview-actions">
-          <button type="button" class="btn-link" @click="verCompleta = !verCompleta">
-            {{ verCompleta ? 'Ver recorte de tarjeta' : 'Ver foto completa' }}
-          </button>
-          <button type="button" class="btn-quitar" @click="quitarImagen">Quitar foto</button>
-        </div>
-      </div>
+          <div class="preview-footer">
+            <span class="meta-dims">
+              {{ item.ancho }}×{{ item.alto }} px
+            </span>
+            <div class="preview-actions">
+              <button
+                v-if="idx > 0"
+                type="button"
+                class="btn-link"
+                @click="hacerPortada(idx)"
+              >
+                Portada
+              </button>
+              <button type="button" class="btn-quitar" @click="quitarImagen(item.id)">
+                Quitar
+              </button>
+            </div>
+          </div>
+        </li>
+      </ul>
 
-      <p v-if="esVertical" class="aviso-vertical" role="note">
-        Esta foto es vertical y se recortará en la portada de las tarjetas (arriba ves cómo quedará).
-        Si tienes una foto horizontal, suele lucir mejor.
+      <p v-if="portadaEsVertical" class="aviso-vertical" role="note">
+        Tu foto de portada es vertical y se recortará en las tarjetas del listado. Si tienes una
+        foto horizontal, puedes marcarla como portada para que luzca mejor.
       </p>
     </div>
 
@@ -160,13 +242,26 @@ function quitarImagen() {
 .selector-imagen {
   display: flex;
   flex-direction: column;
-  gap: 0.45rem;
+  gap: 0.5rem;
+}
+
+.selector-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.5rem;
 }
 
 .selector-label {
   font-size: 0.85rem;
   font-weight: 600;
   color: var(--color-text);
+}
+
+.contador {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--color-muted);
 }
 
 .drop-box {
@@ -177,6 +272,10 @@ function quitarImagen() {
   background: #f8faf9;
   text-align: center;
   transition: border-color 150ms ease, background-color 150ms ease;
+}
+
+.drop-box.compacto {
+  padding: 0.85rem 1rem;
 }
 
 .drop-box:hover {
@@ -192,32 +291,61 @@ function quitarImagen() {
 }
 
 .drop-title {
-  margin: 0 0 0.25rem;
+  margin: 0 0 0.2rem;
   color: var(--color-ink);
-  font-size: 0.92rem;
+  font-size: 0.9rem;
   font-weight: 650;
 }
 
 .drop-hint {
   margin: 0;
   color: var(--color-muted);
+  font-size: 0.78rem;
+}
+
+.preview-wrapper {
+  display: grid;
+  gap: 0.65rem;
+}
+
+.preview-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
   font-size: 0.8rem;
 }
 
-.preview-card {
+.toolbar-info {
+  color: var(--color-muted);
+}
+
+.preview-grid {
   display: grid;
-  gap: 0.65rem;
-  padding: 0.85rem;
+  grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.preview-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  padding: 0.55rem;
   border: 1px solid var(--color-border);
   border-radius: 10px;
   background: #fbfdfd;
 }
 
 .preview-frame {
+  position: relative;
   width: 100%;
-  aspect-ratio: 16 / 9;
+  aspect-ratio: 16 / 10;
   overflow: hidden;
-  border-radius: 8px;
+  border-radius: 7px;
   background: #eaf0f1;
 }
 
@@ -232,13 +360,34 @@ function quitarImagen() {
   object-fit: contain;
 }
 
-.preview-meta {
+.badge-portada,
+.badge-vertical {
+  position: absolute;
+  top: 0.35rem;
+  padding: 0.15rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+
+.badge-portada {
+  left: 0.35rem;
+  background: var(--color-primary);
+  color: #fff;
+}
+
+.badge-vertical {
+  right: 0.35rem;
+  background: rgb(15 23 42 / 72%);
+  color: #fff;
+}
+
+.preview-footer {
   display: flex;
-  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
-  gap: 0.5rem;
-  font-size: 0.82rem;
+  gap: 0.4rem;
+  font-size: 0.76rem;
 }
 
 .meta-dims {
@@ -247,7 +396,7 @@ function quitarImagen() {
 
 .preview-actions {
   display: flex;
-  gap: 0.85rem;
+  gap: 0.55rem;
 }
 
 .btn-link,
@@ -282,7 +431,8 @@ function quitarImagen() {
 .error-imagen {
   margin: 0;
   color: var(--color-error, #b91c1c);
-  font-size: 0.84rem;
+  font-size: 0.83rem;
   font-weight: 600;
+  line-height: 1.4;
 }
 </style>

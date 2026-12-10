@@ -20,7 +20,7 @@ const lugares = ref<LugarSimple[]>([])
 const enviando = ref(false)
 const mensajeExito = ref('')
 const mensajeError = ref('')
-const archivoImagen = ref<File | null>(null)
+const archivosImagen = ref<File[]>([])
 
 onMounted(async () => {
   try {
@@ -53,13 +53,15 @@ async function enviarEvento() {
       payload.lugarReferencia = lugarReferencia.value
     }
 
-    if (archivoImagen.value) {
+    if (archivosImagen.value.length > 0) {
       const formData = new FormData()
-      formData.append('imagen', archivoImagen.value)
-      const uploadRes = await api.post<{ url: string }>('/uploads', formData, {
+      for (const archivo of archivosImagen.value) {
+        formData.append('imagenes', archivo)
+      }
+      const uploadRes = await api.post<{ urls: string[] }>('/uploads', formData, {
         headers: { 'Content-Type': 'multipart/form-data' },
       })
-      payload.imagenes = [uploadRes.data.url]
+      payload.imagenes = uploadRes.data.urls
     }
 
     const res = await api.post<{ message: string }>('/eventos', payload)
@@ -70,7 +72,7 @@ async function enviarEvento() {
     fechaInicio.value = ''
     fechaFin.value = ''
     lugarReferencia.value = ''
-    archivoImagen.value = null
+    archivosImagen.value = []
   } catch (error) {
     mensajeError.value = isAxiosError<{ message?: string }>(error)
       ? (error.response?.data?.message ?? 'No se pudo enviar el evento.')
@@ -133,7 +135,7 @@ async function enviarEvento() {
           </select>
         </div>
 
-        <SelectorImagen v-model="archivoImagen" label="Fotografía del evento (opcional)" />
+        <SelectorImagen v-model="archivosImagen" :max="5" label="Fotografías del evento (opcional, máx. 5)" />
 
         <p v-if="mensajeError" class="alert alert-error" role="alert">{{ mensajeError }}</p>
 

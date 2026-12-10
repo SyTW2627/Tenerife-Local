@@ -27,7 +27,7 @@ const enviando = ref(false)
 const mensajeExito = ref('')
 const mensajeError = ref('')
 
-const archivoImagen = ref<File | null>(null)
+const archivosImagen = ref<File[]>([])
 
 async function enviarLugar() {
   mensajeError.value = ''
@@ -54,13 +54,15 @@ async function enviarLugar() {
       }
     }
 
-    if (archivoImagen.value) {
+    if (archivosImagen.value.length > 0) {
       const formData = new FormData()
-      formData.append('imagen', archivoImagen.value)
-      const uploadRes = await api.post<{ url: string }>('/uploads', formData, {
+      for (const archivo of archivosImagen.value) {
+        formData.append('imagenes', archivo)
+      }
+      const uploadRes = await api.post<{ urls: string[] }>('/uploads', formData, {
         headers: { 'Content-Type': 'multipart/form-data' },
       })
-      payload.imagenes = [uploadRes.data.url]
+      payload.imagenes = uploadRes.data.urls
     }
 
     const res = await api.post<{ message: string }>('/lugares', payload)
@@ -77,7 +79,7 @@ async function enviarLugar() {
     zona.value = ''
     presupuesto.value = ''
     accesibilidad.value = ''
-    archivoImagen.value = null
+    archivosImagen.value = []
   } catch (error) {
     mensajeError.value = isAxiosError<{ message?: string }>(error)
       ? (error.response?.data?.message ?? 'No se pudo enviar el lugar.')
@@ -192,7 +194,7 @@ async function enviarLugar() {
           </div>
         </div>
 
-        <SelectorImagen v-model="archivoImagen" label="Fotografía del lugar (opcional)" />
+        <SelectorImagen v-model="archivosImagen" :max="5" label="Fotografías del lugar (opcional, máx. 5)" />
 
         <p v-if="mensajeError" class="alert alert-error" role="alert">{{ mensajeError }}</p>
 
