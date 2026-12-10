@@ -39,14 +39,44 @@ interface EventoSimilar {
 }
 
 const imagenesFallidas = ref<Record<string, boolean>>({})
+const indiceImagenActiva = ref(0)
 
 function imagenPrincipal(imagenes?: string[]) {
   if (!imagenes?.length) return null
   return imagenes.find((url) => url.trim() && !imagenesFallidas.value[url]) ?? null
 }
 
+const imagenesEvento = computed(() => {
+  const lista = evento.value?.imagenes
+  if (!Array.isArray(lista)) return []
+  return lista.filter((url) => typeof url === 'string' && url.trim() !== '' && !imagenesFallidas.value[url])
+})
+
+const imagenActiva = computed(
+  () => imagenesEvento.value[indiceImagenActiva.value] ?? imagenesEvento.value[0] ?? null,
+)
+
 function marcarImagenFallida(url: string) {
   imagenesFallidas.value = { ...imagenesFallidas.value, [url]: true }
+  if (indiceImagenActiva.value >= imagenesEvento.value.length) {
+    indiceImagenActiva.value = 0
+  }
+}
+
+function seleccionarImagen(indice: number) {
+  indiceImagenActiva.value = indice
+}
+
+function anteriorImagen() {
+  const total = imagenesEvento.value.length
+  if (total <= 1) return
+  indiceImagenActiva.value = (indiceImagenActiva.value - 1 + total) % total
+}
+
+function siguienteImagen() {
+  const total = imagenesEvento.value.length
+  if (total <= 1) return
+  indiceImagenActiva.value = (indiceImagenActiva.value + 1) % total
 }
 
 const route = useRoute()
@@ -192,13 +222,57 @@ const promedio = computed(() => {
 
       <div class="detail-layout">
         <div class="main-column">
-          <figure v-if="imagenPrincipal(evento.imagenes)" class="event-hero-media">
-            <img
-              :src="imagenPrincipal(evento.imagenes)!"
-              :alt="evento.titulo"
-              @error="marcarImagenFallida(imagenPrincipal(evento.imagenes)!)"
-            />
-          </figure>
+          <div v-if="imagenActiva" class="event-gallery">
+            <figure class="event-hero-media">
+              <img
+                :src="imagenActiva"
+                :alt="`${evento.titulo} (${indiceImagenActiva + 1} de ${imagenesEvento.length})`"
+                @error="marcarImagenFallida(imagenActiva)"
+              />
+
+              <template v-if="imagenesEvento.length > 1">
+                <button
+                  type="button"
+                  class="gallery-nav gallery-prev"
+                  aria-label="Imagen anterior"
+                  @click="anteriorImagen"
+                >
+                  ‹
+                </button>
+                <button
+                  type="button"
+                  class="gallery-nav gallery-next"
+                  aria-label="Imagen siguiente"
+                  @click="siguienteImagen"
+                >
+                  ›
+                </button>
+                <span class="gallery-counter" aria-live="polite">
+                  {{ indiceImagenActiva + 1 }} / {{ imagenesEvento.length }}
+                </span>
+              </template>
+            </figure>
+
+            <div
+              v-if="imagenesEvento.length > 1"
+              class="gallery-thumbs"
+              role="group"
+              aria-label="Galería de imágenes del evento"
+            >
+              <button
+                v-for="(url, idx) in imagenesEvento"
+                :key="`${evento._id}-thumb-${idx}`"
+                type="button"
+                class="gallery-thumb"
+                :class="{ activa: idx === indiceImagenActiva }"
+                :aria-label="`Ver imagen ${idx + 1} de ${imagenesEvento.length}`"
+                :aria-pressed="idx === indiceImagenActiva"
+                @click="seleccionarImagen(idx)"
+              >
+                <img :src="url" alt="" loading="lazy" @error="marcarImagenFallida(url)" />
+              </button>
+            </div>
+          </div>
           <section v-if="lugarAsociado?.categorias?.length" class="detail-section">
             <h2>Temática relacionada</h2>
             <div class="categories">
@@ -683,8 +757,13 @@ h1 {
   }
 }
 
+.event-gallery {
+  margin-bottom: 1.75rem;
+}
+
 .event-hero-media {
-  margin: 0 0 1.75rem;
+  position: relative;
+  margin: 0;
   overflow: hidden;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
@@ -693,9 +772,91 @@ h1 {
 }
 
 .event-hero-media img {
+  display: block;
   width: 100%;
   aspect-ratio: 16 / 9;
-  max-height: 400px;
+  max-height: 420px;
+  object-fit: cover;
+}
+
+.gallery-nav {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 50%;
+  background: rgb(15 23 42 / 58%);
+  color: #fff;
+  font-size: 1.6rem;
+  line-height: 1;
+  cursor: pointer;
+  backdrop-filter: blur(4px);
+  transition: background-color 150ms ease, transform 150ms ease;
+}
+
+.gallery-nav:hover {
+  background: rgb(15 23 42 / 82%);
+}
+
+.gallery-prev {
+  left: 0.75rem;
+}
+
+.gallery-next {
+  right: 0.75rem;
+}
+
+.gallery-counter {
+  position: absolute;
+  right: 0.75rem;
+  bottom: 0.75rem;
+  padding: 0.25rem 0.65rem;
+  border-radius: 999px;
+  background: rgb(15 23 42 / 68%);
+  color: #fff;
+  font-size: 0.78rem;
+  font-weight: 700;
+  backdrop-filter: blur(4px);
+}
+
+.gallery-thumbs {
+  display: flex;
+  gap: 0.6rem;
+  margin-top: 0.7rem;
+  overflow-x: auto;
+  padding-bottom: 0.2rem;
+}
+
+.gallery-thumb {
+  flex: 0 0 88px;
+  height: 58px;
+  padding: 0;
+  overflow: hidden;
+  border: 2px solid transparent;
+  border-radius: 8px;
+  background: var(--color-surface-muted);
+  cursor: pointer;
+  opacity: 0.72;
+  transition: opacity 150ms ease, border-color 150ms ease, transform 150ms ease;
+}
+
+.gallery-thumb:hover {
+  opacity: 0.95;
+}
+
+.gallery-thumb.activa {
+  border-color: var(--color-primary);
+  opacity: 1;
+}
+
+.gallery-thumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
   object-fit: cover;
 }
 

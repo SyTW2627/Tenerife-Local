@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import { useEventosStore, type Evento } from '@/stores/eventos'
 import SkeletonLoader from '@/components/SkeletonLoader.vue'
@@ -23,6 +23,18 @@ const { indiceActual, direccion, posicion, irA, siguiente, anterior, alPulsarTec
   usePasarela(computed(() => eventosProximos.value.length))
 
 const eventoActual = computed(() => eventosProximos.value[indiceActual.value])
+
+const imagenesFallidas = ref<Record<string, boolean>>({})
+
+const imagenActual = computed(() => {
+  const imagenes = eventoActual.value?.imagenes
+  if (!imagenes?.length) return null
+  return imagenes.find((url) => url.trim() && !imagenesFallidas.value[url]) ?? null
+})
+
+function marcarImagenFallida(url: string) {
+  imagenesFallidas.value = { ...imagenesFallidas.value, [url]: true }
+}
 
 function formatearFecha(fecha: string) {
   const fechaEvento = new Date(fecha)
@@ -139,8 +151,23 @@ onMounted(() => eventosStore.obtenerEventos())
             aria-roledescription="diapositiva"
             :aria-label="`${indiceActual + 1} de ${eventosProximos.length}`"
           >
-            <div class="pasarela-cover pasarela-eventos__calendario" aria-hidden="true">
-              <span class="contour" />
+            <div
+              class="pasarela-cover pasarela-eventos__calendario"
+              :class="{ 'con-imagen': Boolean(imagenActual) }"
+              aria-hidden="true"
+            >
+              <template v-if="imagenActual">
+                <img
+                  :src="imagenActual"
+                  alt=""
+                  class="calendario-imagen"
+                  loading="lazy"
+                  @error="marcarImagenFallida(imagenActual)"
+                />
+                <span class="calendario-scrim" />
+              </template>
+              <span v-else class="contour" />
+
               <template v-if="partesFecha(eventoActual.fechaInicio)">
                 <span class="calendario-semana">{{
                   partesFecha(eventoActual.fechaInicio)!.semana
@@ -208,3 +235,45 @@ onMounted(() => eventosStore.obtenerEventos())
 
 <style scoped src="@/assets/pasarela.css"></style>
 <style scoped src="@/assets/pasarela-eventos.css"></style>
+<style scoped>
+.pasarela-eventos__calendario.con-imagen {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.calendario-imagen {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform var(--transition-slow, 400ms ease);
+}
+
+.pasarela-eventos__tarjeta:hover .calendario-imagen {
+  transform: scale(1.04);
+}
+
+.calendario-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: linear-gradient(
+    to top,
+    rgb(10 22 29 / 84%) 0%,
+    rgb(10 22 29 / 44%) 52%,
+    rgb(10 22 29 / 34%) 100%
+  );
+}
+
+.pasarela-eventos__calendario.con-imagen .calendario-semana,
+.pasarela-eventos__calendario.con-imagen .calendario-dia,
+.pasarela-eventos__calendario.con-imagen .calendario-mes {
+  position: relative;
+  z-index: 2;
+  color: #ffffff;
+  text-shadow: 0 2px 14px rgb(0 0 0 / 45%);
+}
+</style>
