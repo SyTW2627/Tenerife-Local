@@ -21,7 +21,9 @@ const routerLinkStub = {
 
 describe('LugaresView', () => {
   beforeEach(() => {
-    vi.clearAllMocks()
+    sessionStorage.clear()
+    localStorage.clear()
+    vi.mocked(api.get).mockReset()
     setActivePinia(createPinia())
   })
 
@@ -307,5 +309,91 @@ describe('LugaresView', () => {
       categorias: ['Montaña'],
     })
     localStorage.clear()
+  })
+
+  it('aplica zona, presupuesto, accesibilidad y orden en la consulta', async () => {
+    vi.mocked(api.get).mockResolvedValue({ data: [] } as unknown as AxiosResponse<Lugar[]>)
+
+    const wrapper = mount(LugaresView, {
+      global: { stubs: { RouterLink: routerLinkStub } },
+    })
+    await flushPromises()
+    await wrapper.get('.btn-filtros').trigger('click')
+    await wrapper
+      .findAll('.chips-row[aria-label="Filtrar por zona"] .filter-chip')
+      .find((boton) => boton.text() === 'Norte')!
+      .trigger('click')
+    await wrapper
+      .findAll('.chips-row[aria-label="Filtrar por presupuesto"] .filter-chip')
+      .find((boton) => boton.text().includes('Económico'))!
+      .trigger('click')
+    await wrapper
+      .findAll('.chips-row[aria-label="Filtrar por accesibilidad"] .filter-chip')
+      .find((boton) => boton.text().includes('Alta'))!
+      .trigger('click')
+
+    await wrapper.get('[aria-label="Ordenar lugares por"]').trigger('click')
+    await wrapper.findAll('[role="option"]')[1]!.trigger('click')
+    await flushPromises()
+
+    const llamadas = vi.mocked(api.get).mock.calls.filter(([url]) => url === '/lugares')
+    expect(llamadas[llamadas.length - 1]?.[1]).toEqual({
+      params: {
+        orden: 'valoracion',
+        zona: 'Norte',
+        presupuesto: 'bajo',
+        accesibilidad: 'alta',
+      },
+    })
+
+    await wrapper.get('.btn-restablecer-panel').trigger('click')
+    await flushPromises()
+    const trasRestablecer = vi.mocked(api.get).mock.calls.filter(([url]) => url === '/lugares')
+    expect(trasRestablecer[trasRestablecer.length - 1]?.[1]).toEqual({ params: {} })
+    expect(wrapper.find('.btn-restablecer-panel').exists()).toBe(false)
+    expect(wrapper.find('.filtros-badge').exists()).toBe(false)
+  })
+
+  it('envía los gustos de la persona al activar el filtro personalizado', async () => {
+    useUsuarioStore().iniciarSesion('token', {
+      id: 'usuario-1',
+      nombre: 'Ana',
+      email: 'ana@example.com',
+      rol: 'user',
+      perfilViajero: { gustos: ['Playa', 'Relax'] },
+    })
+    vi.mocked(api.get).mockImplementation(async () => ({
+      data: [],
+    }) as unknown as AxiosResponse)
+
+    const wrapper = mount(LugaresView, {
+      global: { stubs: { RouterLink: routerLinkStub } },
+    })
+    await flushPromises()
+    await wrapper.get('.btn-filtros').trigger('click')
+    await wrapper.get('.switch-gustos input').setValue(true)
+    await flushPromises()
+
+    const llamadas = vi.mocked(api.get).mock.calls.filter(([url]) => url === '/lugares')
+    expect(llamadas[llamadas.length - 1]?.[1]).toEqual({
+      params: { gustos: 'Playa,Relax' },
+    })
+    expect(wrapper.get('.filtros-badge').text()).toBe('1')
+  })
+
+  it('aplica inmediatamente la búsqueda manual con el texto normalizado', async () => {
+    vi.mocked(api.get).mockResolvedValue({ data: [] } as unknown as AxiosResponse<Lugar[]>)
+
+    const wrapper = mount(LugaresView, {
+      global: { stubs: { RouterLink: routerLinkStub } },
+    })
+    await flushPromises()
+    await wrapper.get('.search-box input').setValue('  Anaga  ')
+    await wrapper.get('.search-box input').trigger('keyup.enter')
+    await flushPromises()
+
+    const llamadas = vi.mocked(api.get).mock.calls.filter(([url]) => url === '/lugares')
+    expect(llamadas[llamadas.length - 1]?.[1]).toEqual({ params: { texto: 'Anaga' } })
+    expect(vi.mocked(api.get).mock.calls.filter(([url]) => url === '/lugares')).toHaveLength(2)
   })
 })
