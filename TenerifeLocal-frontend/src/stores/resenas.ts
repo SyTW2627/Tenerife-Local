@@ -3,13 +3,15 @@ import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import api from '@/api'
 
-type TipoReferencia = 'Lugar' | 'Evento'
+export type TipoReferencia = 'Lugar' | 'Evento'
 
-interface Resena {
+export interface Resena {
   _id: string
   puntuacion: number
   comentario: string
   usuario?: { nombre?: string } | string
+  createdAt?: string
+  updatedAt?: string
 }
 
 interface NuevaResena {

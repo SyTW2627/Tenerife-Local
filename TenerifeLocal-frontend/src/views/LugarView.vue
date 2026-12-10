@@ -225,7 +225,12 @@ const urlSitioWeb = computed(() => {
                 <p v-else class="rating-summary">Todavía no hay valoraciones</p>
               </div>
             </div>
-            <Resenas :referencia-id="lugar._id" tipo-referencia="Lugar" />
+            <Resenas
+              :referencia-id="lugar._id"
+              tipo-referencia="Lugar"
+              :limite="3"
+              :ver-todas-to="`/lugares/${lugar._id}/resenas`"
+            />
           </section>
         </div>
 

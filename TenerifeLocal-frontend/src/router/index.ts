@@ -16,6 +16,7 @@ import RutasView from '@/views/RutasView.vue'
 import CrearRutaView from '@/views/CrearRutaView.vue'
 import RutaDetalleView from '@/views/RutaDetalleView.vue'
 import GuardadosView from '@/views/GuardadosView.vue'
+import ResenasDetalleView from '@/views/ResenasDetalleView.vue'
 import { useUsuarioStore } from '@/stores/usuario'
 
 declare module 'vue-router' {
@@ -56,6 +57,13 @@ export const routes: RouteRecordRaw[] = [
     name: 'Lugar',
     component: LugarView,
     meta: { breadcrumb: 'Detalle del lugar' },
+  },
+  {
+    path: '/lugares/:id/resenas',
+    name: 'Resenas Lugar',
+    component: ResenasDetalleView,
+    props: { tipoReferencia: 'Lugar' },
+    meta: { breadcrumb: 'Reseñas' },
   },
   {
     path: '/admin/lugares',
@@ -101,7 +109,13 @@ export const routes: RouteRecordRaw[] = [
     component: EventoView,
     meta: { breadcrumb: 'Detalle del evento' },
   },
-
+  {
+    path: '/eventos/:id/resenas',
+    name: 'Resenas Evento',
+    component: ResenasDetalleView,
+    props: { tipoReferencia: 'Evento' },
+    meta: { breadcrumb: 'Reseñas' },
+  },
   {
     path: '/admin/eventos',
     name: 'Admin Eventos',

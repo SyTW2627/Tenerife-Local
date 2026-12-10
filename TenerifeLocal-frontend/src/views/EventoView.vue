@@ -293,7 +293,12 @@ const promedio = computed(() => {
                 <p v-else class="rating-summary">Todavía no hay valoraciones</p>
               </div>
             </div>
-            <Resenas :referencia-id="evento._id" tipo-referencia="Evento" />
+            <Resenas
+              :referencia-id="evento._id"
+              tipo-referencia="Evento"
+              :limite="3"
+              :ver-todas-to="`/eventos/${evento._id}/resenas`"
+            />
           </section>
         </div>
 

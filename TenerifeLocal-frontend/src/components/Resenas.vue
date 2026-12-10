@@ -1,8 +1,13 @@
 <template>
   <section class="resenas-section" :aria-labelledby="resenasTitleId">
     <header class="section-heading">
-      <h3 :id="resenasTitleId">Reseñas</h3>
-      <span class="review-count">{{ resenas.length }}</span>
+      <div class="heading-left">
+        <h3 :id="resenasTitleId">Reseñas</h3>
+        <span class="review-count">{{ resenas.length }}</span>
+      </div>
+      <span v-if="hayMasResenas" class="showing-note">
+        Mostrando las {{ limite }} más recientes
+      </span>
     </header>
 
     <div v-if="!usuarioStore.usuario" class="login-prompt" role="note">
@@ -48,13 +53,24 @@
         <span class="empty-star" aria-hidden="true">☆</span>
         <p>Aún no hay reseñas. ¡Sé la primera persona en opinar!</p>
       </div>
-      <article v-for="resena in resenas" :key="resena._id" class="resena-card">
+
+      <div v-else-if="resenasVisibles.length === 0" class="sin-resenas">
+        <span class="empty-star" aria-hidden="true">☆</span>
+        <p>No hay reseñas con esa valoración todavía.</p>
+      </div>
+
+      <article v-for="resena in resenasVisibles" :key="resena._id" class="resena-card">
         <div class="resena-header">
-          <strong>{{
-            typeof resena.usuario === 'object' && resena.usuario !== null
-              ? resena.usuario.nombre || 'Usuario anónimo'
-              : 'Usuario anónimo'
-          }}</strong>
+          <div class="resena-autor-bloque">
+            <strong>{{ nombreAutor(resena.usuario) }}</strong>
+            <time
+              v-if="formatearFecha(resena.createdAt)"
+              :datetime="resena.createdAt"
+              class="resena-fecha"
+            >
+              {{ formatearFecha(resena.createdAt) }}
+            </time>
+          </div>
           <span class="review-stars" :aria-label="`${resena.puntuacion} de 5 estrellas`">
             <span aria-hidden="true">{{ '★'.repeat(resena.puntuacion) }}</span>
           </span>
@@ -62,19 +78,37 @@
         <p>{{ resena.comentario }}</p>
       </article>
     </div>
+
+    <div v-if="hayMasResenas && verTodasTo" class="ver-todas-wrap">
+      <RouterLink :to="verTodasTo" class="btn-ver-todas">
+        Ver todas las reseñas ({{ resenas.length }}) <span aria-hidden="true">→</span>
+      </RouterLink>
+    </div>
   </section>
 </template>
 
 <script setup lang="ts">
 import { computed, ref, useId, watch } from 'vue'
 import { RouterLink } from 'vue-router'
-import { useResenasStore } from '@/stores/resenas'
+import { useResenasStore, type Resena } from '@/stores/resenas'
 import { useUsuarioStore } from '@/stores/usuario'
 
-const props = defineProps<{
-  referenciaId: string
-  tipoReferencia: 'Lugar' | 'Evento'
-}>()
+export type OrdenResenas = 'recientes' | 'antiguas' | 'mejor' | 'peor'
+
+const props = withDefaults(
+  defineProps<{
+    referenciaId: string
+    tipoReferencia: 'Lugar' | 'Evento'
+    limite?: number
+    verTodasTo?: string
+    filtroPuntuacion?: number | null
+    orden?: OrdenResenas
+  }>(),
+  {
+    filtroPuntuacion: null,
+    orden: 'recientes',
+  },
+)
 
 const store = useResenasStore()
 const usuarioStore = useUsuarioStore()
@@ -84,6 +118,57 @@ const resenasTitleId = `${resenaInputId}-title`
 const clave = computed(() => `${props.tipoReferencia}:${props.referenciaId}`)
 const resenas = computed(() => store.porReferencia[clave.value] ?? [])
 const nuevaResena = ref({ puntuacion: 5, comentario: '' })
+
+function timestamp(fecha?: string): number {
+  if (!fecha) return 0
+  const t = new Date(fecha).getTime()
+  return Number.isNaN(t) ? 0 : t
+}
+
+const resenasProcesadas = computed(() => {
+  const filtradas =
+    props.filtroPuntuacion !== null
+      ? resenas.value.filter((r) => r.puntuacion === props.filtroPuntuacion)
+      : [...resenas.value]
+
+  return filtradas.sort((a, b) => {
+    if (props.orden === 'antiguas') return timestamp(a.createdAt) - timestamp(b.createdAt)
+    if (props.orden === 'mejor') {
+      return b.puntuacion - a.puntuacion || timestamp(b.createdAt) - timestamp(a.createdAt)
+    }
+    if (props.orden === 'peor') {
+      return a.puntuacion - b.puntuacion || timestamp(b.createdAt) - timestamp(a.createdAt)
+    }
+    return timestamp(b.createdAt) - timestamp(a.createdAt)
+  })
+})
+
+const resenasVisibles = computed(() =>
+  props.limite && props.limite > 0
+    ? resenasProcesadas.value.slice(0, props.limite)
+    : resenasProcesadas.value,
+)
+
+const hayMasResenas = computed(() =>
+  Boolean(props.limite && props.limite > 0 && resenasProcesadas.value.length > props.limite),
+)
+
+function nombreAutor(usuario: Resena['usuario']) {
+  return typeof usuario === 'object' && usuario !== null
+    ? usuario.nombre || 'Usuario anónimo'
+    : 'Usuario anónimo'
+}
+
+function formatearFecha(fecha?: string) {
+  if (!fecha) return null
+  const d = new Date(fecha)
+  if (Number.isNaN(d.getTime())) return null
+  return new Intl.DateTimeFormat('es-ES', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  }).format(d)
+}
 
 watch(
   () => clave.value,
@@ -117,12 +202,21 @@ async function enviarResena() {
 
 .section-heading {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
+  justify-content: space-between;
   gap: 0.6rem;
   margin-bottom: 1rem;
 }
 
+.heading-left {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
 .section-heading h3 {
+  margin: 0;
   color: var(--color-ink);
   font-size: 1.1rem;
   font-weight: 750;
@@ -140,6 +234,11 @@ async function enviarResena() {
   color: var(--color-primary-hover);
   font-size: 0.78rem;
   font-weight: 700;
+}
+
+.showing-note {
+  color: var(--color-muted);
+  font-size: 0.84rem;
 }
 
 .resena-form {
@@ -194,7 +293,8 @@ async function enviarResena() {
 }
 
 .rating-star:focus-visible,
-.submit-button:focus-visible {
+.submit-button:focus-visible,
+.btn-ver-todas:focus-visible {
   outline: none;
   box-shadow: var(--focus-ring);
   outline-offset: 3px;
@@ -259,16 +359,31 @@ async function enviarResena() {
 
 .resena-header {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
   gap: 0.75rem;
   margin-bottom: 0.55rem;
+}
+
+.resena-autor-bloque {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.15rem 0.6rem;
+  min-width: 0;
 }
 
 .resena-header strong {
   color: var(--color-ink);
   font-weight: 700;
   overflow-wrap: anywhere;
+}
+
+.resena-fecha {
+  color: #70808a;
+  font-size: 0.8rem;
+  font-weight: 500;
+  white-space: nowrap;
 }
 
 .review-stars {
@@ -278,9 +393,38 @@ async function enviarResena() {
 }
 
 .resena-card p {
+  margin: 0;
   color: #52636b;
   line-height: 1.55;
   overflow-wrap: anywhere;
+}
+
+.ver-todas-wrap {
+  margin-top: 1rem;
+}
+
+.btn-ver-todas {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  width: 100%;
+  min-height: 44px;
+  padding: 0.65rem 1.2rem;
+  border: 1px solid var(--color-border-strong, #c9d8da);
+  border-radius: var(--radius-pill);
+  background: #fbfdfd;
+  color: var(--color-primary);
+  font-size: 0.92rem;
+  font-weight: 700;
+  text-decoration: none;
+  transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+}
+
+.btn-ver-todas:hover {
+  border-color: var(--color-primary);
+  background: var(--color-primary-soft);
+  transform: translateY(-1px);
 }
 
 .sin-resenas {
@@ -294,6 +438,7 @@ async function enviarResena() {
 }
 
 .sin-resenas p {
+  margin: 0;
   line-height: 1.5;
 }
 
