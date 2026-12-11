@@ -167,6 +167,10 @@ export class PolilineaFalsa implements Capa {
   quitar() {
     this.eliminada = true
   }
+  remove = vi.fn(() => {
+    this.quitar()
+    return this
+  })
   setLatLngs(puntos: { lat: number; lng: number }[]) {
     this.puntos = puntos.map(({ lat, lng }) => [lat, lng])
     return this

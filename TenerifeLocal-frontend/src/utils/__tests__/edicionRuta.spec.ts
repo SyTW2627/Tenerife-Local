@@ -43,7 +43,9 @@ const horario = (lista: DiaRuta[], dia: number) =>
 describe('edicionRuta', () => {
   it('convierte entre horas y minutos y rechaza horas inválidas', () => {
     expect(horaAMinutos('09:30')).toBe(570)
+    expect(horaAMinutos(' 9:05 ')).toBe(545)
     expect(horaAMinutos('24:00')).toBeNull()
+    expect(horaAMinutos('09:60')).toBeNull()
     expect(horaAMinutos('9h')).toBeNull()
     expect(minutosAHora(570)).toBe('09:30')
     expect(minutosAHora(2000)).toBe('23:59')
@@ -108,6 +110,14 @@ describe('edicionRuta', () => {
       'Se solapa con «Teide», que termina a las 12:00.',
     )
     expect(() => editarHorario(dias(), 0, 1, '13:00', '15:00')).toThrow('Se solapa con «Masca»')
+  })
+
+  it('permite horarios contiguos y no modifica los días originales', () => {
+    const originales = dias()
+    const resultado = editarHorario(originales, 0, 1, '12:00', '14:30')
+
+    expect(horario(resultado, 0)[1]).toBe('Comida 12:00-14:30')
+    expect(horario(originales, 0)[1]).toBe('Comida 13:00-14:00')
   })
 })
 

@@ -22,7 +22,7 @@ export default defineConfig({
   },
   test: {
     environment: 'jsdom',
-    exclude: ['**/node_modules/**', '**/.git/**', 'e2e/**','src/constants/**', 'src/utils/**', 'src/api/**'],
+    exclude: ['**/node_modules/**', '**/.git/**', 'e2e/**', 'src/constants/**', 'src/api/**'],
     root: fileURLToPath(new URL('./', import.meta.url)),
     setupFiles: ['src/__tests__/setup.ts'],
   },

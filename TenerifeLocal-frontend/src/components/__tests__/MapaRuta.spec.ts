@@ -445,4 +445,44 @@ describe('MapaRuta · mapa de calles con Leaflet', () => {
     expect(registro.teselas).toHaveLength(1)
     expect(teselas.eliminada).toBe(false)
   })
+
+  it('reemplaza la línea recta por la ruta OSRM cuando el servicio responde', async () => {
+    vi.mocked(globalThis.fetch).mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({
+          code: 'Ok',
+          routes: [
+            {
+              distance: 12_000,
+              duration: 1_500,
+              geometry: {
+                coordinates: [
+                  [-16.1882, 28.5762],
+                  [-16.25, 28.53],
+                  [-16.314, 28.488],
+                ],
+              },
+            },
+          ],
+        }),
+        { status: 200 },
+      ),
+    )
+    wrapper = await montarConMapa()
+    await vi.waitFor(() => {
+      if (registro.polilineas.length < 2) throw new Error('La ruta por carretera aún no se ha dibujado')
+    })
+
+    const [lineaRecta, lineaCarretera] = registro.polilineas
+    expect(lineaRecta!.remove).toHaveBeenCalledOnce()
+    expect(lineaRecta!.eliminada).toBe(true)
+    expect(lineaCarretera!.puntos).toEqual([
+      [28.5762, -16.1882],
+      [28.53, -16.25],
+      [28.488, -16.314],
+    ])
+    expect(lineaCarretera!.opciones.className).toBe('mapa-recorrido mapa-recorrido--carretera')
+    expect(registro.recorrido).toBe(lineaCarretera)
+    expect(wrapper.text()).toContain('12 km · 25 min en coche')
+  })
 })

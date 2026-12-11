@@ -153,6 +153,44 @@ describe('recomendar', () => {
     expect(conGustos[0]!.motivos[0]).toBe('Encaja con tus gustos: Cultura')
   })
 
+  it('prepara los datos de favoritos y limita los motivos a los tres más relevantes', () => {
+    const [sugerencia] = recomendar({
+      lugares: [
+        lugar({
+          _id: 'museo/1',
+          nombre: 'Museo',
+          categorias: ['Cultura', 'Playa'],
+          imagenes: [' ', '/museo.jpg'],
+          zona: 'Norte',
+          promedioValoracion: 5,
+          cantidadResenas: 4,
+        }),
+      ],
+      eventos: [],
+      contexto: contextoTarde,
+      perfil: { gustos: ['Cultura', 'Playa'], compania: 'familia' },
+    })
+
+    expect(sugerencia).toMatchObject({
+      clave: 'lugar:museo/1',
+      enlace: '/lugares/museo%2F1',
+      imagen: '/museo.jpg',
+      motivos: [
+        'Encaja con tus gustos: Cultura y Playa',
+        'Muy bien valorado: 5 ★ (4 reseñas)',
+        'Buen plan para por la tarde',
+      ],
+      favorito: {
+        tipo: 'lugar',
+        id: 'museo/1',
+        imagen: '/museo.jpg',
+        categorias: ['Cultura', 'Playa'],
+        zona: 'Norte',
+      },
+    })
+    expect(sugerencia!.motivos).toHaveLength(3)
+  })
+
   it('tiene en cuenta movilidad reducida, presupuesto y viajar en familia', () => {
     const sugerencias = recomendar({
       lugares: [
@@ -224,6 +262,28 @@ describe('recomendar', () => {
     expect(sugerencias[3]!.motivos[0]).toMatch(/^Próximamente: sábado/)
     expect(sugerencias[0]!.enlace).toBe('/eventos/concierto')
     expect(sugerencias[0]!.favorito).toMatchObject({ tipo: 'evento', id: 'concierto' })
+  })
+
+  it('acepta eventos que empiezan justo dentro del límite de siete días y descarta los demás', () => {
+    const sugerencias = recomendar({
+      lugares: [],
+      eventos: [
+        evento({
+          _id: 'limite',
+          fechaInicio: iso(2026, 11, 10, 17),
+          fechaFin: iso(2026, 11, 10, 19),
+        }),
+        evento({
+          _id: 'fuera',
+          fechaInicio: iso(2026, 11, 10, 17, 1),
+          fechaFin: iso(2026, 11, 10, 19),
+        }),
+        evento({ _id: 'invalido', fechaInicio: 'no-es-fecha' }),
+      ],
+      contexto: contextoTarde,
+    })
+
+    expect(ids(sugerencias)).toEqual(['limite'])
   })
 
   it('filtra por tipo de plan', () => {

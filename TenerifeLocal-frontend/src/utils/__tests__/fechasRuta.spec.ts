@@ -24,6 +24,8 @@ describe('fechasRuta · día de Canarias', () => {
   it('valida días existentes y suma días cruzando meses y años', () => {
     expect(esDiaValido('2026-02-28')).toBe(true)
     expect(esDiaValido('2026-02-30')).toBe(false)
+    expect(esDiaValido('2028-02-29')).toBe(true)
+    expect(esDiaValido('2027-02-29')).toBe(false)
     expect(esDiaValido('04/12/2026')).toBe(false)
     expect(sumarDias('2026-12-31', 1)).toBe('2027-01-01')
     expect(sumarDias('2027-03-27', 2)).toBe('2027-03-29') // cambio de hora de marzo
@@ -31,6 +33,7 @@ describe('fechasRuta · día de Canarias', () => {
 
   it('hoy es el primer día disponible hasta las 20:00; después, mañana', () => {
     expect(primerDiaDisponible(MEDIODIA)).toBe('2026-12-04')
+    expect(primerDiaDisponible(new Date('2026-12-04T19:59:00.000Z'))).toBe('2026-12-04')
     expect(primerDiaDisponible(new Date('2026-12-04T20:00:00.000Z'))).toBe('2026-12-05')
   })
 

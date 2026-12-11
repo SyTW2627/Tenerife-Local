@@ -76,6 +76,17 @@ describe('Google Maps', () => {
     expect(parametros(enlaces[1]!.url).get('origin')).toBe('P11, Tenerife')
     expect(parametros(enlaces[1]!.url).get('destination')).toBe('P14, Tenerife')
   })
+
+  it('mantiene un solo enlace en el máximo permitido y divide al añadir otra parada', () => {
+    const maximo = Array.from({ length: MAX_PARADAS_POR_ENLACE }, (_, i) => parada(`P${i + 1}`))
+    const enlacesAlMaximo = enlacesMapsDia(dia(maximo))
+    const enlacesAlSuperar = enlacesMapsDia(dia([...maximo, parada('P12')]))
+
+    expect(enlacesAlMaximo).toHaveLength(1)
+    expect(enlacesAlMaximo[0]!.paradas).toBe(MAX_PARADAS_POR_ENLACE)
+    expect(enlacesAlSuperar.map((enlace) => enlace.paradas)).toEqual([11, 2])
+    expect(parametros(enlacesAlSuperar[1]!.url).get('origin')).toBe('P11, Tenerife')
+  })
 })
 
 const ruta: Ruta = {
@@ -159,6 +170,20 @@ describe('documento imprimible (PDF)', () => {
     expect(iframe.getAttribute('aria-hidden')).toBe('true')
     expect(iframe.contentDocument!.title).toBe('Ruta')
     iframe.remove()
+  })
+
+  it('elimina el iframe y propaga el error si falla la impresión', () => {
+    const error = new Error('No se pudo imprimir')
+    const iframesAntes = document.querySelectorAll('iframe').length
+
+    expect(() =>
+      imprimirDocumento('<p>Ruta</p>', {
+        imprimir: () => {
+          throw error
+        },
+      }),
+    ).toThrow(error)
+    expect(document.querySelectorAll('iframe')).toHaveLength(iframesAntes)
   })
 
   it('reúne los enlaces de todos los días para copiarlos', () => {

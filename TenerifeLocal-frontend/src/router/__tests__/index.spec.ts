@@ -1,14 +1,17 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { createPinia, setActivePinia } from 'pinia'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import AboutUs from '@/views/AboutUs.vue'
 import HomeView from '@/views/HomeView.vue'
 import LugaresView from '@/views/LugaresView.vue'
 import LugarView from '@/views/LugarView.vue'
+import EventoView from '@/views/EventoView.vue'
 import UserProfile from '@/views/UserProfile.vue'
 import RutasView from '@/views/RutasView.vue'
 import CrearRutaView from '@/views/CrearRutaView.vue'
 import RutaDetalleView from '@/views/RutaDetalleView.vue'
 import ResenasDetalleView from '@/views/ResenasDetalleView.vue'
+import { useUsuarioStore } from '@/stores/usuario'
 import appRouter, { routes } from '../index'
 
 describe('router', () => {
@@ -18,12 +21,19 @@ describe('router', () => {
   })
 
   beforeEach(async () => {
+    sessionStorage.clear()
+    setActivePinia(createPinia())
+    vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
     await router.push('/')
     await router.isReady()
+    await appRouter.push('/')
   })
 
   afterEach(async () => {
     await router.push('/')
+    await appRouter.push('/')
+    sessionStorage.clear()
+    vi.restoreAllMocks()
   })
 
   it('configures the Home and Acerca de routes with breadcrumb metadata', () => {
@@ -112,6 +122,22 @@ describe('router', () => {
     expect(evento?.components?.default).toBe(ResenasDetalleView)
   })
 
+  it('resolves event details and their dynamic identifiers', async () => {
+    await router.push('/eventos/fiesta-del-pueblo')
+
+    expect(router.currentRoute.value).toMatchObject({
+      name: 'Evento',
+      params: { id: 'fiesta-del-pueblo' },
+    })
+    expect(router.currentRoute.value.matched[0]?.components?.default).toBe(EventoView)
+
+    await router.push('/eventos/fiesta-del-pueblo/resenas')
+    expect(router.currentRoute.value).toMatchObject({
+      name: 'Resenas Evento',
+      params: { id: 'fiesta-del-pueblo' },
+    })
+  })
+
   it('resolves the route list, generator and detail as authenticated pages', async () => {
     const listRoute = router.getRoutes().find((route) => route.path === '/rutas')
     const createRoute = router.getRoutes().find((route) => route.path === '/rutas/nueva')
@@ -121,12 +147,75 @@ describe('router', () => {
       name: 'Mis rutas',
       meta: { breadcrumb: 'Mis rutas', requiresAuth: true },
     })
+    expect(createRoute).toMatchObject({
+      name: 'Crear ruta',
+      meta: { breadcrumb: 'Generar ruta', requiresAuth: true },
+    })
+    expect(detailRoute).toMatchObject({
+      name: 'Detalle ruta',
+      meta: { breadcrumb: 'Detalle de ruta', requiresAuth: true },
+    })
     expect(listRoute?.components?.default).toBe(RutasView)
     expect(createRoute?.components?.default).toBe(CrearRutaView)
     expect(detailRoute?.components?.default).toBe(RutaDetalleView)
 
     await router.push('/rutas/nueva')
     expect(router.currentRoute.value.name).toBe('Crear ruta')
+  })
+
+  it('marks proposal and admin routes with the appropriate access metadata', () => {
+    const crearLugar = router.getRoutes().find((route) => route.path === '/lugares/nuevo')
+    const crearEvento = router.getRoutes().find((route) => route.path === '/eventos/nuevo')
+    const adminLugares = router.getRoutes().find((route) => route.path === '/admin/lugares')
+    const adminEventos = router.getRoutes().find((route) => route.path === '/admin/eventos')
+
+    expect(crearLugar?.meta).toMatchObject({ requiresAuth: true })
+    expect(crearLugar?.meta.requiresAdmin).toBeUndefined()
+    expect(crearEvento?.meta).toMatchObject({ requiresAuth: true })
+    expect(crearEvento?.meta.requiresAdmin).toBeUndefined()
+    expect(adminLugares?.meta).toMatchObject({ requiresAuth: true, requiresAdmin: true })
+    expect(adminEventos?.meta).toMatchObject({ requiresAuth: true, requiresAdmin: true })
+  })
+
+  it.each(['/lugares/nuevo', '/eventos/nuevo', '/rutas', '/rutas/nueva', '/rutas/mi-ruta',
+    '/admin/lugares', '/admin/eventos'])('redirects unauthenticated users from %s to login', async (path) => {
+    await appRouter.push(path)
+
+    expect(appRouter.currentRoute.value.name).toBe('Log In')
+    expect(appRouter.currentRoute.value.path).toBe('/login')
+  })
+
+  it('allows authenticated users into protected pages but redirects non-admins from admin pages', async () => {
+    useUsuarioStore().iniciarSesion('token', {
+      id: 'user-1',
+      nombre: 'Ana',
+      email: 'ana@example.com',
+      rol: 'user',
+      perfilViajero: null,
+    })
+
+    await appRouter.push('/rutas/nueva')
+    expect(appRouter.currentRoute.value.name).toBe('Crear ruta')
+
+    await appRouter.push('/admin/lugares')
+    expect(appRouter.currentRoute.value.name).toBe('Lugares')
+
+    await appRouter.push('/admin/eventos')
+    expect(appRouter.currentRoute.value.name).toBe('Lugares')
+  })
+
+  it.each(['/admin/lugares', '/admin/eventos'])('allows administrators into %s', async (path) => {
+    useUsuarioStore().iniciarSesion('token', {
+      id: 'admin-1',
+      nombre: 'Admin',
+      email: 'admin@example.com',
+      rol: 'admin',
+      perfilViajero: null,
+    })
+
+    await appRouter.push(path)
+
+    expect(appRouter.currentRoute.value.path).toBe(path)
   })
 
   it('starts each new view at the top and restores the position when going back', () => {
