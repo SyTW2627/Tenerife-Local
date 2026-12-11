@@ -142,6 +142,32 @@ describe('POST /api/lugares', () => {
     expect(res.body.lugar.categorias).toEqual(['Monumentos y Naturaleza']);
   });
 
+  it('limpia texto y solo asigna campos permitidos por el servidor', async () => {
+    const res = await request(app).post('/api/lugares').set(auth(token)).send({
+      ...nuevoLugar,
+      nombre: '  Nuevo\u0000 mirador  ',
+      descripcion: '  Vistas al mar  ',
+      estado: 'aprobado',
+      creadoPor: new mongoose.Types.ObjectId().toString(),
+      campoNoPermitido: 'valor inesperado',
+      datosLogisticos: {
+        horarioApertura: '  09:00  ',
+        campoNoPermitido: 'valor inesperado'
+      }
+    });
+
+    expect(res.status).toBe(201);
+    expect(res.body.lugar).toMatchObject({
+      nombre: 'Nuevo mirador',
+      descripcion: 'Vistas al mar',
+      estado: 'pendiente',
+      creadoPor: usuarioId,
+      datosLogisticos: { horarioApertura: '09:00' }
+    });
+    expect(res.body.lugar.campoNoPermitido).toBeUndefined();
+    expect(res.body.lugar.datosLogisticos.campoNoPermitido).toBeUndefined();
+  });
+
   it('rechaza categorías que no pertenecen a la taxonomía cerrada', async () => {
     const res = await request(app).post('/api/lugares').set(auth(token)).send({
       ...nuevoLugar,

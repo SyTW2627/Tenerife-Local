@@ -175,13 +175,11 @@ export function exprFactorPresupuesto(campo: string, perfilPresupuesto?: Presupu
   if (!perfilPresupuesto || perfilPresupuesto === 'alto') return 1;
   if (perfilPresupuesto === 'bajo') {
     return {
-      $switch: {
-        branches: [
-          { case: { $eq: [campo, 'alto'] }, then: 0.45 },
-          { case: { $eq: [campo, 'medio'] }, then: 0.75 }
-        ],
-        default: 1
-      }
+      $cond: [
+        { $eq: [campo, 'alto'] },
+        0.45,
+        { $cond: [{ $eq: [campo, 'medio'] }, 0.75, 1] }
+      ]
     };
   }
   return { $cond: [{ $eq: [campo, 'alto'] }, 0.65, 1] };
@@ -192,13 +190,11 @@ export function exprFactorAccesibilidad(campo: string, nivelMovilidad?: NivelMov
   if (!nivelMovilidad || nivelMovilidad === 'alta') return 1;
   if (nivelMovilidad === 'reducida') {
     return {
-      $switch: {
-        branches: [
-          { case: { $eq: [campo, 'baja'] }, then: 0.15 },
-          { case: { $eq: [campo, 'media'] }, then: 0.6 }
-        ],
-        default: 1
-      }
+      $cond: [
+        { $eq: [campo, 'baja'] },
+        0.15,
+        { $cond: [{ $eq: [campo, 'media'] }, 0.6, 1] }
+      ]
     };
   }
   return { $cond: [{ $eq: [campo, 'baja'] }, 0.85, 1] };

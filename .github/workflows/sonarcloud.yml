@@ -14,24 +14,24 @@ jobs:
   analysis:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 0
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 24
 
       - name: Install and generate frontend coverage
         working-directory: TenerifeLocal-frontend
         run: |
-          npm ci
+          npm install --ignore-scripts
           npm run coverage -- --coverage.reporter=lcov
 
       - name: Install and generate backend coverage
         working-directory: TenerifeLocal-backend
         run: |
-          npm ci
+          npm install --ignore-scripts
           npm run coverage -- --coverage.reporter=lcov
 
       - name: Combine coverage reports
@@ -42,7 +42,7 @@ jobs:
           cat .sonar/frontend.lcov .sonar/backend.lcov > .sonar/combined.lcov
 
       - name: Analyze project
-        uses: SonarSource/sonarqube-scan-action@v6
+        uses: SonarSource/sonarqube-scan-action@fd88b7d7ccbaefd23d8f36f73b59db7a3d246602 # v6
         with:
           projectBaseDir: .
         env:

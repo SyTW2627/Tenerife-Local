@@ -17,6 +17,15 @@ import {
 
 export const lugarRouter = Router();
 
+function sanitizarTexto(valor: unknown): unknown {
+    if (typeof valor !== 'string') return valor;
+
+    return valor
+        .normalize('NFC')
+        .replace(/[\u0000-\u0009\u000B-\u001F\u007F]/g, '')
+        .trim();
+}
+
 // Convierte "montana" o "volcánico" en una expresión regular insensible a tildes y ñ
 function crearRegexSinTildes(texto: string): string {
     const limpio = texto
@@ -309,10 +318,31 @@ lugarRouter.post("/", verificarToken, async (req: AuthRequest, res) => {
         const categorias = Array.isArray(req.body.categorias)
             ? Array.from(new Set(req.body.categorias))
             : [];
+        const datosLogisticos = req.body.datosLogisticos;
+        const datosLogisticosLimpios =
+            datosLogisticos && typeof datosLogisticos === 'object' && !Array.isArray(datosLogisticos)
+                ? {
+                    horarioApertura: sanitizarTexto(datosLogisticos.horarioApertura),
+                    horarioCierre: sanitizarTexto(datosLogisticos.horarioCierre),
+                    tiempoEstimadoVisita: datosLogisticos.tiempoEstimadoVisita
+                }
+                : datosLogisticos;
+        const imagenes = Array.isArray(req.body.imagenes)
+            ? req.body.imagenes.map(sanitizarTexto)
+            : req.body.imagenes;
 
         const nuevoLugar = new Lugar({
-            ...req.body,
+            nombre: sanitizarTexto(req.body.nombre),
+            descripcion: sanitizarTexto(req.body.descripcion),
+            etiquetaVisual: req.body.etiquetaVisual,
             categorias,
+            direccion: sanitizarTexto(req.body.direccion),
+            imagenes,
+            sitioWeb: sanitizarTexto(req.body.sitioWeb),
+            zona: req.body.zona,
+            presupuesto: req.body.presupuesto,
+            accesibilidad: req.body.accesibilidad,
+            datosLogisticos: datosLogisticosLimpios,
             estado: estadoInicial,
             creadoPor: req.usuario?.id
         });
