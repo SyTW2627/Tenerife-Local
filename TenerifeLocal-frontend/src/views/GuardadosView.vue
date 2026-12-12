@@ -30,6 +30,18 @@ const ETIQUETAS_EVENTO: Record<EstadoEvento, string> = {
   finalizado: 'Finalizado',
 }
 
+// URLs cuya carga ha fallado: se sustituye la foto por la portada de respaldo
+const imagenesFallidas = ref<Record<string, boolean>>({})
+
+function imagenDe(favorito: Favorito) {
+  const url = favorito.imagen?.trim()
+  return url && !imagenesFallidas.value[url] ? url : null
+}
+
+function marcarImagenFallida(url: string) {
+  imagenesFallidas.value = { ...imagenesFallidas.value, [url]: true }
+}
+
 const totales = computed<Record<Filtro, number>>(() => ({
   todos: favoritosStore.favoritos.length,
   lugar: favoritosStore.favoritos.filter((f) => f.tipo === 'lugar').length,
@@ -238,10 +250,19 @@ onUnmounted(limpiarDeshacer)
         >
           <div
             class="portada"
-            :class="favorito.etiquetaVisual && `portada-${favorito.etiquetaVisual}`"
+            :class="[
+              favorito.etiquetaVisual && `portada-${favorito.etiquetaVisual}`,
+              { 'portada-sin-imagen': !imagenDe(favorito) },
+            ]"
             aria-hidden="true"
           >
-            <img v-if="favorito.imagen" :src="favorito.imagen" alt="" loading="lazy" />
+            <img
+              v-if="imagenDe(favorito)"
+              :src="imagenDe(favorito)!"
+              alt=""
+              loading="lazy"
+              @error="marcarImagenFallida(imagenDe(favorito)!)"
+            />
             <span v-else class="contour" />
             <span
               v-if="favorito.tipo === 'evento' && partesCalendario(favorito.fechaInicio)"
@@ -575,8 +596,18 @@ onUnmounted(limpiarDeshacer)
   z-index: -1;
 }
 
+.portada:not(.portada-sin-imagen)::after {
+  /* Velo inferior para que la fecha blanca se lea sobre cualquier foto */
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, rgb(0 0 0 / 55%), transparent 65%);
+  pointer-events: none;
+}
+
 .calendario {
   position: absolute;
+  z-index: 1;
   bottom: 0.75rem;
   left: 1.1rem;
   display: flex;

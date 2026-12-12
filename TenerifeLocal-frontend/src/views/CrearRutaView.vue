@@ -4,6 +4,7 @@ import { RouterLink, useRouter } from 'vue-router'
 import { useRutasStore } from '@/stores/rutas'
 import { MAX_DIAS_RUTA, limitesFechas, validarRangoRuta } from '@/utils/fechasRuta'
 import CustomDatePicker from '@/components/CustomDatePicker.vue'
+import PrevisionTrafico from '@/components/PrevisionTrafico.vue'
 
 const router = useRouter()
 const rutasStore = useRutasStore()
@@ -13,6 +14,13 @@ const titulo = ref('')
 
 // Los selectores no ofrecen días pasados ni rutas de más de MAX_DIAS_RUTA días
 const limites = computed(() => limitesFechas(fechaInicio.value))
+
+// La previsión de tráfico solo se pide cuando el rango ya es válido
+const rangoValido = computed(() =>
+  validarRangoRuta(fechaInicio.value, fechaFin.value) === null
+    ? { inicio: fechaInicio.value, fin: fechaFin.value }
+    : { inicio: '', fin: '' },
+)
 
 // Si la fecha de fin queda fuera del rango al cambiar el inicio, se ajusta sola
 watch(fechaInicio, () => {
@@ -90,6 +98,8 @@ async function generar() {
       <p id="ayuda-fechas" class="ayuda">
         Desde hoy (hora de Canarias) y hasta {{ MAX_DIAS_RUTA }} días de duración.
       </p>
+
+      <PrevisionTrafico :fecha-inicio="rangoValido.inicio" :fecha-fin="rangoValido.fin" />
 
       <p v-if="rutasStore.error" class="error" role="alert">{{ rutasStore.error }}</p>
 

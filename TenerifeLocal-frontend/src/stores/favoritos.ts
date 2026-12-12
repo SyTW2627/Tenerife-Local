@@ -99,13 +99,26 @@ function leer(clave: string): Favorito[] {
   }
 }
 
+/**
+ * Primera URL de imagen utilizable de una lista que puede venir del backend con
+ * huecos, valores no textuales o espacios alrededor.
+ */
+export function primeraImagen(imagenes: unknown): string | undefined {
+  if (!Array.isArray(imagenes)) return undefined
+  for (const url of imagenes) {
+    const limpia = typeof url === 'string' ? url.trim() : ''
+    if (limpia) return limpia
+  }
+  return undefined
+}
+
 /** Foto mínima de un lugar para guardarlo */
 export function favoritoDeLugar(lugar: Lugar): NuevoFavorito {
   return {
     tipo: 'lugar',
     id: lugar._id,
     titulo: lugar.nombre,
-    imagen: lugar.imagenes?.find((url) => url.trim()),
+    imagen: primeraImagen(lugar.imagenes),
     etiquetaVisual: lugar.etiquetaVisual,
     categorias: lugar.categorias?.slice(0, 3),
     zona: lugar.zona,
@@ -116,6 +129,7 @@ export function favoritoDeLugar(lugar: Lugar): NuevoFavorito {
 export function favoritoDeEvento(
   evento: Pick<Evento, '_id' | 'titulo' | 'tipo' | 'fechaInicio' | 'fechaFin'> & {
     lugarReferencia?: unknown
+    imagenes?: unknown
   },
 ): NuevoFavorito {
   const lugar = esRegistro(evento.lugarReferencia)
@@ -125,6 +139,8 @@ export function favoritoDeEvento(
     tipo: 'evento',
     id: evento._id,
     titulo: evento.titulo,
+    // Antes no se copiaba: los eventos guardados se pintaban siempre sin portada
+    imagen: primeraImagen(evento.imagenes),
     tipoEvento: evento.tipo,
     fechaInicio: evento.fechaInicio,
     fechaFin: evento.fechaFin,
@@ -248,9 +264,16 @@ export const useFavoritosStore = defineStore('favoritos', () => {
       favoritos.value = favoritos.value.map((favorito) => {
         if (!tipos.has(favorito.tipo)) return favorito
         const actual = catalogo.get(claveDe(favorito.tipo, favorito.id))
-        return actual
-          ? { ...favorito, ...actual, guardadoEn: favorito.guardadoEn, noDisponible: undefined }
-          : { ...favorito, noDisponible: true }
+        if (!actual) return { ...favorito, noDisponible: true }
+        // El catálogo manda (también para la imagen); solo el nombre del lugar se
+        // conserva si la API no lo trae poblado, porque no hay otra fuente
+        return {
+          ...favorito,
+          ...actual,
+          lugarNombre: actual.lugarNombre ?? favorito.lugarNombre,
+          guardadoEn: favorito.guardadoEn,
+          noDisponible: undefined,
+        }
       })
       persistir()
     } catch (error) {

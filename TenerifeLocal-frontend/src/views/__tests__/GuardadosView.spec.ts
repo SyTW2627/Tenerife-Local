@@ -62,6 +62,7 @@ function catalogo(sin: string[] = []) {
                 tipo: g.tipoEvento,
                 fechaInicio: g.fechaInicio,
                 fechaFin: g.fechaFin,
+                imagenes: g.imagen ? [g.imagen] : [],
                 lugarReferencia: g.lugarNombre ? { _id: 'l', nombre: g.lugarNombre } : null,
               })),
     }),
@@ -139,6 +140,46 @@ describe('GuardadosView', () => {
     await carnaval!.get('.ver-ficha').trigger('click')
     await flushPromises()
     expect(router.currentRoute.value.fullPath).toBe('/eventos/carnaval')
+  })
+
+  it('pinta la imagen de los eventos guardados y usa la portada de respaldo si falta o falla', async () => {
+    const conImagen = guardados.map((g) =>
+      g.id === 'carnaval' ? { ...g, imagen: '/img/eventos/carnaval-1.jpg' } : g,
+    )
+    localStorage.setItem(CLAVE_INVITADO, JSON.stringify(conImagen))
+    vi.mocked(api.get).mockImplementation((url: string) =>
+      Promise.resolve({
+        data:
+          url === '/lugares'
+            ? [{ _id: 'teide', nombre: 'Teide', zona: 'Teide', categorias: ['Montaña'] }]
+            : conImagen
+                .filter((g) => g.tipo === 'evento')
+                .map((g) => ({
+                  _id: g.id,
+                  titulo: g.titulo,
+                  fechaInicio: g.fechaInicio,
+                  fechaFin: g.fechaFin,
+                  imagenes: g.imagen ? [g.imagen] : [],
+                })),
+      }),
+    )
+    const { wrapper } = await montar()
+
+    const [carnaval, teide, pasado] = wrapper.findAll('.guardado-card')
+    const img = carnaval!.get('.portada img')
+    expect(img.attributes('src')).toBe('/img/eventos/carnaval-1.jpg')
+    expect(carnaval!.get('.portada').classes()).not.toContain('portada-sin-imagen')
+    // Sin imagen: portada de respaldo con el calendario del evento
+    expect(pasado!.find('.portada img').exists()).toBe(false)
+    expect(pasado!.get('.portada').classes()).toContain('portada-sin-imagen')
+    expect(pasado!.find('.portada .contour').exists()).toBe(true)
+    expect(teide!.find('.portada img').exists()).toBe(false)
+
+    // Si la URL no carga, se sustituye por el respaldo
+    await img.trigger('error')
+    expect(carnaval!.find('.portada img').exists()).toBe(false)
+    expect(carnaval!.get('.portada').classes()).toContain('portada-sin-imagen')
+    expect(carnaval!.get('.calendario-dia').text()).toBe('10')
   })
 
   it('filtra por tipo y ordena por nombre o por próximos eventos', async () => {

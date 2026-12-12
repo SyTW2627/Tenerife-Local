@@ -384,6 +384,49 @@ describe('CrearRutaView', () => {
     expect(router.currentRoute.value.params.id).toBe('nueva')
   })
 
+  it('muestra la previsión de tráfico estimada en cuanto las fechas son válidas', async () => {
+    vi.mocked(api.get).mockResolvedValue(
+      respuesta({
+        fuente: { tipo: 'estimacion', descripcion: 'Estimación' },
+        dias: [
+          {
+            fecha: '2026-12-07',
+            tipoDia: 'laborable',
+            nivel: 'denso',
+            franjas: [
+              {
+                zona: 'Norte',
+                horaInicio: '07:00',
+                horaFin: '09:30',
+                nivel: 'denso',
+                motivo: 'TF-5 en hora punta',
+              },
+            ],
+            consejo: 'Evita la hora punta',
+          },
+        ],
+      }),
+    )
+    const { wrapper } = await montarVista(CrearRutaView, '/rutas/nueva')
+    expect(wrapper.find('.prevision-trafico').exists()).toBe(false)
+
+    const [inicio, fin] = wrapper.findAllComponents(CustomDatePicker)
+    // Rango inválido (fecha pasada): no se consulta
+    inicio!.vm.$emit('update:modelValue', '2026-12-03')
+    fin!.vm.$emit('update:modelValue', '2026-12-05')
+    await flushPromises()
+    expect(api.get).not.toHaveBeenCalled()
+
+    inicio!.vm.$emit('update:modelValue', '2026-12-07')
+    fin!.vm.$emit('update:modelValue', '2026-12-07')
+    await flushPromises()
+    expect(api.get).toHaveBeenCalledWith('/rutas/trafico', {
+      params: { fechaInicio: '2026-12-07', fechaFin: '2026-12-07' },
+    })
+    expect(wrapper.get('.prevision-trafico').text()).toContain('TF-5 en hora punta')
+    expect(wrapper.get('.prevision-trafico .chip-tipo').text()).toBe('Laborable')
+  })
+
   it('ajusta la fecha de fin si queda antes del nuevo inicio', async () => {
     const { wrapper } = await montarVista(CrearRutaView, '/rutas/nueva')
     const [inicio, fin] = wrapper.findAllComponents(CustomDatePicker)
@@ -423,6 +466,37 @@ describe('RutaDetalleView', () => {
 
     expect(api.delete).toHaveBeenCalledWith('/rutas/ruta-123')
     expect(router.currentRoute.value.name).toBe('Mis rutas')
+  })
+
+  it('muestra el aviso de tráfico estimado de cada día', async () => {
+    vi.mocked(api.get).mockResolvedValue(
+      respuesta({
+        ...ruta,
+        dias: [
+          {
+            ...ruta.dias[0]!,
+            zona: 'Teide',
+            trafico: { nivel: 'denso', aviso: 'Tráfico denso previsto: Subida al Teide' },
+          },
+        ],
+      }),
+    )
+    const { wrapper } = await montarVista(RutaDetalleView, `/rutas/${ruta._id}`)
+    await flushPromises()
+
+    const aviso = wrapper.get('.day-traffic')
+    expect(aviso.text()).toContain('Subida al Teide')
+    expect(aviso.text()).toContain('estimación')
+    expect(aviso.classes()).toContain('day-traffic--denso')
+  })
+
+  it('no muestra aviso de tráfico en días fluidos o rutas antiguas', async () => {
+    vi.mocked(api.get).mockResolvedValue(
+      respuesta({ ...ruta, dias: [{ ...ruta.dias[0]!, trafico: { nivel: 'fluido' } }] }),
+    )
+    const { wrapper } = await montarVista(RutaDetalleView, `/rutas/${ruta._id}`)
+    await flushPromises()
+    expect(wrapper.find('.day-traffic').exists()).toBe(false)
   })
 
   it('muestra un error si falla la eliminación', async () => {

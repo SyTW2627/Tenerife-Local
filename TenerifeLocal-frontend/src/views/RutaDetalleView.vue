@@ -486,6 +486,15 @@ async function eliminar() {
             </span>
           </header>
 
+          <p
+            v-if="dia.trafico?.aviso"
+            class="day-traffic"
+            :class="`day-traffic--${dia.trafico.nivel}`"
+          >
+            <span aria-hidden="true">🚗</span>
+            <span>{{ dia.trafico.aviso }} <small>(estimación)</small></span>
+          </p>
+
           <div v-if="dia.actividades.length" class="day-maps">
             <a
               v-for="enlace in enlacesMapsDia(dia)"
@@ -873,6 +882,25 @@ async function eliminar() {
   color: var(--color-primary-active);
   font-size: var(--text-xs);
   font-weight: 700;
+}
+
+.day-traffic {
+  display: flex;
+  gap: 0.5rem;
+  align-items: flex-start;
+  margin: 0 0 0.85rem;
+  padding: 0.55rem 0.8rem;
+  border: 1px solid var(--color-warning-border);
+  border-radius: var(--radius-md);
+  background: var(--color-warning-bg);
+  color: var(--color-warning);
+  font-size: var(--text-sm);
+}
+
+.day-traffic--denso {
+  border-color: var(--color-error-border);
+  background: var(--color-error-bg);
+  color: var(--color-error);
 }
 
 /* ---------- Línea temporal (las paradas viven en RutaParada.vue) ---------- */

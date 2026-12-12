@@ -71,6 +71,43 @@ describe('useFavoritosStore', () => {
     expect(carnaval).toMatchObject({ tipo: 'evento', lugarNombre: 'Santa Cruz' })
   })
 
+  it('guarda la primera imagen válida del evento y la refresca al sincronizar', async () => {
+    const conImagen = favoritoDeEvento({
+      _id: 'surf',
+      titulo: 'Surfest',
+      fechaInicio: '2027-02-10T00:00:00.000Z',
+      fechaFin: '2027-02-14T00:00:00.000Z',
+      imagenes: ['  ', 42, ' /img/eventos/surf-1.jpg '],
+    })
+    expect(conImagen.imagen).toBe('/img/eventos/surf-1.jpg')
+    expect(carnaval.imagen).toBeUndefined()
+
+    // Un favorito antiguo (guardado sin imagen) la recupera del catálogo
+    const favoritos = useFavoritosStore()
+    favoritos.guardar({ ...carnaval, imagen: undefined })
+    vi.mocked(api.get).mockResolvedValue({
+      data: [
+        {
+          _id: 'carnaval',
+          titulo: 'Carnaval',
+          fechaInicio: '2027-02-10T00:00:00.000Z',
+          fechaFin: '2027-02-14T00:00:00.000Z',
+          imagenes: ['/img/eventos/carnaval-1.jpg'],
+          lugarReferencia: null,
+        },
+      ],
+    })
+    await favoritos.sincronizar()
+    expect(favoritos.favoritos[0]).toMatchObject({
+      imagen: '/img/eventos/carnaval-1.jpg',
+      // El lugar sin poblar no borra el nombre que ya conocíamos
+      lugarNombre: 'Santa Cruz',
+    })
+    expect(JSON.parse(localStorage.getItem(CLAVE_INVITADO)!)[0].imagen).toBe(
+      '/img/eventos/carnaval-1.jpg',
+    )
+  })
+
   it('guarda, consulta, alterna y quita favoritos persistiéndolos como invitado', () => {
     const favoritos = useFavoritosStore()
     favoritos.guardar(teide)

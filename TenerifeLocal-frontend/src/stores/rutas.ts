@@ -17,11 +17,51 @@ export interface ActividadRuta {
   etiquetaVisual?: 'rojo' | 'turquesa'
 }
 
+export type NivelTrafico = 'fluido' | 'moderado' | 'denso'
+
 export interface DiaRuta {
   diaNumero: number
   fecha: string
   actividades: ActividadRuta[]
   zona?: string
+  /** Tráfico estimado en los desplazamientos del día */
+  trafico?: { nivel: NivelTrafico; aviso?: string }
+}
+
+export interface FranjaTrafico {
+  zona: string
+  horaInicio: string
+  horaFin: string
+  nivel: NivelTrafico
+  motivo: string
+}
+
+export interface PrevisionTraficoDia {
+  fecha: string
+  tipoDia: 'laborable' | 'sabado' | 'festivo'
+  nivel: NivelTrafico
+  franjas: FranjaTrafico[]
+  consejo: string
+}
+
+export interface PrevisionTrafico {
+  fuente: { tipo: string; descripcion: string }
+  dias: PrevisionTraficoDia[]
+}
+
+function esPrevisionTrafico(valor: unknown): valor is PrevisionTrafico {
+  if (typeof valor !== 'object' || valor === null) return false
+  const datos = valor as Record<string, unknown>
+  return (
+    Array.isArray(datos.dias) &&
+    datos.dias.every(
+      (d) =>
+        typeof d === 'object' &&
+        d !== null &&
+        typeof (d as Record<string, unknown>).fecha === 'string' &&
+        Array.isArray((d as Record<string, unknown>).franjas),
+    )
+  )
 }
 
 export interface Ruta {
@@ -140,6 +180,21 @@ export const useRutasStore = defineStore('rutas', () => {
     }
   }
 
+  /** Previsión estimada de tráfico para las fechas de una ruta (no modifica el estado) */
+  async function obtenerPrevisionTrafico(fechaInicio: string, fechaFin: string) {
+    try {
+      const respuesta = await api.get<unknown>('/rutas/trafico', {
+        params: { fechaInicio, fechaFin },
+      })
+      if (!esPrevisionTrafico(respuesta?.data)) {
+        throw new Error('La previsión de tráfico no tiene un formato válido.')
+      }
+      return respuesta.data
+    } catch (e) {
+      throw new Error(mensajeError(e, 'No se pudo obtener la previsión de tráfico.'))
+    }
+  }
+
   async function eliminarRuta(id: string) {
     cargando.value = true
     error.value = null
@@ -231,6 +286,7 @@ export const useRutasStore = defineStore('rutas', () => {
     obtenerRuta,
     generarRuta,
     eliminarRuta,
+    obtenerPrevisionTrafico,
   }
 })
 
