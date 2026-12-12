@@ -299,3 +299,58 @@ describe('POST /api/rutas/generar · fechas pasadas y días vacíos (SCRUM-119)'
     for (const dia of res.body.dias) expect(dia.actividades.length).toBeGreaterThan(0);
   });
 });
+
+describe('GET /api/rutas/trafico', () => {
+  const trafico = (query: string, t: string | null = token) => {
+    const req = request(app).get(`/api/rutas/trafico${query}`);
+    return t ? req.set(auth(t)) : req;
+  };
+
+  it('devuelve 401 sin token', async () => {
+    expect((await trafico('?fechaInicio=2026-12-07&fechaFin=2026-12-08', null)).status).toBe(401);
+  });
+
+  it('valida las fechas igual que la generación (400)', async () => {
+    expect((await trafico('')).status).toBe(400);
+    expect((await trafico('?fechaInicio=2026-12-03&fechaFin=2026-12-05')).body.message).toContain('anterior a hoy');
+    expect((await trafico('?fechaInicio=2026-12-07&fechaFin=2027-01-30')).status).toBe(400);
+  });
+
+  it('devuelve la previsión estimada de cada día, marcada como estimación', async () => {
+    const res = await trafico('?fechaInicio=2026-12-12&fechaFin=2026-12-14');
+    expect(res.status).toBe(200);
+    expect(res.body.fuente.tipo).toBe('estimacion');
+    expect(res.body.dias.map((d: any) => [d.fecha, d.tipoDia])).toEqual([
+      ['2026-12-12', 'sabado'],
+      ['2026-12-13', 'festivo'],
+      ['2026-12-14', 'laborable']
+    ]);
+    const lunes = res.body.dias[2];
+    expect(lunes.nivel).toBe('denso');
+    expect(lunes.franjas[0]).toMatchObject({ horaInicio: '07:00', nivel: expect.any(String), motivo: expect.any(String) });
+  });
+
+  it('no confunde /trafico con el id de una ruta', async () => {
+    const res = await trafico('?fechaInicio=2026-12-07&fechaFin=2026-12-07');
+    expect(res.status).toBe(200);
+    expect(res.body.message).toBeUndefined();
+  });
+});
+
+describe('POST /api/rutas/generar · tráfico estimado', () => {
+  it('guarda el resumen de tráfico de cada día cuando se conoce la zona', async () => {
+    await Lugar.create({
+      nombre: 'Mirador de Chipeque', descripcion: 'Vistas', etiquetaVisual: 'turquesa',
+      categorias: ['Montaña'], zona: 'Teide', estado: 'aprobado'
+    });
+    // Domingo: el Teide se carga a media mañana
+    const res = await generar({ fechaInicio: '2026-12-13', fechaFin: '2026-12-13', gustos: ['Montaña'] });
+    expect(res.status).toBe(201);
+    const [dia] = res.body.dias;
+    expect(dia.zona).toBe('Teide');
+    expect(dia.trafico).toMatchObject({ nivel: 'denso', aviso: expect.stringMatching(/Teide/) });
+
+    const guardada = await Ruta.findById(res.body._id).lean();
+    expect(guardada!.dias[0]!.trafico?.nivel).toBe('denso');
+  });
+});

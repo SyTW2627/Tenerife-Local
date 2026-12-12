@@ -14,11 +14,18 @@ export interface IActividad {
   etiquetaVisual?: 'rojo' | 'turquesa';
 }
 
+export interface ITraficoDia {
+  nivel: 'fluido' | 'moderado' | 'denso';
+  aviso?: string;
+}
+
 export interface IDiaRuta {
   diaNumero: number;
   fecha: Date;
   actividades: IActividad[];
   zona?: ZonaTenerife;
+  /** Tráfico estimado en los desplazamientos del día (no es tiempo real) */
+  trafico?: ITraficoDia;
 }
 
 export interface IRuta extends Document {
@@ -41,11 +48,17 @@ const actividadSchema = new Schema({
   etiquetaVisual: { type: String, enum: ['rojo', 'turquesa'] }
 }, { _id: false });
 
+const traficoSchema = new Schema({
+  nivel: { type: String, enum: ['fluido', 'moderado', 'denso'], required: true },
+  aviso: { type: String }
+}, { _id: false });
+
 const diaSchema = new Schema({
   diaNumero: { type: Number, required: true },
   fecha: { type: Date, required: true },
   zona: { type: String, enum: ZONAS_TENERIFE },
-  actividades: { type: [actividadSchema], default: [] }
+  actividades: { type: [actividadSchema], default: [] },
+  trafico: { type: traficoSchema }
 }, { _id: false });
 
 const rutaSchema = new Schema({

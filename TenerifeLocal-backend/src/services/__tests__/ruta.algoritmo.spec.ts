@@ -11,6 +11,12 @@ import {
   categoriaPrincipal,
   horaAMinutos,
   ULTIMA_HORA_INICIO_HOY,
+  MAX_DESVIO_COMIDA_KM,
+  desvioComidaKm,
+  minutosTrayecto,
+  valoracionNormalizada,
+  inicioMananaConTrafico,
+  resumirTraficoDia,
   type LugarCandidato,
   type EventoCandidato,
   type PerfilRuta,
@@ -303,5 +309,152 @@ describe('SCRUM-102 · datos incompletos', () => {
     const plan = generarItinerario({ dias: ['2026-12-07', '2026-12-08'], lugares, eventos: [fueraDeFechas], perfil: perfil(['Playa']) });
     expect(plan.flatMap(d => d.actividades).some(a => a.tipo === 'evento')).toBe(false);
     expect(plan.every(d => lugaresDe(d).length === 3 && d.actividades.some(a => a.tipo === 'comida'))).toBe(true);
+  });
+});
+
+// ------------------------------------------------ Comida, trayectos y tráfico
+
+describe('Comida sin desvíos largos', () => {
+  // Lunes 7 de diciembre de 2026 (laborable)
+  const LUNES = '2026-12-07';
+  const malpais = () => lugar({ nombre: 'Malpaís de Güímar', zona: 'Sur', categorias: ['Montaña'] });
+
+  it('mide el desvío respecto al trayecto que se haría igualmente', () => {
+    const a = { lat: 28.3, lng: -16.37 };
+    const b = { lat: 28.12, lng: -16.73 };
+    expect(desvioComidaKm(null, a, b)).toBeNull();
+    expect(desvioComidaKm(a, null, null)).toBeNull();
+    expect(desvioComidaKm(a, a, null)).toBe(0);
+    // Un restaurante en mitad del camino apenas supone desvío
+    const enMedio = { lat: 28.21, lng: -16.55 };
+    expect(desvioComidaKm(enMedio, a, b)!).toBeLessThan(1);
+    expect(desvioComidaKm(b, a, null)!).toBeGreaterThan(MAX_DESVIO_COMIDA_KM);
+  });
+
+  it('prefiere un restaurante cercano aunque otro lejano tenga mejor valoración', () => {
+    const lejano = lugar({ nombre: 'Restaurante El Cine', zona: 'Sur', categorias: ['Gastronomía'], promedioValoracion: 5, cantidadResenas: 80 });
+    const cercano = lugar({ nombre: 'Tasca del Puertito', direccion: 'El Puertito de Güímar', zona: 'Sur', categorias: ['Gastronomía'] });
+    const [dia] = generarItinerario({ dias: [LUNES], lugares: [malpais(), lejano, cercano], eventos: [], perfil: perfil(['Gastronomía']) });
+    const comida = dia!.actividades.find(a => a.tipo === 'comida');
+    expect(comida?.referenciaId).toBe(cercano.id);
+  });
+
+  it('si el único restaurante obliga a un gran desvío, sugiere comer en la zona', () => {
+    const lejano = lugar({ nombre: 'Restaurante El Cine', zona: 'Sur', categorias: ['Gastronomía'], promedioValoracion: 5, cantidadResenas: 80 });
+    const [dia] = generarItinerario({ dias: [LUNES], lugares: [malpais(), lejano], eventos: [], perfil: perfil() });
+    const comida = dia!.actividades.find(a => a.tipo === 'comida');
+    expect(comida?.referenciaId).toBeUndefined();
+    expect(comida?.titulo).toBe('Almuerzo en zona local / Tiempo libre');
+  });
+
+  it('con la mañana vacía, orienta la comida hacia donde irá la tarde', () => {
+    // El lugar abre por la tarde: la mañana queda vacía y la tarde será en Adeje
+    const adeje = lugar({
+      nombre: 'Casco Histórico de Adeje', zona: 'Sur', categorias: ['Cultura'],
+      datosLogisticos: { horarioApertura: '16:00', horarioCierre: '20:00' }
+    });
+    const enGuimar = lugar({ nombre: 'Tasca del Puertito', direccion: 'El Puertito de Güímar', zona: 'Sur', categorias: ['Gastronomía'], promedioValoracion: 5, cantidadResenas: 50 });
+    const enAdeje = lugar({ nombre: 'Restaurante La Caleta de Adeje', zona: 'Sur', categorias: ['Gastronomía'] });
+    const [dia] = generarItinerario({ dias: [LUNES], lugares: [adeje, enGuimar, enAdeje], eventos: [], perfil: perfil() });
+    expect(dia!.actividades.find(a => a.tipo === 'comida')?.referenciaId).toBe(enAdeje.id);
+  });
+});
+
+describe('Tiempos de desplazamiento realistas', () => {
+  const guimar = { zona: 'Sur' as const, coordenadas: { lat: 28.2992, lng: -16.373 } };
+  const adeje = { zona: 'Sur' as const, coordenadas: { lat: 28.1225, lng: -16.7258 } };
+
+  it('dentro de una misma zona tiene en cuenta la distancia real', () => {
+    expect(minutosTrayecto(guimar, adeje, 30)).toBeGreaterThan(60);
+    expect(minutosTrayecto(guimar, guimar, 30)).toBe(30);
+    expect(minutosTrayecto(guimar, guimar, 0)).toBe(0);
+    // Sin coordenadas ni zonas distintas solo se aplica el margen mínimo
+    expect(minutosTrayecto({ zona: 'Sur' }, { zona: 'Sur' }, 30)).toBe(30);
+    expect(minutosTrayecto({ zona: 'Anaga' }, { zona: 'Teide' }, 30)).toBe(75);
+  });
+
+  it('suma el tráfico estimado según el día y la hora de salida', () => {
+    const libre = minutosTrayecto(guimar, adeje, 30, '2026-12-09', 11 * 60);
+    const punta = minutosTrayecto(guimar, adeje, 30, '2026-12-09', 8 * 60);
+    expect(punta).toBeGreaterThan(libre);
+    expect(minutosTrayecto(guimar, adeje, 30, '2026-12-12', 8 * 60)).toBe(libre); // sábado sin punta
+  });
+
+  it('deja tiempo suficiente entre paradas lejanas de la misma zona', () => {
+    const logistica = { horarioCierre: '14:00', tiempoEstimadoVisita: 60 };
+    const lugares = [
+      lugar({ nombre: 'Malpaís de Güímar', zona: 'Sur', categorias: ['Montaña'], promedioValoracion: 5, cantidadResenas: 10, datosLogisticos: logistica }),
+      lugar({ nombre: 'Casco Histórico de Adeje', zona: 'Sur', categorias: ['Cultura'], datosLogisticos: logistica })
+    ];
+    const [dia] = generarItinerario({ dias: ['2026-12-09'], lugares, eventos: [], perfil: perfil([], { nivelMovilidad: 'alta' }) });
+    const acts = dia!.actividades;
+    const iGuimar = acts.findIndex(a => a.titulo === 'Malpaís de Güímar');
+    expect(acts[iGuimar + 1]?.titulo).toBe('Casco Histórico de Adeje');
+    // Antes se dejaban 30 min fijos por estar en la misma zona (≈ 40 km de distancia)
+    expect(aMin(acts[iGuimar + 1]!.horaInicio) - aMin(acts[iGuimar]!.horaFin)).toBeGreaterThanOrEqual(
+      minutosTrayecto(guimar, adeje, 30)
+    );
+  });
+});
+
+describe('Valoraciones con pocos datos', () => {
+  it('trata los lugares sin reseñas como neutros en lugar de hundirlos', () => {
+    expect(valoracionNormalizada({ promedioValoracion: 0, cantidadResenas: 0 })).toBe(0.6);
+    expect(valoracionNormalizada({})).toBe(0.6);
+    expect(valoracionNormalizada({ promedioValoracion: 1, cantidadResenas: 20 })).toBeLessThan(0.6);
+  });
+
+  it('una sola reseña de 5★ no supera a muchas reseñas de 4,8★', () => {
+    expect(valoracionNormalizada({ promedioValoracion: 4.8, cantidadResenas: 50 })).toBeGreaterThan(
+      valoracionNormalizada({ promedioValoracion: 5, cantidadResenas: 1 })
+    );
+  });
+
+  it('acota valores fuera de rango', () => {
+    expect(valoracionNormalizada({ promedioValoracion: 9, cantidadResenas: 1000 })).toBeLessThanOrEqual(1);
+    expect(valoracionNormalizada({ promedioValoracion: -3, cantidadResenas: 5 })).toBeGreaterThanOrEqual(0);
+  });
+});
+
+describe('Tráfico en la planificación', () => {
+  it('deja el Teide para un día laborable si un domingo puntúa igual que otra zona', () => {
+    const lugares = () => [
+      lugar({ nombre: 'Mirador A', zona: 'Teide', categorias: ['Montaña'] }),
+      lugar({ nombre: 'Mirador B', zona: 'Norte', categorias: ['Montaña'] })
+    ];
+    const [domingo] = generarItinerario({ dias: ['2026-12-13'], lugares: lugares(), eventos: [], perfil: perfil(['Montaña']) });
+    const [martes] = generarItinerario({ dias: ['2026-12-15'], lugares: lugares(), eventos: [], perfil: perfil(['Montaña']) });
+    expect(domingo!.zona).toBe('Norte');
+    expect(martes!.zona).toBe('Teide');
+  });
+
+  it('con movilidad alta retrasa el arranque para esquivar una hora punta que acaba enseguida', () => {
+    expect(inicioMananaConTrafico('2026-12-09', 'Norte', 9 * 60)).toBe(9 * 60 + 30);
+    expect(inicioMananaConTrafico('2026-12-12', 'Norte', 9 * 60)).toBe(9 * 60); // sábado
+    expect(inicioMananaConTrafico('2026-12-09', 'Norte', 10 * 60)).toBe(10 * 60); // ya pasó
+    expect(inicioMananaConTrafico(undefined, 'Norte', 9 * 60)).toBe(9 * 60);
+    expect(inicioMananaConTrafico('2026-12-09', undefined, 9 * 60)).toBe(9 * 60);
+
+    const lugares = Array.from({ length: 4 }, (_, i) => lugar({ nombre: `Sitio ${i}`, zona: 'Norte' }));
+    const [dia] = generarItinerario({ dias: ['2026-12-09'], lugares, eventos: [], perfil: perfil([], { nivelMovilidad: 'alta' }) });
+    expect(aMin(dia!.actividades[0]!.horaInicio)).toBeGreaterThanOrEqual(9 * 60 + 30);
+  });
+
+  it('resume el tráfico de cada jornada y avisa cuando hay franjas cargadas', () => {
+    expect(resumirTraficoDia('2026-12-09', [], 'Norte')).toBeUndefined();
+    expect(resumirTraficoDia('2026-12-09', [{ inicio: 600, fin: 690 }])).toBeUndefined();
+    expect(resumirTraficoDia('2026-12-09', [{ inicio: 11 * 60, fin: 12 * 60 }], 'Norte')).toEqual({ nivel: 'fluido' });
+    const cargado = resumirTraficoDia('2026-12-09', [{ inicio: 15 * 60, fin: 17 * 60 + 30 }], 'Norte');
+    expect(cargado?.nivel).toBe('denso');
+    expect(cargado?.aviso).toMatch(/TF-5/);
+
+    const [dia] = generarItinerario({
+      dias: ['2026-12-13'],
+      lugares: [lugar({ nombre: 'Mirador', zona: 'Teide', categorias: ['Montaña'] })],
+      eventos: [],
+      perfil: perfil(['Montaña'])
+    });
+    expect(dia!.trafico?.nivel).toBe('denso');
+    expect(dia!.trafico?.aviso).toMatch(/Teide/);
   });
 });

@@ -13,6 +13,7 @@ import {
   diaADate,
   reloj
 } from '../services/ruta.service';
+import { FUENTE_TRAFICO, previsionTraficoDia } from '../services/trafico.service';
 
 export const rutaRouter = Router();
 
@@ -67,6 +68,19 @@ rutaRouter.post('/generar', verificarToken, async (req: AuthRequest, res) => {
   } catch (error) {
     res.status(500).json({ message: error instanceof Error ? error.message : 'Error al generar la ruta' });
   }
+});
+
+// GET /api/rutas/trafico?fechaInicio&fechaFin - Protegido: previsión estimada de tráfico
+// por día para mostrarla al crear una ruta (se declara antes de /:id)
+rutaRouter.get('/trafico', verificarToken, (req: AuthRequest, res) => {
+  const validacion = validarFechasRuta(req.query.fechaInicio, req.query.fechaFin, { ahora: reloj.ahora() });
+  if (!validacion.ok) {
+    return res.status(400).json({ message: validacion.error });
+  }
+  res.status(200).json({
+    fuente: FUENTE_TRAFICO,
+    dias: validacion.dias.map(dia => previsionTraficoDia(dia))
+  });
 });
 
 // GET /api/rutas - Protegido: rutas guardadas del usuario, más recientes primero
