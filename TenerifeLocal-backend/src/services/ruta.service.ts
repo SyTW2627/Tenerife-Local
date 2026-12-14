@@ -16,6 +16,7 @@ import {
 import {
   distanciaKm,
   resolverCoordenadasTexto,
+  dentroDeTenerife,
   type Coordenadas
 } from '../utils/geoTenerife';
 import {
@@ -45,6 +46,8 @@ export const MAX_DIAS_RUTA = 14;
 export const DURACION_VISITA_POR_DEFECTO = 90;
 export const DURACION_MAXIMA_VISITA = 180;
 export const DURACION_COMIDA = 75;
+/** Comida más breve cuando un evento con hora fija no deja hueco para la completa */
+export const DURACION_COMIDA_BREVE = 60;
 export const DURACION_EVENTO_EN_CURSO = 120;
 export const DURACION_MAXIMA_EVENTO_FIJO = 240;
 export const DESPLAZAMIENTO = 30;
@@ -164,6 +167,8 @@ export interface LugarCandidato {
   cantidadResenas?: number | undefined;
   presupuesto?: Presupuesto | undefined;
   accesibilidad?: AccesibilidadLugar | undefined;
+  /** Coordenadas guardadas del lugar; si faltan se deducen del nombre y la dirección */
+  coordenadas?: Coordenadas | undefined;
 }
 
 export interface EventoCandidato {
@@ -179,6 +184,7 @@ export interface EventoCandidato {
     direccion?: string | undefined;
     zona?: ZonaTenerife | undefined;
     categorias?: string[] | undefined;
+    coordenadas?: Coordenadas | undefined;
     datosLogisticos?: {
       horarioApertura?: string | undefined;
       horarioCierre?: string | undefined;
@@ -195,6 +201,8 @@ export interface ActividadPlan {
   ubicacion?: string;
   referenciaId?: string;
   etiquetaVisual?: 'rojo' | 'turquesa';
+  /** Ubicación de la parada para el mapa (si se conoce) */
+  coordenadas?: Coordenadas;
 }
 
 export interface DiaPlan {
@@ -394,11 +402,14 @@ export function haySolape(
 
 // ------------------------------------------------------- Proximidad geográfica
 
-function coordenadasDeLugar(lugar: LugarCandidato): Coordenadas | null {
+/** Coordenadas guardadas si son válidas; si no, se deducen del nombre y la dirección. */
+export function coordenadasDeLugar(lugar: Pick<LugarCandidato, 'nombre' | 'direccion' | 'coordenadas'>): Coordenadas | null {
+  if (dentroDeTenerife(lugar.coordenadas)) return { lat: lugar.coordenadas.lat, lng: lugar.coordenadas.lng };
   return resolverCoordenadasTexto(lugar.nombre, lugar.direccion);
 }
 
 function coordenadasDeEvento(evento: EventoCandidato): Coordenadas | null {
+  if (dentroDeTenerife(evento.lugar?.coordenadas)) return { ...evento.lugar!.coordenadas! };
   return resolverCoordenadasTexto(evento.lugar?.nombre ?? evento.titulo, evento.lugar?.direccion);
 }
 
@@ -751,6 +762,7 @@ export function seleccionarEventosDia(
     if (descripcion) actividad.descripcion = descripcion;
     const ubicacion = evento.lugar?.nombre ?? evento.lugar?.direccion;
     if (ubicacion) actividad.ubicacion = ubicacion;
+    if (coordenadas) actividad.coordenadas = coordenadas;
 
     bloques.push({
       inicio: franja.inicio,
@@ -823,6 +835,8 @@ function actividadLugar(lugar: LugarCandidato, inicio: number, fin: number, tipo
   if (lugar.descripcion) actividad.descripcion = lugar.descripcion;
   if (lugar.direccion) actividad.ubicacion = lugar.direccion;
   if (lugar.etiquetaVisual) actividad.etiquetaVisual = lugar.etiquetaVisual;
+  const coordenadas = coordenadasDeLugar(lugar);
+  if (coordenadas) actividad.coordenadas = coordenadas;
   return actividad;
 }
 
@@ -917,9 +931,20 @@ function rellenarFranja(
   return colocados;
 }
 
-function horasComida(): number[] {
+/**
+ * Intentos para colocar la comida: primero la franja habitual y la duración completa;
+ * si un evento con hora fija la bloquea (p. ej. una procesión a las 15:00), una ventana
+ * más amplia con una comida más breve antes que dejar el día sin almorzar.
+ */
+const INTENTOS_COMIDA = [
+  { min: FRANJAS.comida.min, max: FRANJAS.comida.max, duracion: DURACION_COMIDA, margen: DESPLAZAMIENTO },
+  // El margen mínimo baja a 15 min, pero se respeta el trayecto real si es mayor
+  { min: 12 * 60 + 45, max: 16 * 60 + 15, duracion: DURACION_COMIDA_BREVE, margen: 15 }
+] as const;
+
+function horasComida(min: number, max: number): number[] {
   const horas: number[] = [];
-  for (let t = FRANJAS.comida.min; t <= FRANJAS.comida.max; t += PASO) horas.push(t);
+  for (let t = min; t <= max; t += PASO) horas.push(t);
   return horas.sort((a, b) => Math.abs(a - FRANJAS.comida.objetivo) - Math.abs(b - FRANJAS.comida.objetivo) || a - b);
 }
 
@@ -955,6 +980,7 @@ export function desvioComidaKm(
  * más de MAX_DESVIO_COMIDA_KM: en ese caso es mejor sugerir comer en la zona.
  * `pista` orienta la elección cuando aún no hay paradas con ubicación (p. ej. la
  * mañana quedó vacía): suele ser el mejor lugar pendiente para la tarde.
+ * `desde` es la primera hora a la que puede empezar la jornada (rutas que empiezan hoy).
  */
 function colocarComida(
   bloques: Bloque[],
@@ -963,7 +989,8 @@ function colocarComida(
   perfil: PerfilRuta,
   zonaDia: ZonaTenerife | undefined,
   ctx: ContextoDia,
-  pista: Coordenadas | null = null
+  pista: Coordenadas | null = null,
+  desde = 0
 ): void {
   const anterior = ctx.ancla.actual;
   const siguienteFija =
@@ -986,32 +1013,46 @@ function colocarComida(
     .filter(c => c.desvio === null || c.desvio <= MAX_DESVIO_COMIDA_KM)
     .sort((a, b) => b.score - a.score);
 
-  // 1. Restaurante real a la hora más cercana posible a las 14:00
-  for (const t of horasComida()) {
-    const fin = t + DURACION_COMIDA;
-    const elegido = candidatos.find(({ restaurante, coordenadas }) => {
-      const { apertura, cierre } = horarioLugar(restaurante);
-      const destino: Ubicacion = { zona: restaurante.zona ?? zonaDia, coordenadas };
-      return t >= apertura && fin <= cierre && !haySolape(bloques, t, fin, DESPLAZAMIENTO, destino, ctx.dia);
-    });
-    if (!elegido) continue;
-    bloques.push({
-      inicio: t,
-      fin,
-      zona: elegido.restaurante.zona ?? zonaDia,
-      coordenadas: elegido.coordenadas,
-      actividad: actividadLugar(elegido.restaurante, t, fin, 'comida')
-    });
-    usados.add(elegido.restaurante.id);
-    if (elegido.coordenadas) ctx.ancla.actual = elegido.coordenadas;
-    return;
-  }
-
-  // 2. Sin restaurante adecuado cerca: comida sugerida donde ya está el usuario
   const aqui: Ubicacion = { zona: zonaDia, coordenadas: anterior };
-  for (const t of horasComida()) {
-    const fin = t + DURACION_COMIDA;
-    if (haySolape(bloques, t, fin, DESPLAZAMIENTO, aqui, ctx.dia)) continue;
+  for (const intento of INTENTOS_COMIDA) {
+    // Nunca antes de la hora a la que puede empezar el día (rutas que empiezan hoy)
+    const horas = horasComida(intento.min, intento.max).filter(t => t >= desde);
+    // 1. Restaurante real a la hora más cercana posible a las 14:00
+    for (const t of horas) {
+      const fin = t + intento.duracion;
+      const elegido = candidatos.find(({ restaurante, coordenadas }) => {
+        const { apertura, cierre } = horarioLugar(restaurante);
+        const destino: Ubicacion = { zona: restaurante.zona ?? zonaDia, coordenadas };
+        return t >= apertura && fin <= cierre && !haySolape(bloques, t, fin, intento.margen, destino, ctx.dia);
+      });
+      if (!elegido) continue;
+      bloques.push({
+        inicio: t,
+        fin,
+        zona: elegido.restaurante.zona ?? zonaDia,
+        coordenadas: elegido.coordenadas,
+        actividad: actividadLugar(elegido.restaurante, t, fin, 'comida')
+      });
+      usados.add(elegido.restaurante.id);
+      if (elegido.coordenadas) ctx.ancla.actual = elegido.coordenadas;
+      return;
+    }
+    // 2. Sin restaurante adecuado cerca: comida sugerida donde ya está el usuario
+    if (colocarComidaSugerida(bloques, horas, intento, aqui, perfil, ctx.dia)) return;
+  }
+}
+
+function colocarComidaSugerida(
+  bloques: Bloque[],
+  horas: number[],
+  { duracion, margen }: { duracion: number; margen: number },
+  aqui: Ubicacion,
+  perfil: PerfilRuta,
+  dia?: string
+): boolean {
+  for (const t of horas) {
+    const fin = t + duracion;
+    if (haySolape(bloques, t, fin, margen, aqui, dia)) continue;
     bloques.push({
       inicio: t,
       fin,
@@ -1026,8 +1067,9 @@ function colocarComida(
           'Tiempo para comer y descansar en la zona.'
       }
     });
-    return;
+    return true;
   }
+  return false;
 }
 
 /**
@@ -1230,6 +1272,7 @@ export function sanearLugares(lugares: readonly unknown[]): LugarCandidato[] {
     const nombre = textoValido(l.nombre);
     if (!id || !nombre || vistos.has(id)) continue;
     vistos.add(id);
+    const coordenadas = dentroDeTenerife(l.coordenadas) ? (l.coordenadas as Coordenadas) : undefined;
     resultado.push({
       ...(l as LugarCandidato),
       id,
@@ -1239,7 +1282,8 @@ export function sanearLugares(lugares: readonly unknown[]): LugarCandidato[] {
         ? l.categorias.filter((c): c is string => typeof c === 'string' && c.trim() !== '')
         : [],
       promedioValoracion: numeroValido(l.promedioValoracion),
-      cantidadResenas: numeroValido(l.cantidadResenas)
+      cantidadResenas: numeroValido(l.cantidadResenas),
+      coordenadas: coordenadas ? { lat: coordenadas.lat, lng: coordenadas.lng } : undefined
     });
   }
   return resultado;
@@ -1269,6 +1313,7 @@ export function sanearEventos(eventos: readonly unknown[]): EventoCandidato[] {
         ? {
             ...lugar,
             zona: zonaValida(lugar.zona),
+            coordenadas: dentroDeTenerife(lugar.coordenadas) ? { ...lugar.coordenadas } : undefined,
             categorias: Array.isArray(lugar.categorias)
               ? lugar.categorias.filter((c): c is string => typeof c === 'string')
               : []
@@ -1373,6 +1418,12 @@ export function generarItinerario({ dias, lugares, eventos, perfil, ahora }: Ent
       hayVisitablesAfines
     );
 
+    // La sede de un evento ya se visita con él: no se programa además como parada aparte
+    for (const bloque of bloques) {
+      const sede = eventosLimpios.find(e => e.id === bloque.actividad.referenciaId)?.lugar?.id;
+      if (sede) lugaresUsados.add(sede);
+    }
+
     // Contexto de la jornada: arranca cerca del evento del día si tiene ubicación
     const ctx: ContextoDia = {
       dia,
@@ -1412,7 +1463,7 @@ export function generarItinerario({ dias, lugares, eventos, perfil, ahora }: Ent
           .filter(l => !lugaresUsados.has(l.id))
           .map(l => coordenadasEnContexto(ctx, l))
           .find((c): c is Coordenadas => c !== null) ?? null);
-    colocarComida(bloques, restaurantesDia, lugaresUsados, perfilLimpio, zonaDia, ctx, pistaTarde);
+    colocarComida(bloques, restaurantesDia, lugaresUsados, perfilLimpio, zonaDia, ctx, pistaTarde, minimoInicio);
 
     // 3. Tarde encadenada desde el almuerzo / evento
     const enTarde = rellenarFranja(
@@ -1558,6 +1609,7 @@ export async function obtenerLugaresCandidatos(): Promise<LugarCandidato[]> {
     cantidadResenas: l.cantidadResenas,
     presupuesto: l.presupuesto,
     accesibilidad: l.accesibilidad,
+    coordenadas: l.coordenadas,
   })));
 }
 
@@ -1575,7 +1627,7 @@ export async function obtenerEventosEnRango(inicio: string, fin: string): Promis
     ]
   };
   const eventos = await Evento.find(filtro)
-    .populate('lugarReferencia', 'nombre direccion zona categorias datosLogisticos')
+    .populate('lugarReferencia', 'nombre direccion zona categorias datosLogisticos coordenadas')
     .sort({ fechaInicio: 1 })
     .lean();
 
@@ -1593,7 +1645,8 @@ export async function obtenerEventosEnRango(inicio: string, fin: string): Promis
           direccion: e.lugarReferencia.direccion,
           zona: e.lugarReferencia.zona,
           categorias: e.lugarReferencia.categorias,
-          datosLogisticos: e.lugarReferencia.datosLogisticos
+          datosLogisticos: e.lugarReferencia.datosLogisticos,
+          coordenadas: e.lugarReferencia.coordenadas
         }
       : undefined
   })));

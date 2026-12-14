@@ -37,6 +37,23 @@ describe('geoTenerife', () => {
     })
   })
 
+  it('usa las coordenadas guardadas por el planificador antes que el texto', () => {
+    // Un restaurante nuevo que el diccionario no conoce, con la ubicación que guardó el backend
+    const conCoordenadas = {
+      ...parada('Bar del Muelle', 'Santa Cruz de Tenerife'),
+      coordenadas: { lat: 28.2985, lng: -16.3735 },
+    }
+    expect(resolverParada(conCoordenadas, 'Sur')).toEqual({
+      lat: 28.2985,
+      lng: -16.3735,
+      precision: 'lugar',
+      referencia: 'Bar del Muelle',
+    })
+    // Coordenadas fuera de la isla (dato corrupto): se ignoran y se usa el texto
+    const corruptas = { ...parada('Playa de Benijo'), coordenadas: { lat: 0, lng: 0 } }
+    expect(resolverParada(corruptas)).toMatchObject({ precision: 'lugar', referencia: 'Benijo' })
+  })
+
   it('reconoce los lugares añadidos para el mapa de calles', () => {
     expect(buscarSitio('Visita al Drago Milenario')).toMatchObject({
       precision: 'lugar',

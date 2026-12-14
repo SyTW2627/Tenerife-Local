@@ -1,4 +1,5 @@
 import { type ZonaTenerife, type Presupuesto, type AccesibilidadLugar } from '../constants/taxonomia';
+import { LUGARES_AMPLIACION } from './lugares.ampliacion.data';
 
 export interface SeedLugar {
   nombre: string;
@@ -14,11 +15,13 @@ export interface SeedLugar {
     tiempoEstimadoVisita: number;
   };
   zona: ZonaTenerife;
+  /** Coordenadas aproximadas (±200 m) para medir distancias reales en las rutas */
+  coordenadas: { lat: number; lng: number };
   presupuesto: Presupuesto;
   accesibilidad: AccesibilidadLugar;
 }
 
-const LUGARES_BASE: Omit<SeedLugar, 'presupuesto' | 'accesibilidad'>[] = [
+const LUGARES_BASE: Omit<SeedLugar, 'presupuesto' | 'accesibilidad' | 'coordenadas'>[] = [
   // ==========================================
   // ANAGA Y ÁREA METROPOLITANA
   // ==========================================
@@ -151,8 +154,8 @@ const LUGARES_BASE: Omit<SeedLugar, 'presupuesto' | 'accesibilidad'>[] = [
     categorias: ['Cultura', 'Ocio Temático', 'Gastronomía'],
     direccion: 'Plaza de España, Santa Cruz de Tenerife',
     imagenes: [
-      '/img/lugares/plaza-españa-1.jpg',
-      '/img/lugares/plaza-españa-2.jpg'
+      '/img/lugares/plaza-espana-1.jpg',
+      '/img/lugares/plaza-espana-2.jpg'
     ],
     datosLogisticos: { horarioApertura: '08:00', horarioCierre: '23:30', tiempoEstimadoVisita: 90 },
     zona: 'Anaga'
@@ -178,8 +181,8 @@ const LUGARES_BASE: Omit<SeedLugar, 'presupuesto' | 'accesibilidad'>[] = [
     categorias: ['Gastronomía', 'Cultura'],
     direccion: 'Avenida de San Sebastián, 51, Santa Cruz de Tenerife',
     imagenes: [
-      '/img/lugares/mercado-nuestra-señora-africa-1.jpg',
-      '/img/lugares/mercado-nuestra-señora-africa-2.jpg'
+      '/img/lugares/mercado-nuestra-senora-africa-1.jpg',
+      '/img/lugares/mercado-nuestra-senora-africa-2.jpg'
     ],
     datosLogisticos: { horarioApertura: '06:00', horarioCierre: '14:30', tiempoEstimadoVisita: 90 },
     zona: 'Anaga'
@@ -399,7 +402,7 @@ const LUGARES_BASE: Omit<SeedLugar, 'presupuesto' | 'accesibilidad'>[] = [
     categorias: ['Montaña', 'Monumentos y Naturaleza', 'Deportes'],
     direccion: 'Carretera TF-21, Las Cañadas del Teide',
     imagenes: [
-      '/img/lugares/p-n-teide-1.jpeg',
+      '/img/lugares/p-n-teide-1.jpg',
       '/img/lugares/p-n-teide-2.jpg',
       '/img/lugares/p-n-teide-3.jpg'
     ],
@@ -495,8 +498,8 @@ const LUGARES_BASE: Omit<SeedLugar, 'presupuesto' | 'accesibilidad'>[] = [
     categorias: ['Playa', 'Deportes', 'Relax', 'Monumentos y Naturaleza'],
     direccion: 'Carretera TF-643, El Médano, Granadilla de Abona',
     imagenes: [
-      '/img/lugares/playa-tejita-montaña-medano-1.jpg',
-      '/img/lugares/playa-tejita-montaña-medano-2.jpg'
+      '/img/lugares/playa-tejita-montana-medano-1.jpg',
+      '/img/lugares/playa-tejita-montana-medano-2.jpg'
     ],
     datosLogisticos: { horarioApertura: '08:00', horarioCierre: '20:00', tiempoEstimadoVisita: 150 },
     zona: 'Sur'
@@ -512,7 +515,7 @@ const LUGARES_BASE: Omit<SeedLugar, 'presupuesto' | 'accesibilidad'>[] = [
     categorias: ['Cultura', 'Monumentos y Naturaleza', 'Gastronomía'],
     direccion: 'Plaza del Santísimo Cristo de la Salud, Arona',
     imagenes: [
-      '/img/lugares/casco-historico-arona-1.JPG',
+      '/img/lugares/casco-historico-arona-1.jpg',
       '/img/lugares/casco-historico-arona-2.jpg'
     ],
     datosLogisticos: { horarioApertura: '09:00', horarioCierre: '20:30', tiempoEstimadoVisita: 100 },
@@ -669,7 +672,57 @@ const METADATOS_LUGARES: Record<
   'La Caleta de Adeje': { presupuesto: 'alto', accesibilidad: 'alta' }
 };
 
-export const LUGARES_SEED: SeedLugar[] = LUGARES_BASE.map((lugar) => {
+const COORDENADAS_LUGARES: Record<string, { lat: number; lng: number }> = {
+  'Parque Rural de Anaga': { lat: 28.531, lng: -16.28 },
+  'Caserío de Taganana': { lat: 28.568, lng: -16.218 },
+  'Bar-Restaurante Casa África (Taganana)': { lat: 28.5694, lng: -16.2043 },
+  'Plaza del Cristo y Casco Histórico de La Laguna': { lat: 28.4925, lng: -16.313 },
+  'Teatro Leal (La Laguna)': { lat: 28.4875, lng: -16.3135 },
+  'Ex-Convento de Santo Domingo (La Laguna)': { lat: 28.4864, lng: -16.3106 },
+  'La Bowie (La Laguna)': { lat: 28.4876, lng: -16.3173 },
+  'Tasca El Obispado (La Laguna)': { lat: 28.4892, lng: -16.3156 },
+  'Auditorio de Tenerife Adán Martín': { lat: 28.456, lng: -16.251 },
+  'Plaza de España y Alameda (Santa Cruz)': { lat: 28.468, lng: -16.248 },
+  'Parque García Sanabria (Santa Cruz)': { lat: 28.472, lng: -16.252 },
+  'Mercado de Nuestra Señora de África (La Recova)': { lat: 28.4631, lng: -16.256 },
+  'Estadio Heliodoro Rodríguez López': { lat: 28.4631, lng: -16.2606 },
+  'Mercado del Agricultor de Tacoronte': { lat: 28.4806, lng: -16.4163 },
+  'Bodegas Monje (El Sauzal)': { lat: 28.4774, lng: -16.4256 },
+  'Guachinche La Huerta de Ana y Eva (La Matanza)': { lat: 28.4452, lng: -16.4533 },
+  'Guachinche El Primero (Santa Úrsula)': { lat: 28.4255, lng: -16.4912 },
+  'Mirador de La Quinta y Medianías de Santa Úrsula': { lat: 28.4268, lng: -16.4959 },
+  'Casco Histórico y Jardines de La Orotava': { lat: 28.3906, lng: -16.5236 },
+  'Barrio de La Ranilla y Costa de Puerto de la Cruz': { lat: 28.4163, lng: -16.5529 },
+  'Charco del Viento y Costa de La Guancha': { lat: 28.3992, lng: -16.6733 },
+  'Piscinas Naturales de El Caletón y Casco de Garachico': { lat: 28.3735, lng: -16.7646 },
+  'Charco de La Araña y Casco de Los Silos': { lat: 28.3746, lng: -16.8178 },
+  'Restaurante El Burgado y Costa de Buenavista del Norte': { lat: 28.3755, lng: -16.8632 },
+  'Punta de Teno': { lat: 28.3424, lng: -16.9203 },
+  'Valle de Santiago del Teide y Sendero de los Almendros': { lat: 28.2967, lng: -16.815 },
+  'Casco Histórico de Guía de Isora y Barranco de Erques': { lat: 28.211, lng: -16.779 },
+  'P.N. del Teide': { lat: 28.2724, lng: -16.6425 },
+  'Vilaflor de Chasna y Paisaje Lunar': { lat: 28.157, lng: -16.636 },
+  'Basílica y Paseo Marítimo de Candelaria': { lat: 28.3524, lng: -16.3711 },
+  'Malpaís de Güímar y El Puertito': { lat: 28.2992, lng: -16.373 },
+  'Sendero de Los Roques de Fasnia': { lat: 28.2345, lng: -16.4152 },
+  'Pueblo Pesquero de Tajao y Costa de Arico': { lat: 28.1178, lng: -16.4832 },
+  'Tasca Tierras del Sur (Granadilla de Abona)': { lat: 28.1225, lng: -16.5767 },
+  'Playa de La Tejita y Montaña Roja (El Médano)': { lat: 28.0337, lng: -16.55 },
+  'Casco Histórico de Arona': { lat: 28.099, lng: -16.68 },
+  'Casco y Paseo de Los Cristianos (Arona)': { lat: 28.051, lng: -16.717 },
+  'Restaurante El Cine (Los Cristianos)': { lat: 28.0509, lng: -16.7197 },
+  'Puerto Pesquero de Las Galletas (Arona)': { lat: 28.0085, lng: -16.6539 },
+  'Playa de Las Américas (La Izquierda)': { lat: 28.059, lng: -16.73 },
+  'Casco Histórico de Adeje y Barranco del Infierno': { lat: 28.1225, lng: -16.7258 },
+  'Auditorio de Adeje': { lat: 28.1204, lng: -16.729 },
+  'La Caleta de Adeje': { lat: 28.0998, lng: -16.7518 },
+};
+
+const LUGARES_ORIGINALES: SeedLugar[] = LUGARES_BASE.map((lugar) => {
   const meta = METADATOS_LUGARES[lugar.nombre] ?? { presupuesto: 'bajo', accesibilidad: 'media' };
-  return { ...lugar, ...meta };
+  const coordenadas = COORDENADAS_LUGARES[lugar.nombre];
+  if (!coordenadas) throw new Error(`Faltan las coordenadas de "${lugar.nombre}" en lugares.data.ts`);
+  return { ...lugar, ...meta, coordenadas };
 });
+
+export const LUGARES_SEED: SeedLugar[] = [...LUGARES_ORIGINALES, ...LUGARES_AMPLIACION];

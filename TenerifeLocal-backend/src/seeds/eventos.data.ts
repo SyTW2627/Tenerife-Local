@@ -1,4 +1,5 @@
 import type { TipoEvento } from '../models/evento.model';
+import { EVENTOS_AMPLIACION } from './eventos.ampliacion.data';
 
 export interface SeedEvento {
   titulo: string;
@@ -10,7 +11,7 @@ export interface SeedEvento {
   imagenes: string[];
 }
 
-export const EVENTOS_SEED: SeedEvento[] = [
+const EVENTOS_ORIGINALES: SeedEvento[] = [
   // ==========================================
   // DICIEMBRE 2026
   // ==========================================
@@ -39,7 +40,7 @@ export const EVENTOS_SEED: SeedEvento[] = [
     fechaInicio: '2026-12-02',
     fechaFin: '2026-12-02',
     lugarNombre: 'Teatro Leal (La Laguna)',
-    imagenes: ['/img/eventos/premios-canarios-musica-1.jpeg']
+    imagenes: ['/img/eventos/premios-canarios-musica-1.jpg']
   },
   {
     titulo: 'Noche de Comedia: Solo Palique',
@@ -66,7 +67,7 @@ export const EVENTOS_SEED: SeedEvento[] = [
     fechaInicio: '2026-12-03',
     fechaFin: '2026-12-03',
     lugarNombre: 'Puerto Pesquero de Las Galletas (Arona)',
-    imagenes: ['/img/eventos/concierto-acústico-ignacio-1.jpg']
+    imagenes: ['/img/eventos/concierto-acustico-ignacio-1.jpg']
   },
   {
     titulo: 'XXI Gospel Canarias Festival: Cinque Cullar',
@@ -156,7 +157,7 @@ export const EVENTOS_SEED: SeedEvento[] = [
     fechaInicio: '2026-12-12',
     fechaFin: '2026-12-12',
     lugarNombre: 'Barrio de La Ranilla y Costa de Puerto de la Cruz',
-    imagenes: ['/img/eventos/cross-navideño-puerto-de-la-cruz-1.jpg']
+    imagenes: ['/img/eventos/cross-navideno-puerto-de-la-cruz-1.jpg']
   },
   {
     titulo: 'Tenerife GastroNavidad Market Fest 2026',
@@ -322,7 +323,7 @@ export const EVENTOS_SEED: SeedEvento[] = [
     fechaInicio: '2027-01-04',
     fechaFin: '2027-01-04',
     lugarNombre: 'Casco Histórico y Jardines de La Orotava',
-    imagenes: ['/img/eventos/gran-roscon-orotava-1.jpeg']
+    imagenes: ['/img/eventos/gran-roscon-orotava-1.jpg']
   },
   {
     titulo: 'Cabalgata de los Reyes Magos de La Orotava',
@@ -421,7 +422,7 @@ export const EVENTOS_SEED: SeedEvento[] = [
     fechaInicio: '2027-01-24',
     fechaFin: '2027-01-24',
     lugarNombre: 'Casco Histórico de Guía de Isora y Barranco de Erques',
-    imagenes: ['/img/eventos/carrera-montana-guia-isora-1.jpeg']
+    imagenes: ['/img/eventos/carrera-montana-guia-isora-1.jpg']
   },
   {
     titulo: 'Hovik Keuchkerian: "Grito"',
@@ -433,3 +434,5 @@ export const EVENTOS_SEED: SeedEvento[] = [
     imagenes: ['/img/eventos/hovik-grito-1.jpg']
   }
 ];
+
+export const EVENTOS_SEED: SeedEvento[] = [...EVENTOS_ORIGINALES, ...EVENTOS_AMPLIACION];

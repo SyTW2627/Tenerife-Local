@@ -14,6 +14,8 @@ export interface ILugar extends Document {
   imagenes?: string[];
   sitioWeb?: string;
   zona?: ZonaTenerife;
+  /** Coordenadas aproximadas para medir distancias en las rutas y situar el lugar en el mapa */
+  coordenadas?: { lat: number; lng: number };
   presupuesto?: Presupuesto;
   accesibilidad?: AccesibilidadLugar;
   datosLogisticos?: {
@@ -24,6 +26,12 @@ export interface ILugar extends Document {
   estado: EstadoLugar;
   creadoPor?: mongoose.Types.ObjectId;
 }
+
+// Límites aproximados de Tenerife: evitan coordenadas de otra isla o invertidas
+const coordenadasSchema = new Schema({
+  lat: { type: Number, min: 27.98, max: 28.62, required: true },
+  lng: { type: Number, min: -16.95, max: -16.1, required: true }
+}, { _id: false });
 
 const lugarSchema = new Schema({
   nombre: { type: String, required: true },
@@ -42,6 +50,7 @@ const lugarSchema = new Schema({
     tiempoEstimadoVisita: { type: Number }
   },
   zona: { type: String, enum: ZONAS_TENERIFE, index: true },
+  coordenadas: { type: coordenadasSchema, required: false },
   presupuesto: { type: String, enum: OPCIONES_PRESUPUESTO, index: true },
   accesibilidad: { type: String, enum: OPCIONES_ACCESIBILIDAD, index: true },
   estado: {

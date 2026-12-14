@@ -10,6 +10,8 @@ const LUGARES_GEO: EntradaGeo[] = [
   [28.157, -16.636, ['vilaflor de chasna', 'paisaje lunar', 'vilaflor']],
   [28.531, -16.28, ['parque rural de anaga', 'cruz del carmen']],
   [28.568, -16.218, ['caserio de taganana', 'taganana']],
+  [28.5757, -16.1864, ['playa de benijo', 'benijo']],
+  [28.5713, -16.1997, ['almaciga', 'playa de almaciga']],
   [28.5694, -16.2043, ['roque de las bodegas', 'casa africa']],
   [28.4925, -16.313, ['plaza del cristo', 'casco historico de la laguna']],
   [28.4875, -16.3135, ['teatro leal']],
@@ -39,7 +41,7 @@ const LUGARES_GEO: EntradaGeo[] = [
   [28.2992, -16.373, ['malpais de guimar', 'el puertito de guimar', 'puertito de guimar']],
   [28.2345, -16.4152, ['los roques de fasnia', 'fasnia']],
   [28.1178, -16.4832, ['san miguel de tajao', 'tajao']],
-  [28.1225, -16.5767, ['tasca tierras del sur', 'granadilla de abona']],
+  [28.1225, -16.5767, ['tasca tierras del sur']],
   [28.0337, -16.55, ['playa de la tejita', 'montana roja', 'el medano']],
   [28.099, -16.68, ['casco historico de arona']],
   [28.0509, -16.7197, ['restaurante el cine']],
@@ -48,8 +50,15 @@ const LUGARES_GEO: EntradaGeo[] = [
   [28.059, -16.73, ['playa de las americas', 'las americas']],
   [28.1225, -16.7258, ['casco historico de adeje', 'barranco del infierno', 'plaza de espana adeje']],
   [28.1204, -16.729, ['auditorio de adeje']],
-  [28.0998, -16.7518, ['la caleta de adeje']],
-  // Municipios como respaldo si un usuario propone un lugar nuevo
+  [28.0998, -16.7518, ['la caleta de adeje']]
+];
+
+/**
+ * Municipios: solo se usan como respaldo si el texto no nombra ningún sitio concreto.
+ * Antes competían por longitud de alias y «Santa Cruz de Tenerife» en la dirección
+ * ganaba a «Roque de las Bodegas», situando Taganana en el centro de la capital.
+ */
+const MUNICIPIOS_GEO: EntradaGeo[] = [
   [28.4874, -16.3159, ['san cristobal de la laguna', 'la laguna']],
   [28.4636, -16.2518, ['santa cruz de tenerife', 'santa cruz']],
   [28.414, -16.548, ['puerto de la cruz']],
@@ -62,6 +71,7 @@ const LUGARES_GEO: EntradaGeo[] = [
   [28.3664, -16.815, ['los silos']],
   [28.3741, -16.8597, ['buenavista del norte', 'buenavista']],
   [28.315, -16.411, ['guimar']],
+  [28.1225, -16.5767, ['granadilla de abona', 'granadilla']],
   [28.169, -16.477, ['arico']],
   [28.122, -16.726, ['adeje']],
   [28.099, -16.68, ['arona']]
@@ -76,14 +86,9 @@ function normalizarGeo(texto: string): string {
     .trim()} `;
 }
 
-/** Resuelve coordenadas aproximadas a partir del nombre y dirección de un lugar de Tenerife. */
-export function resolverCoordenadasTexto(nombre?: string, direccion?: string): Coordenadas | null {
-  const combinado = `${nombre ?? ''} ${direccion ?? ''}`.trim();
-  if (!combinado) return null;
-  const norm = normalizarGeo(combinado);
-
+function mejorCoincidencia(norm: string, tabla: EntradaGeo[]): Coordenadas | null {
   let mejor: { coords: Coordenadas; longitud: number } | null = null;
-  for (const [lat, lng, aliases] of LUGARES_GEO) {
+  for (const [lat, lng, aliases] of tabla) {
     for (const alias of aliases) {
       if (norm.includes(` ${alias} `) && (!mejor || alias.length > mejor.longitud)) {
         mejor = { coords: { lat, lng }, longitud: alias.length };
@@ -91,6 +96,30 @@ export function resolverCoordenadasTexto(nombre?: string, direccion?: string): C
     }
   }
   return mejor?.coords ?? null;
+}
+
+/** Límites aproximados de Tenerife: descartan coordenadas erróneas (de otra isla, 0,0…). */
+const LIMITES_TENERIFE = { norte: 28.62, sur: 27.98, oeste: -16.95, este: -16.1 };
+
+export function dentroDeTenerife(valor: unknown): valor is Coordenadas {
+  if (!valor || typeof valor !== 'object') return false;
+  const { lat, lng } = valor as Record<string, unknown>;
+  return (
+    typeof lat === 'number' && typeof lng === 'number' &&
+    lat >= LIMITES_TENERIFE.sur && lat <= LIMITES_TENERIFE.norte &&
+    lng >= LIMITES_TENERIFE.oeste && lng <= LIMITES_TENERIFE.este
+  );
+}
+
+/**
+ * Resuelve coordenadas aproximadas a partir del nombre y dirección de un lugar de
+ * Tenerife: primero sitios concretos y, solo si no hay ninguno, el municipio.
+ */
+export function resolverCoordenadasTexto(nombre?: string, direccion?: string): Coordenadas | null {
+  const combinado = `${nombre ?? ''} ${direccion ?? ''}`.trim();
+  if (!combinado) return null;
+  const norm = normalizarGeo(combinado);
+  return mejorCoincidencia(norm, LUGARES_GEO) ?? mejorCoincidencia(norm, MUNICIPIOS_GEO);
 }
 
 /** Distancia en kilómetros entre dos coordenadas (fórmula de Haversine). */

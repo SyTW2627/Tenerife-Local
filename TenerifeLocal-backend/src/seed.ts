@@ -43,7 +43,7 @@ const ejecutarSeed = async () => {
             estado: 'aprobado'
           }
         },
-        { upsert: true, new: true, runValidators: true }
+        { upsert: true, returnDocument: 'after', runValidators: true }
       );
 
       mapaLugares.set(lugarData.nombre, doc._id as mongoose.Types.ObjectId);
@@ -83,7 +83,7 @@ const ejecutarSeed = async () => {
             estado: 'aprobado'
           }
         },
-        { upsert: true, new: true, runValidators: true }
+        { upsert: true, returnDocument: 'after', runValidators: true }
       );
 
       if (existente) eventosActualizados++;

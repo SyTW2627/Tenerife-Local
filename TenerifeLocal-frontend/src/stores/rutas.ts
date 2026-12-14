@@ -15,6 +15,8 @@ export interface ActividadRuta {
   /** Id del lugar o evento de origen (las paradas de comida apuntan a un lugar) */
   referenciaId?: string
   etiquetaVisual?: 'rojo' | 'turquesa'
+  /** Ubicación guardada por el planificador (rutas nuevas); las antiguas no la tienen */
+  coordenadas?: { lat: number; lng: number }
 }
 
 export type NivelTrafico = 'fluido' | 'moderado' | 'denso'

@@ -458,3 +458,60 @@ describe('Tráfico en la planificación', () => {
     expect(dia!.trafico?.aviso).toMatch(/Teide/);
   });
 });
+
+// ------------------------------------------- Coordenadas guardadas y sedes
+
+describe('Coordenadas guardadas de los lugares', () => {
+  const LUNES = '2026-12-07';
+
+  it('prefiere las coordenadas guardadas al nombre y las propaga a cada parada', () => {
+    // El nombre no permite situarlo, pero las coordenadas guardadas lo ponen junto al Malpaís
+    const sinPista = lugar({ nombre: 'Bar del Muelle', zona: 'Sur', categorias: ['Gastronomía'], coordenadas: { lat: 28.2985, lng: -16.3735 } });
+    const lejano = lugar({ nombre: 'Restaurante El Cine', zona: 'Sur', categorias: ['Gastronomía'], promedioValoracion: 5, cantidadResenas: 80 });
+    const malpais = lugar({ nombre: 'Malpaís de Güímar', zona: 'Sur', categorias: ['Montaña'] });
+    const [dia] = generarItinerario({ dias: [LUNES], lugares: [malpais, lejano, sinPista], eventos: [], perfil: perfil() });
+    const comida = dia!.actividades.find(a => a.tipo === 'comida');
+    expect(comida?.referenciaId).toBe(sinPista.id);
+    expect(comida?.coordenadas).toEqual({ lat: 28.2985, lng: -16.3735 });
+    expect(dia!.actividades.find(a => a.referenciaId === malpais.id)?.coordenadas).toBeDefined();
+  });
+
+  it('descarta coordenadas fuera de Tenerife y vuelve a deducirlas del nombre', () => {
+    const [saneado] = sanearLugares([
+      { id: 'x', nombre: 'Malpaís de Güímar', coordenadas: { lat: 28.1, lng: -15.43 } } // Gran Canaria
+    ]);
+    expect(saneado!.coordenadas).toBeUndefined();
+    const [dia] = generarItinerario({ dias: [LUNES], lugares: [saneado!], eventos: [], perfil: perfil() });
+    expect(dia!.actividades.find(a => a.referenciaId === 'x')?.coordenadas?.lng).toBeLessThan(-16);
+  });
+});
+
+describe('Eventos en lugares del catálogo', () => {
+  it('no programa la sede de un evento como visita aparte el mismo día', () => {
+    const mercado = lugar({ id: 'mercado', nombre: 'Mercado del Agricultor de Tacoronte', zona: 'Norte', categorias: ['Gastronomía', 'Cultura'] });
+    const otros = Array.from({ length: 4 }, () => lugar({ zona: 'Norte', categorias: ['Cultura'] }));
+    const feria = evento({
+      titulo: 'Feria en el Mercado', tipo: 'gastronomía',
+      fechaInicio: new Date('2026-12-12T11:00:00Z'), fechaFin: new Date('2026-12-12T13:00:00Z'),
+      lugar: { id: 'mercado', nombre: mercado.nombre, zona: 'Norte' }
+    });
+    const [dia] = generarItinerario({ dias: ['2026-12-12'], lugares: [mercado, ...otros], eventos: [feria], perfil: perfil(['Cultura', 'Gastronomía']) });
+    expect(dia!.actividades.some(a => a.referenciaId === feria.id)).toBe(true);
+    expect(dia!.actividades.some(a => a.referenciaId === 'mercado')).toBe(false);
+  });
+
+  it('si un evento a las 15:00 bloquea la comida habitual, adelanta una comida más breve', () => {
+    const procesion = evento({
+      titulo: 'Procesión', tipo: 'festividad',
+      fechaInicio: new Date('2027-03-26T15:00:00Z'), fechaFin: new Date('2027-03-26T17:00:00Z'),
+      lugar: { nombre: 'Catedral de La Laguna', zona: 'Anaga' }
+    });
+    const tasca = lugar({ nombre: 'Tasca El Obispado (La Laguna)', zona: 'Anaga', categorias: ['Gastronomía'] });
+    const visitas = Array.from({ length: 3 }, (_, i) => lugar({ nombre: `Visita ${i}`, direccion: 'San Cristóbal de La Laguna', zona: 'Anaga', categorias: ['Cultura'] }));
+    const [dia] = generarItinerario({ dias: ['2027-03-26'], lugares: [tasca, ...visitas], eventos: [procesion], perfil: perfil(['Cultura']) });
+    const comida = dia!.actividades.find(a => a.tipo === 'comida');
+    expect(comida).toBeDefined();
+    expect(aMin(comida!.horaFin)).toBeLessThanOrEqual(aMin('15:00'));
+    expect(sinSolapes(dia!.actividades)).toBe(true);
+  });
+});

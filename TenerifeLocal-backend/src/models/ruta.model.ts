@@ -12,6 +12,7 @@ export interface IActividad {
   ubicacion?: string;
   referenciaId?: mongoose.Types.ObjectId;
   etiquetaVisual?: 'rojo' | 'turquesa';
+  coordenadas?: { lat: number; lng: number };
 }
 
 export interface ITraficoDia {
@@ -45,7 +46,8 @@ const actividadSchema = new Schema({
   descripcion: { type: String },
   ubicacion: { type: String },
   referenciaId: { type: Schema.Types.ObjectId },
-  etiquetaVisual: { type: String, enum: ['rojo', 'turquesa'] }
+  etiquetaVisual: { type: String, enum: ['rojo', 'turquesa'] },
+  coordenadas: { type: new Schema({ lat: Number, lng: Number }, { _id: false }), required: false }
 }, { _id: false });
 
 const traficoSchema = new Schema({

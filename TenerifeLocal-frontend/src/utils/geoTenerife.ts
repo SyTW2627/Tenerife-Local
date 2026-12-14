@@ -1,8 +1,8 @@
 /**
  * Geografía de Tenerife para el mapa de rutas (sin red ni dependencias).
  *
- * El backend no guarda coordenadas (los lugares solo tienen `direccion` y `zona`, y las
- * paradas `ubicacion` en texto), así que cada parada se sitúa buscando en su título y
+ * Las rutas nuevas guardan las coordenadas de cada parada y se usan tal cual. Las rutas
+ * antiguas (o paradas sin ubicación conocida) se sitúan buscando en su título y
  * ubicación nombres de lugares y municipios conocidos. Si no hay coincidencia se usa el
  * centro de la zona del día (ubicación aproximada) y, si tampoco hay zona, la parada se
  * deja fuera del mapa indicándolo.
@@ -86,7 +86,11 @@ const LUGARES: Entrada[] = [
     'Basílica de Candelaria',
     28.3524,
     -16.3711,
-    ['basilica de candelaria', 'basilica y paseo maritimo de candelaria', 'plaza de la patrona de canarias'],
+    [
+      'basilica de candelaria',
+      'basilica y paseo maritimo de candelaria',
+      'plaza de la patrona de canarias',
+    ],
   ],
   ['Playa de Las Teresitas', 28.5083, -16.1866, ['las teresitas', 'teresitas']],
   ['Playa de Las Gaviotas', 28.5112, -16.1779, ['las gaviotas']],
@@ -115,7 +119,12 @@ const LUGARES: Entrada[] = [
     ['heliodoro rodriguez lopez', 'estadio heliodoro'],
   ],
   ['Parque García Sanabria', 28.472, -16.252, ['garcia sanabria']],
-  ['Casco Histórico de Adeje', 28.1225, -16.7258, ['plaza de espana adeje', 'casco historico de adeje']],
+  [
+    'Casco Histórico de Adeje',
+    28.1225,
+    -16.7258,
+    ['plaza de espana adeje', 'casco historico de adeje'],
+  ],
   ['Plaza de España', 28.468, -16.248, ['plaza de espana']],
   ['Plaza de la Candelaria', 28.4673, -16.2493, ['plaza de la candelaria']],
   ['Palmetum', 28.456, -16.257, ['palmetum']],
@@ -346,8 +355,14 @@ export function buscarSitio(texto: string): UbicacionResuelta | null {
     : null
 }
 
-/** Sitúa una parada: lugar o municipio conocido en título/ubicación, o centro de la zona */
+/**
+ * Sitúa una parada: coordenadas guardadas por el planificador, lugar o municipio conocido
+ * en título/ubicación, o centro de la zona
+ */
 export function resolverParada(actividad: ActividadRuta, zona?: string): UbicacionResuelta | null {
+  if (actividad.coordenadas && dentroDeTenerife(actividad.coordenadas)) {
+    return { ...actividad.coordenadas, precision: 'lugar', referencia: actividad.titulo }
+  }
   const encontrado = buscarSitio(`${actividad.titulo} · ${actividad.ubicacion ?? ''}`)
   if (encontrado) return encontrado
   const centro = zona ? CENTROS_ZONA[zona] : undefined
