@@ -623,6 +623,7 @@ onBeforeUnmount(() => {
   border-radius: var(--radius-lg);
   background: var(--color-surface);
   box-shadow: var(--shadow-xs);
+  isolation: isolate;
 }
 
 .mapa-cabecera {
