@@ -23,3 +23,5 @@ El resultado aparece en la pestaña **Actions** del repositorio. Para impedir
 que se integren cambios si falla la CI, se puede configurar una regla de
 protección de ramas en GitHub y exigir los tres trabajos: **Backend tests**,
 **Frontend tests and build** y **Frontend E2E tests**.
+
+TRABAJO FINALIZADO
